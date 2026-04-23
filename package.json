@@ -9,7 +9,9 @@
   "scripts": {
     "dev:api": "npm run dev --workspace apps/api",
     "dev:web": "npm run dev --workspace apps/web",
+    "dev": "npx concurrently \"npm run dev:api\" \"npm run dev:web\"",
     "build": "npm run build --workspace apps/api && npm run build --workspace apps/web",
-    "lint": "npm run lint --workspace apps/api && npm run lint --workspace apps/web"
+    "lint": "npm run lint --workspace apps/api && npm run lint --workspace apps/web",
+    "clean": "rm -rf apps/web/.next apps/api/.next node_modules"
   }
 }

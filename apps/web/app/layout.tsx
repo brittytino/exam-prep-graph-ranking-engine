@@ -1,23 +1,31 @@
 import type { Metadata } from "next";
-import { Sora } from "next/font/google";
+import { Outfit, Noto_Sans_Tamil } from "next/font/google";
 import "./globals.css";
 import type { ReactNode } from "react";
 
-const sora = Sora({
+const outfit = Outfit({
   subsets: ["latin"],
-  variable: "--font-sora",
+  variable: "--font-outfit",
   display: "swap"
 });
 
+const notoTamil = Noto_Sans_Tamil({
+  subsets: ["tamil"],
+  variable: "--font-noto-tamil",
+  display: "swap",
+  weight: ["400", "500", "600", "700"]
+});
+
 export const metadata: Metadata = {
-  title: "Ranko | Admin + Web",
-  description: "Tamil Nadu exam ecosystem for learning, testing, and creator monetization"
+  title: "Ranko — Tamil Nadu Exam Platform",
+  description: "Master TNPSC, TNUSRB, TRB and more with structured learning, daily tests, and analytics. Tamil Nadu's premier exam ecosystem."
 };
+
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className={sora.variable}>{children}</body>
+    <html lang="en" className={`${outfit.variable} ${notoTamil.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

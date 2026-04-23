@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
-import { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/src/config/env";
+import { supabaseAdmin } from "@/src/common/supabase-admin";
 
 export type UserRole = "student" | "creator" | "admin";
 
@@ -28,9 +28,7 @@ export async function verifySession(token: string) {
 
 export async function getSessionFromRequest(request: NextRequest) {
   const token = request.cookies.get("ranko_session")?.value;
-  if (!token) {
-    return null;
-  }
+  if (!token) return null;
 
   try {
     return await verifySession(token);
@@ -39,14 +37,33 @@ export async function getSessionFromRequest(request: NextRequest) {
   }
 }
 
+/**
+ * Fetches the live profile from Supabase for real-time role checks.
+ * Prefer over the JWT role since the JWT can be stale.
+ */
+export async function getProfileFromSession(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("id, full_name, role, locale, avatar_url")
+    .eq("id", userId)
+    .single();
+
+  if (error || !data) return null;
+  return data;
+}
+
 export async function requireSession(request: NextRequest, allowedRoles?: UserRole[]) {
   const session = await getSessionFromRequest(request);
-  if (!session) {
-    throw new Error("Unauthorized");
-  }
+  if (!session) throw new Error("Unauthorized");
 
-  if (allowedRoles && !allowedRoles.includes(session.role)) {
-    throw new Error("Forbidden");
+  if (allowedRoles && allowedRoles.length > 0) {
+    // Check live profile role — more reliable than JWT
+    const profile = await getProfileFromSession(session.sub);
+    const liveRole = (profile?.role ?? session.role) as UserRole;
+
+    if (!allowedRoles.includes(liveRole)) {
+      throw new Error("Forbidden");
+    }
   }
 
   return session;
@@ -59,10 +76,16 @@ export function setSessionCookie(response: NextResponse, token: string) {
     secure: isProd,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7
+    maxAge: 60 * 60 * 24 * 7, // 7 days
   });
 }
 
 export function clearSessionCookie(response: NextResponse) {
-  response.cookies.delete("ranko_session");
+  response.cookies.set("ranko_session", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0, // Immediately expire
+  });
 }

@@ -1,13 +1,14 @@
-import "package:flutter/material.dart";
-import "package:flutter_windowmanager/flutter_windowmanager.dart";
-import "package:ranko_mobile/src/core/api_client.dart";
-import "package:screen_protector/screen_protector.dart";
+import 'package:flutter/material.dart';
+import 'package:flutter_windowmanager/flutter_windowmanager.dart';
+import 'package:screen_protector/screen_protector.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Wraps any authenticated screen with screen capture protection
+/// and logs backgrounding events to Supabase for integrity tracking.
 class SecurityGuard extends StatefulWidget {
-  const SecurityGuard({super.key, required this.child, required this.apiClient});
+  const SecurityGuard({super.key, required this.child});
 
   final Widget child;
-  final ApiClient apiClient;
 
   @override
   State<SecurityGuard> createState() => _SecurityGuardState();
@@ -15,6 +16,7 @@ class SecurityGuard extends StatefulWidget {
 
 class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserver {
   bool _blurOnBackground = false;
+  final _supabase = Supabase.instance.client;
 
   @override
   void initState() {
@@ -29,7 +31,7 @@ class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserv
       await ScreenProtector.preventScreenshotOn();
       await ScreenProtector.protectDataLeakageOn();
     } catch (_) {
-      // Intentionally ignored for unsupported platforms.
+      // Intentionally ignored — unsupported on some platforms.
     }
   }
 
@@ -37,10 +39,23 @@ class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
       setState(() => _blurOnBackground = true);
-      widget.apiClient.logIntegrityViolation("backgrounded").catchError((_) {});
+      _logViolation('backgrounded');
     }
     if (state == AppLifecycleState.resumed) {
       setState(() => _blurOnBackground = false);
+    }
+  }
+
+  Future<void> _logViolation(String type) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return;
+    try {
+      await _supabase.from('integrity_violations').insert({
+        'user_id': userId,
+        'violation_type': type,
+      });
+    } catch (_) {
+      // Non-fatal — security logging best-effort
     }
   }
 
@@ -60,15 +75,22 @@ class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserv
         if (_blurOnBackground)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withOpacity(0.88),
+              color: Colors.black.withValues(alpha: 0.92),
               alignment: Alignment.center,
-              child: const Text(
-                "Session hidden for security",
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)
-              )
-            )
-          )
-      ]
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.lock_outline, color: Colors.white, size: 40),
+                  SizedBox(height: 16),
+                  Text(
+                    'Session hidden for security',
+                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

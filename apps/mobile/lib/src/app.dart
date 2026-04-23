@@ -1,42 +1,103 @@
-import "package:flutter/material.dart";
-import "package:google_fonts/google_fonts.dart";
-import "package:provider/provider.dart";
-import "package:ranko_mobile/src/core/api_client.dart";
-import "package:ranko_mobile/src/core/security_guard.dart";
-import "package:ranko_mobile/src/features/auth/auth_page.dart";
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:ranko_mobile/src/core/security_guard.dart';
+import 'package:ranko_mobile/src/features/auth/auth_page.dart';
+import 'package:ranko_mobile/src/features/home/home_page.dart';
+import 'package:ranko_mobile/src/theme/app_theme.dart';
 
 class RankoApp extends StatelessWidget {
   const RankoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final apiClient = ApiClient();
-
-    final baseTheme = ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: const Color(0xFF090909),
-      colorScheme: const ColorScheme.dark(
-        primary: Color(0xFFF0AB2D),
-        secondary: Color(0xFFFFCE6F),
-        surface: Color(0xFF161616)
-      )
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Ranko',
+      theme: AppTheme.darkTheme,
+      home: const _AuthGate(),
     );
+  }
+}
 
-    return Provider.value(
-      value: apiClient,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: "Ranko",
-        theme: baseTheme.copyWith(
-          textTheme: GoogleFonts.soraTextTheme(baseTheme.textTheme),
-          inputDecorationTheme: const InputDecorationTheme(
-            filled: true,
-            fillColor: Color(0xFF131313),
-            border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)))
-          )
+/// Listens to Supabase auth state to decide which screen to show.
+/// - Authenticated  → HomePage
+/// - Unauthenticated → AuthPage
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context) {
+    final supabase = Supabase.instance.client;
+
+    return StreamBuilder<AuthState>(
+      stream: supabase.auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        // While initializing
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const _SplashScreen();
+        }
+
+        final session = snapshot.data?.session;
+
+        if (session != null) {
+          final user = session.user;
+          final examId = user.userMetadata?['target_exam_id'] as String? ?? '';
+          return SecurityGuard(
+            child: HomePage(
+              currentUserEmail: user.email ?? '',
+              examId: examId,
+            ),
+          );
+        }
+
+        return const AuthPage();
+      },
+    );
+  }
+}
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x4D3B82F6),
+                    blurRadius: 24,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: const Icon(Icons.school_rounded, color: Colors.white, size: 44),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Ranko',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
+            ),
+          ],
         ),
-        home: SecurityGuard(apiClient: apiClient, child: const AuthPage())
-      )
+      ),
     );
   }
 }
