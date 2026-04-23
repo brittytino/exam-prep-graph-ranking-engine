@@ -1,0 +1,30 @@
+# Node
+node_modules/
+.npm/
+.next/
+out/
+dist/
+coverage/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# Misc
+.DS_Store
