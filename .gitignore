@@ -16,7 +16,7 @@ coverage/
 
 # Flutter
 .dart_tool/
-.flutter-plugins
+.flutter-pluginsd
 .flutter-plugins-dependencies
 .packages
 .pub/
