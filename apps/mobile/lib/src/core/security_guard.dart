@@ -75,7 +75,7 @@ class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserv
         if (_blurOnBackground)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withValues(alpha: 0.92),
+              color: Colors.black.withAlpha(235), // ~0.92 opacity
               alignment: Alignment.center,
               child: const Column(
                 mainAxisAlignment: MainAxisAlignment.center,

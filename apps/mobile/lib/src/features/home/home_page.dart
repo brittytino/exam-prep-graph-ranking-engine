@@ -70,7 +70,7 @@ class _HomePageState extends State<HomePage> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.3),
+            color: AppColors.primary.withAlpha(77), // ~0.3 opacity
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -85,7 +85,7 @@ class _HomePageState extends State<HomePage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withAlpha(51), // ~0.2 opacity
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.flash_on_rounded, color: Colors.white),

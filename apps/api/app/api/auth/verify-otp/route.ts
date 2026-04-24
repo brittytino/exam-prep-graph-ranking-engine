@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { setSessionCookie } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
+import { fail } from "@/src/common/http";
 import { verifyOtpLogin } from "@/src/modules/auth/service";
 
 const schema = z.object({

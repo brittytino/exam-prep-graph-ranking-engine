@@ -1,4 +1,4 @@
-import { Channel, ConsumeMessage } from "amqplib";
+import { ConsumeMessage } from "amqplib";
 import { getQueueChannel } from "@/src/common/rabbitmq";
 
 const QUEUE_NAME = "ranko.worker.default";
@@ -8,7 +8,8 @@ async function parsePayload(message: ConsumeMessage) {
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-async function handleEvent(routingKey: string, payload: Record<string, unknown>) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function handleEvent(routingKey: string, _payload: Record<string, unknown>) {
   switch (routingKey) {
     case "leaderboard.recalculate":
       // Placeholder for heavy aggregation writes in a dedicated worker.

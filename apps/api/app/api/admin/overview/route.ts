@@ -1,34 +1,41 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { fail, ok } from "@/src/common/http";
+import { supabaseAdmin } from "@/src/common/supabase-admin";
 
 export async function GET(request: NextRequest) {
   try {
-    // Only allow admins to hit this route
-    const session = await requireSession(request, ["admin"]);
+    await requireSession(request, ["admin"]);
 
-    // Calculate aggregate metrics from Postgres using pre-baked analytical views
-    // For now we'll simulate the response to replace the hardcoded values.
+    const [{ count: activeUsers }, { count: testsTaken }, { count: pendingModeration }, { data: earnings }] = await Promise.all([
+      supabaseAdmin.from("users").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabaseAdmin.from("test_attempts").select("id", { count: "exact", head: true }),
+      supabaseAdmin.from("creator_submissions").select("id", { count: "exact", head: true }).eq("status", "review"),
+      supabaseAdmin.from("creator_earnings").select("platform_amount_paise")
+    ]);
+
+    const totalPaise = (earnings ?? []).reduce((acc, row) => acc + (row.platform_amount_paise || 0), 0);
+    const revenueLakhs = (totalPaise / 100 / 100000).toFixed(2);
+
+    const { data: recentFlags } = await supabaseAdmin
+      .from("integrity_violations")
+      .select("id, material_id, violation_type, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
     const overview = {
-      activeUsers: 24591,
-      activeUsersDelta: 12,
-      testsTaken: 182400,
-      testsTakenDelta: 8,
-      pendingModeration: 45,
-      revenueLakhs: 8.4,
-      revenueDelta: 2.4,
-      recentFlags: [
-        {
-          id: "PDF-9X21",
-          type: "Material Upload",
-          reason: "Potential Copyright Infringement detected on p.4"
-        },
-        {
-          id: "Q-4491",
-          type: "Question Bank",
-          reason: "Inappropriate Language parsing error"
-        }
-      ]
+      activeUsers: activeUsers ?? 0,
+      activeUsersDelta: 0,
+      testsTaken: testsTaken ?? 0,
+      testsTakenDelta: 0,
+      pendingModeration: pendingModeration ?? 0,
+      revenueLakhs: parseFloat(revenueLakhs),
+      revenueDelta: 0,
+      recentFlags: (recentFlags ?? []).map(flag => ({
+        id: flag.id,
+        type: flag.violation_type,
+        reason: `Flagged on material: ${flag.material_id ?? 'Unknown'}`
+      }))
     };
 
     return ok(overview);

@@ -108,7 +108,9 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <div className="grid-cols-3" style={{ marginBottom: '40px' }}>
-            {targetExams.slice(0, 3).map((te: { exam_id: string; exams: { name_en: string } | null }) => (
+            {targetExams.slice(0, 3).map((te: { exam_id: string; exams: { name_en: string; name_ta?: string }[] | { name_en: string; name_ta?: string } | null }) => {
+              const examNameEn = Array.isArray(te.exams) ? te.exams[0]?.name_en : te.exams?.name_en;
+              return (
               <div key={te.exam_id} className="card" style={{
                 background: 'linear-gradient(135deg, rgba(59,130,246,0.08), rgba(139,92,246,0.08))',
                 borderColor: 'rgba(59,130,246,0.2)'
@@ -116,9 +118,9 @@ export default async function DashboardPage() {
                 <p style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontWeight: 600, marginBottom: '8px' }}>
                   TARGET EXAM
                 </p>
-                <h3 style={{ fontSize: '1.1rem' }}>{te.exams?.name_en ?? 'Exam'}</h3>
+                <h3 style={{ fontSize: '1.1rem' }}>{examNameEn ?? 'Exam'}</h3>
               </div>
-            ))}
+            )})}
           </div>
         )}
 
