@@ -5,19 +5,20 @@ export const dynamic = 'force-dynamic';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { createClient } from '../../../../lib/supabase/client';
 
 function AuthCallbackInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [error, setError] = useState('');
+  const [handled, setHandled] = useState(false);
 
   useEffect(() => {
-    // Dynamically import to avoid SSR evaluation without env vars
-    const { createBrowserClient } = require('@supabase/ssr');
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    // Prevent duplicate execution in React Strict Mode (dev only double-invokes effects).
+    if (handled) return;
+    setHandled(true);
+
+    const supabase = createClient();
 
     const code = searchParams.get('code');
     const errorParam = searchParams.get('error');
@@ -38,34 +39,36 @@ function AuthCallbackInner() {
       return;
     }
 
-    // Single clean flow: exchange code → sync backend → redirect
-    supabase.auth.exchangeCodeForSession(code)
-      .then(async ({ error: exchErr }: { error: { message?: string } | null }) => {
-        if (exchErr) {
-          setError(
-            exchErr.message?.includes('expired')
-              ? 'This link has expired. Please request a new magic link.'
-              : 'Authentication failed. Please try again.'
-          );
-          return;
-        }
+    // Single clean flow: exchange code -> sync backend session -> redirect
+    (async () => {
+      const { error: exchErr } = await supabase.auth.exchangeCodeForSession(code);
+      if (exchErr) {
+        setError(
+          exchErr.message?.includes('expired')
+            ? 'This link has expired. Please request a new magic link.'
+            : 'Authentication failed. Please try again.'
+        );
+        return;
+      }
 
-        // Sync with Ranko backend to issue ranko_session cookie
-        try {
-          await fetch('/api/auth/callback', {
+      // Optional backend sync: creates Ranko session cookie from Supabase access token.
+      try {
+        const { data } = await supabase.auth.getSession();
+        const accessToken = data.session?.access_token;
+        if (accessToken) {
+          await fetch('/api/auth/sync', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code, targetExamIds: [] }),
+            headers: { Authorization: `Bearer ${accessToken}` },
           });
-        } catch {
-          // Non-fatal: Supabase session is still valid even if backend sync fails
-          console.warn('Backend session sync failed — Supabase session is still valid');
         }
+      } catch {
+        // Non-fatal: Supabase session remains valid for web app auth.
+      }
 
-        const redirect = searchParams.get('redirect') || '/dashboard';
-        router.replace(redirect);
-      });
-  }, [router, searchParams]);
+      const redirect = searchParams.get('redirect') || '/dashboard';
+      router.replace(redirect);
+    })();
+  }, [handled, router, searchParams]);
 
   if (error) {
     return (

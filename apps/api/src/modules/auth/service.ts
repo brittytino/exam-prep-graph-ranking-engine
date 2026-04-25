@@ -12,6 +12,7 @@ export async function syncSupabaseUser(
   opts?: {
     fullName?: string;
     googleSub?: string;
+    profilePictureUrl?: string;
     targetExamIds?: string[];
   }
 ) {
@@ -23,6 +24,7 @@ export async function syncSupabaseUser(
         email,
         full_name: opts?.fullName ?? null,
         google_sub: opts?.googleSub ?? null,
+        profile_picture_url: opts?.profilePictureUrl ?? null,
         role: "student" as UserRole,
       },
       { onConflict: "id" }
@@ -78,12 +80,23 @@ export async function exchangeCodeForSession(
   }
 
   const supaUser = data.user;
+  
+  // Generate profile picture URL for Google OAuth
+  let profilePictureUrl: string | undefined;
+  if (supaUser.app_metadata?.provider === "google") {
+    const googleSub = supaUser.user_metadata?.sub;
+    if (googleSub) {
+      profilePictureUrl = `https://lh3.googleusercontent.com/a/${googleSub}?sz=200`;
+    }
+  }
+
   const user = await syncSupabaseUser(supaUser.id, supaUser.email!, {
     fullName: supaUser.user_metadata?.full_name,
     googleSub:
       supaUser.app_metadata?.provider === "google"
         ? supaUser.user_metadata?.sub
         : undefined,
+    profilePictureUrl,
     targetExamIds,
   });
 
@@ -207,9 +220,15 @@ export async function loginWithGoogleIdToken(
     supaUserId = created.user.id;
   }
 
+  // Generate Google profile picture URL from sub claim
+  const profilePictureUrl = payload.sub 
+    ? `https://lh3.googleusercontent.com/a/${payload.sub}?sz=200`
+    : undefined;
+
   const user = await syncSupabaseUser(supaUserId, payload.email, {
     fullName: payload.name,
     googleSub: payload.sub,
+    profilePictureUrl,
     targetExamIds,
   });
 

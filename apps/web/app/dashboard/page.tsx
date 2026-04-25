@@ -13,11 +13,11 @@ export default async function DashboardPage() {
 
   if (!user) redirect('/login');
 
-  // Fetch profile + exam targets server-side
-  const [profileRes, examTargetsRes] = await Promise.all([
+  // Fetch user profile + exam targets server-side
+  const [userRes, examTargetsRes] = await Promise.all([
     supabase
-      .from('profiles')
-      .select('full_name, role, locale, avatar_url')
+      .from('users')
+      .select('id, email, full_name, profile_picture_url')
       .eq('id', user.id)
       .single(),
     supabase
@@ -27,10 +27,15 @@ export default async function DashboardPage() {
       .limit(5),
   ]);
 
-  const profile = profileRes.data;
+  const profile = userRes.data;
   const targetExams = examTargetsRes.data ?? [];
   const displayName = profile?.full_name ?? user.email?.split('@')[0] ?? 'Student';
   const hasExams = targetExams.length > 0;
+
+  // Redirect to onboarding if no target exams selected
+  if (!hasExams) {
+    redirect('/onboarding');
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }}>
@@ -53,9 +58,44 @@ export default async function DashboardPage() {
           </Link>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-              {user.email}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {profile?.profile_picture_url ? (
+                <img 
+                  src={profile.profile_picture_url} 
+                  alt="Profile"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    border: '2px solid rgba(59,130,246,0.3)',
+                    objectFit: 'cover'
+                  }}
+                />
+              ) : (
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  background: 'rgba(59,130,246,0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--accent-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                }}>
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                  {displayName}
+                </span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                  {user.email}
+                </span>
+              </div>
+            </div>
             <form action="/api/auth/logout" method="POST">
               <button
                 className="btn btn-secondary"

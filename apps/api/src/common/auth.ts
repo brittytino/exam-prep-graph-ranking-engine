@@ -43,8 +43,8 @@ export async function getSessionFromRequest(request: NextRequest) {
  */
 export async function getProfileFromSession(userId: string) {
   const { data, error } = await supabaseAdmin
-    .from("profiles")
-    .select("id, full_name, role, locale, avatar_url")
+    .from("users")
+    .select("id, full_name, role, locale, profile_picture_url")
     .eq("id", userId)
     .single();
 

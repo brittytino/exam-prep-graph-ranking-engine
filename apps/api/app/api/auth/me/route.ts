@@ -17,6 +17,6 @@ export async function GET(request: NextRequest) {
     role: profile?.role ?? session.role,
     fullName: profile?.full_name ?? null,
     locale: profile?.locale ?? "ta-IN",
-    avatarUrl: profile?.avatar_url ?? null,
+    profilePictureUrl: profile?.profile_picture_url ?? null,
   });
 }

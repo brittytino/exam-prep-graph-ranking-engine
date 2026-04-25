@@ -1,6 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:ranko_mobile/src/core/api_client.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
 import 'package:ranko_mobile/src/theme/app_colors.dart';
+import 'package:provider/provider.dart';
+
+/// Exam data model
+class Exam {
+  final String id;
+  final String code;
+  final String nameTa;
+  final String nameEn;
+  final int sortOrder;
+
+  Exam({
+    required this.id,
+    required this.code,
+    required this.nameTa,
+    required this.nameEn,
+    required this.sortOrder,
+  });
+
+  factory Exam.fromJson(Map<String, dynamic> json) {
+    return Exam(
+      id: json['id'] as String,
+      code: json['code'] as String,
+      nameTa: json['name_ta'] as String,
+      nameEn: json['name_en'] as String,
+      sortOrder: json['sort_order'] as int? ?? 0,
+    );
+  }
+}
 
 /// Shown when an authenticated user has not yet selected a target exam.
 /// Presents all available TN exams and persists the selection locally.
@@ -19,30 +48,116 @@ class ExamSelectionPage extends StatefulWidget {
 }
 
 class _ExamSelectionPageState extends State<ExamSelectionPage> {
-  String? _selected;
+  String? _selectedId;
   bool _saving = false;
+  bool _loading = true;
+  String? _error;
+  List<Exam> _exams = [];
 
-  // Static exam list — driven by the academic graph once API is integrated.
-  static const _exams = [
-    _Exam('tnpsc', 'TNPSC (Group 1 / 2 / 4)', 'Tamil Nadu Public Service Commission', true),
-    _Exam('tnusrb', 'TNUSRB', 'Uniformed Services Recruitment Board', false),
-    _Exam('trb', 'TN TRB', 'Teachers Recruitment Board', false),
-    _Exam('tneb', 'TNEB', 'Tamil Nadu Electricity Board', false),
-    _Exam('tnpcb', 'TNPCB', 'Pollution Control Board', false),
-    _Exam('tnfusrc', 'TNFUSRC', 'Forest Uniformed Services', false),
-    _Exam('tnstc', 'TNSTC', 'State Transport Corporation', false),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadExams();
+  }
+
+  Future<void> _loadExams() async {
+    try {
+      final apiClient = context.read<ApiClient>();
+      final response = await apiClient.get('/api/exams');
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final examList = (data['data'] as List<dynamic>)
+            .map((e) => Exam.fromJson(e as Map<String, dynamic>))
+            .toList();
+        
+        if (mounted) {
+          setState(() {
+            _exams = examList;
+            _loading = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _error = 'Failed to load exams';
+            _loading = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Error loading exams: $e';
+          _loading = false;
+        });
+      }
+    }
+  }
 
   Future<void> _confirm() async {
-    final examCode = _selected;
-    if (examCode == null) return;
+    final examId = _selectedId;
+    if (examId == null) return;
+    
     setState(() => _saving = true);
-    await SessionStore.instance.setSelectedExamId(examCode);
-    widget.onExamSelected(examCode);
+    
+    try {
+      // Save to local storage
+      await SessionStore.instance.setSelectedExamId(examId);
+      
+      if (mounted) {
+        widget.onExamSelected(examId);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Failed to save selection: $e';
+          _saving = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Loading exams...'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              Text(_error!),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() => _loading = true);
+                  _loadExams();
+                },
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -74,15 +189,15 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final exam = _exams[index];
-                    final isSelected = _selected == exam.code;
+                    final isSelected = _selectedId == exam.id;
                     return GestureDetector(
-                      onTap: () => setState(() => _selected = exam.code),
+                      onTap: () => setState(() => _selectedId = exam.id),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 160),
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primary.withAlpha(38) // ~0.15 opacity
+                              ? AppColors.primary.withAlpha(38)
                               : const Color(0xFF1A1A1A),
                           border: Border.all(
                             color: isSelected ? AppColors.primary : Colors.transparent,
@@ -96,39 +211,17 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        exam.name,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 15,
-                                          color: isSelected ? AppColors.primary : Colors.white,
-                                        ),
-                                      ),
-                                      if (exam.popular) ...[
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primary.withAlpha(51), // ~0.2 opacity
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: const Text(
-                                            'Popular',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: AppColors.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                  Text(
+                                    exam.nameEn,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                      color: isSelected ? AppColors.primary : Colors.white,
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    exam.subtitle,
+                                    exam.nameTa,
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
@@ -148,6 +241,45 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
                         ),
                       ),
                     );
+                  },
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _selectedId == null || _saving ? null : _confirm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.black,
+                          ),
+                        )
+                      : const Text('Continue'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
                   },
                 ),
               ),
@@ -186,12 +318,4 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
       ),
     );
   }
-}
-
-class _Exam {
-  const _Exam(this.code, this.name, this.subtitle, this.popular);
-  final String code;
-  final String name;
-  final String subtitle;
-  final bool popular;
 }
