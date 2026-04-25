@@ -143,6 +143,7 @@ export function AdminConsole() {
 
   useEffect(() => {
     reloadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function submitAction(action: () => Promise<void>, successMessage: string) {

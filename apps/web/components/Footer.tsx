@@ -25,7 +25,7 @@ export function Footer() {
               <span style={{ fontSize: '1.1rem', fontWeight: 700 }}>Ranko</span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-              India's premium testing & learning platform tailored for competitive exams.
+              India&apos;s premium testing &amp; learning platform tailored for competitive exams.
             </p>
           </div>
           

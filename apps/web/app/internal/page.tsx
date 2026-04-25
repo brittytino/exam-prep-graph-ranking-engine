@@ -34,7 +34,7 @@ export default async function InternalDashboardPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', marginBottom: '8px' }}>System Overview</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Welcome back. Here's what's happening today.</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Welcome back. Here&apos;s what&apos;s happening today.</p>
         </div>
         <button className="btn btn-primary">Generate Report</button>
       </div>
@@ -74,7 +74,7 @@ export default async function InternalDashboardPage() {
             </tr>
           </thead>
           <tbody>
-            {(aiFlags as any[]).map((flag) => (
+            {(aiFlags as  Array<{ id: string; type: string; reason: string }>).map((flag) => (
               <tr key={flag.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                 <td style={{ padding: '12px', color: 'var(--text-secondary)' }}>{flag.id}</td>
                 <td style={{ padding: '12px' }}>{flag.type}</td>
