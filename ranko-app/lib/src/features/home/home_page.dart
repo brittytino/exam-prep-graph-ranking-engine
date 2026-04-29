@@ -8,10 +8,22 @@ import "package:ranko_mobile/src/models.dart";
 import "package:ranko_mobile/src/theme/app_colors.dart";
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.currentUserEmail, required this.examId});
+  const HomePage({
+    super.key,
+    required this.currentUserEmail,
+    required this.examId,
+    this.onNavigateToProfile,
+    this.onNavigateToMaterials,
+    this.onNavigateToAnalytics,
+    this.onNavigateToLeaderboard,
+  });
 
   final String currentUserEmail;
   final String examId;
+  final VoidCallback? onNavigateToProfile;
+  final VoidCallback? onNavigateToMaterials;
+  final VoidCallback? onNavigateToAnalytics;
+  final VoidCallback? onNavigateToLeaderboard;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -163,10 +175,10 @@ class _HomePageState extends State<HomePage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.semanticWarning.withOpacity(0.1),
+              color: AppColors.warning.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.local_fire_department_rounded, color: AppColors.semanticWarning, size: 32),
+            child: const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 32),
           ),
         ],
       ),
@@ -219,6 +231,62 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildQuickActions() {
+    final actions = [
+      {"icon": Icons.library_books_rounded, "label": "Study Materials", "color": AppColors.primary, "onTap": widget.onNavigateToMaterials},
+      {"icon": Icons.analytics_rounded, "label": "Analytics", "color": AppColors.secondary, "onTap": widget.onNavigateToAnalytics},
+      {"icon": Icons.emoji_events_rounded, "label": "Leaderboard", "color": AppColors.warning, "onTap": widget.onNavigateToLeaderboard},
+      {"icon": Icons.quiz_rounded, "label": "Mock Test", "color": AppColors.success, "onTap": () {
+        Navigator.of(context).pushNamed("/mock_test");
+      }},
+    ];
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 1.5,
+      ),
+      itemCount: actions.length,
+      itemBuilder: (context, index) {
+        final action = actions[index];
+        return GestureDetector(
+          onTap: action["onTap"] as VoidCallback?,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.backgroundSecondary,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: (action["color"] as Color).withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(action["icon"] as IconData, color: action["color"] as Color, size: 24),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  action["label"] as String,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final streak = _dailySession?.currentStreak ?? (_dashboard?["streak"]?["current_streak"] ?? 0);
@@ -247,7 +315,7 @@ class _HomePageState extends State<HomePage> {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(color: AppColors.semanticSuccess, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -259,7 +327,7 @@ class _HomePageState extends State<HomePage> {
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.person_outline, color: AppColors.textSecondary),
-                    onPressed: () {},
+                    onPressed: widget.onNavigateToProfile,
                   )
                 ],
               ),
@@ -279,6 +347,9 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 20),
                     
                     _buildConceptCard(),
+                    const SizedBox(height: 20),
+
+                    _buildQuickActions(),
                     const SizedBox(height: 32),
 
                     Text("Weak Topics Focus", style: Theme.of(context).textTheme.titleLarge),
@@ -323,12 +394,12 @@ class _HomePageState extends State<HomePage> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppColors.semanticDanger.withOpacity(0.1),
+                                      color: AppColors.error.withOpacity(0.1),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
                                       "$accuracy%",
-                                      style: const TextStyle(color: AppColors.semanticDanger, fontWeight: FontWeight.bold, fontSize: 12),
+                                      style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 12),
                                     ),
                                   ),
                                 ],

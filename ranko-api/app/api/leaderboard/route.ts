@@ -1,21 +1,27 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/src/common/db";
+import { NextRequest } from "next/server";
+import { getLeaderboard } from "@/src/modules/tests/service";
+import { getRedis } from "@/src/common/redis";
+import { ok, fail } from "@/src/common/http";
 
 export async function GET(request: NextRequest) {
   try {
-    const examId = request.nextUrl.searchParams.get('examId');
-    
-    const leaderboard = await db`
-      SELECT u.id, u.full_name, u.profile_picture_url, ta.accuracy, ta.score
-      FROM test_attempts ta
-      JOIN users u ON u.id = ta.user_id
-      WHERE ta.exam_id = ${examId}
-      ORDER BY ta.score DESC, ta.accuracy DESC
-      LIMIT 100
-    `;
+    const { searchParams } = request.nextUrl;
+    const examId = searchParams.get("examId");
+    if (!examId) return fail("examId is required", 400);
 
-    return NextResponse.json({ success: true, leaderboard });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: "Failed to fetch leaderboard" }, { status: 500 });
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20")));
+
+    const redis = getRedis();
+    const cacheKey = `leaderboard:${examId}`;
+    const cached = await redis.get(cacheKey);
+    if (cached) return ok(JSON.parse(cached));
+
+    const leaderboard = await getLeaderboard(examId, limit);
+    await redis.setex(cacheKey, 60, JSON.stringify(leaderboard));
+
+    return ok(leaderboard);
+  } catch (error) {
+    console.error("Leaderboard Error:", error);
+    return fail("Failed to fetch leaderboard", 500);
   }
 }

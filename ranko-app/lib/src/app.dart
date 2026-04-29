@@ -6,6 +6,7 @@ import 'package:ranko_mobile/src/core/session_store.dart';
 import 'package:ranko_mobile/src/features/auth/auth_page.dart';
 import 'package:ranko_mobile/src/features/home/home_page.dart';
 import 'package:ranko_mobile/src/features/onboarding/exam_selection_page.dart';
+import 'package:ranko_mobile/src/features/profile/profile_page.dart';
 import 'package:ranko_mobile/src/theme/app_theme.dart';
 
 class RankoApp extends StatelessWidget {
@@ -32,6 +33,33 @@ class _AuthGate extends StatefulWidget {
 class _AuthGateState extends State<_AuthGate> {
   String? _resolvedExamId;
   bool _examResolved = false;
+  bool _resolving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExam();
+  }
+
+  Future<void> _checkExam() async {
+    if (_resolving) return;
+    _resolving = true;
+    final stored = await SessionStore.instance.getSelectedExamId();
+    if (mounted) {
+      setState(() {
+        _resolvedExamId = stored;
+        _examResolved = true;
+        _resolving = false;
+      });
+    }
+  }
+
+  void _onExamSelected(String examId) {
+    setState(() {
+      _resolvedExamId = examId;
+      _examResolved = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,24 +70,17 @@ class _AuthGateState extends State<_AuthGate> {
     }
 
     if (auth.status == AuthStatus.unauthenticated) {
-      _examResolved = false;
-      _resolvedExamId = null;
       return const AuthPage();
     }
 
-    // Authenticated
     if (!_examResolved) {
-      _examResolved = true;
-      _resolveExamId();
       return const _SplashScreen();
     }
 
     if (_resolvedExamId == null || _resolvedExamId!.isEmpty) {
       return ExamSelectionPage(
         userEmail: auth.userEmail ?? '',
-        onExamSelected: (examId) {
-          setState(() => _resolvedExamId = examId);
-        },
+        onExamSelected: _onExamSelected,
       );
     }
 
@@ -67,17 +88,13 @@ class _AuthGateState extends State<_AuthGate> {
       child: HomePage(
         currentUserEmail: auth.userEmail ?? '',
         examId: _resolvedExamId!,
+        onNavigateToProfile: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ProfilePage()),
+          );
+        },
       ),
     );
-  }
-
-  Future<void> _resolveExamId() async {
-    final stored = await SessionStore.instance.getSelectedExamId();
-    if (mounted) {
-      setState(() {
-        _resolvedExamId = stored ?? '';
-      });
-    }
   }
 }
 

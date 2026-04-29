@@ -1,34 +1,40 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { listCreatorsForAdmin, updateCreatorStatusForAdmin } from "@/src/modules/creator-economy/service";
-
-const schema = z.object({
-  creatorId: z.string().uuid(),
-  status: z.enum(["verified", "rejected", "suspended"])
-});
+import { listCreatorsPendingVerification, verifyCreator } from "@/src/modules/admin/service";
+import { ok, fail } from "@/src/common/http";
+import { z } from "zod";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireSession(request, ["admin"]);
-    return ok(await listCreatorsForAdmin());
+    const session = await requireSession(request, ["admin"]);
+    const creators = await listCreatorsPendingVerification();
+    return ok(creators);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to fetch creators", 403);
+    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
+    if (error.message === "Forbidden") return fail("Forbidden", 403);
+    console.error("List Creators Error:", error);
+    return fail("Failed to fetch creators", 500);
   }
 }
+
+const verifySchema = z.object({
+  creatorId: z.string().uuid(),
+  status: z.enum(["verified", "rejected"]),
+});
 
 export async function PATCH(request: NextRequest) {
   try {
     const session = await requireSession(request, ["admin"]);
-    const body = schema.parse(await request.json());
-    const result = await updateCreatorStatusForAdmin({
-      creatorId: body.creatorId,
-      status: body.status,
-      adminUserId: session.sub
-    });
-    return ok(result);
+    const body = await request.json();
+    const { creatorId, status } = verifySchema.parse(body);
+
+    const creator = await verifyCreator(creatorId, status, session.sub);
+    return ok(creator);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to update creator", 400);
+    if (error instanceof z.ZodError) return fail("Validation error", 400, error.errors);
+    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
+    if (error.message === "Forbidden") return fail("Forbidden", 403);
+    console.error("Verify Creator Error:", error);
+    return fail("Failed to verify creator", 500);
   }
 }

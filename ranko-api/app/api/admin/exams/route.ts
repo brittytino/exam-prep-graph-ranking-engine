@@ -1,32 +1,43 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { createExam, listAcademicGraph } from "@/src/modules/academic/service";
-
-const schema = z.object({
-  code: z.string().min(2).max(30),
-  nameTa: z.string().min(2),
-  nameEn: z.string().min(2),
-  sortOrder: z.number().int().optional()
-});
+import { createExam } from "@/src/modules/admin/service";
+import { listExams } from "@/src/modules/academic/service";
+import { ok, fail } from "@/src/common/http";
+import { z } from "zod";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireSession(request, ["admin"]);
-    return ok(await listAcademicGraph());
+    const session = await requireSession(request, ["admin"]);
+    const exams = await listExams();
+    return ok(exams);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unauthorized", 403);
+    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
+    if (error.message === "Forbidden") return fail("Forbidden", 403);
+    console.error("List Exams Error:", error);
+    return fail("Failed to fetch exams", 500);
   }
 }
+
+const createSchema = z.object({
+  code: z.string().min(2).max(20),
+  nameTa: z.string().min(1),
+  nameEn: z.string().min(1),
+  sortOrder: z.number().int().default(0),
+});
 
 export async function POST(request: NextRequest) {
   try {
     await requireSession(request, ["admin"]);
-    const body = schema.parse(await request.json());
-    const exam = await createExam(body);
-    return ok(exam, 201);
+    const body = await request.json();
+    const { code, nameTa, nameEn, sortOrder } = createSchema.parse(body);
+
+    const exam = await createExam({ code, nameTa, nameEn, sortOrder });
+    return ok(exam);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to create exam", 400);
+    if (error instanceof z.ZodError) return fail("Validation error", 400, error.errors);
+    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
+    if (error.message === "Forbidden") return fail("Forbidden", 403);
+    console.error("Create Exam Error:", error);
+    return fail("Failed to create exam", 500);
   }
 }

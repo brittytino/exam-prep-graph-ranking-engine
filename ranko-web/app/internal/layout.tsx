@@ -55,18 +55,18 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
         <nav style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           {[
-            { label: "Overview", icon: "📊" },
-            { label: "Exams", icon: "📋" },
-            { label: "Materials", icon: "📚" },
-            { label: "Questions", icon: "❓" },
-            { label: "Users", icon: "👥" },
-            { label: "Moderation", icon: "🔍" },
-            { label: "Earnings", icon: "💰" },
-          ].map(({ label, icon }, idx) => (
-            <a key={label} href="#" style={{
+            { label: "Overview", icon: "📊", href: "/internal" },
+            { label: "Exams", icon: "📋", href: "/internal/exams" },
+            { label: "Materials", icon: "📚", href: "/internal/materials" },
+            { label: "Questions", icon: "❓", href: "/internal/questions" },
+            { label: "Users", icon: "👥", href: "/internal/users" },
+            { label: "Moderation", icon: "🔍", href: "/internal/moderation" },
+            { label: "Earnings", icon: "💰", href: "/internal/earnings" },
+          ].map(({ label, icon, href }) => (
+            <a key={label} href={href} style={{
               padding: "10px 14px", borderRadius: "8px",
-              background: idx === 0 ? "rgba(59,130,246,0.1)" : "transparent",
-              color: idx === 0 ? "var(--accent-primary)" : "var(--text-secondary)",
+              background: "transparent",
+              color: "var(--muted-foreground)",
               fontWeight: 500, fontSize: "0.95rem",
               display: "flex", alignItems: "center", gap: "10px",
               transition: "background 0.15s", textDecoration: "none",

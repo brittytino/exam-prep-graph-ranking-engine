@@ -89,7 +89,7 @@ export async function getTestSession(sessionId: string, userId: string) {
   return { ...session, questions };
 }
 
-export async function submitTest(userId: string, sessionId: string, answers: { questionId: string, selectedIndex: number | null }[]) {
+export async function submitTest(userId: string, sessionId: string, answers: { questionId: string, selectedIndex: number | null }[], elapsedSeconds: number = 0) {
   return db.begin(async sql => {
     // 1. Get session and questions
     const [session] = await sql`
@@ -155,7 +155,7 @@ export async function submitTest(userId: string, sessionId: string, answers: { q
       ) VALUES (
         ${sessionId}, ${userId}, ${session.exam_id}, ${totalScore}, ${maxScore},
         ${attemptedCount}, ${correctCount}, ${wrongCount},
-        0, ${accuracy}
+        ${elapsedSeconds}, ${accuracy}
       )
       RETURNING id
     `;

@@ -63,4 +63,10 @@ class SessionStore {
     }
     return jsonDecode(raw) as Map<String, dynamic>;
   }
+
+  Future<void> clearAll() async {
+    await _secureStorage.deleteAll();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+  }
 }

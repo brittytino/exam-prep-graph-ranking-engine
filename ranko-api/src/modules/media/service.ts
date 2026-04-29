@@ -3,25 +3,36 @@ import { db } from "@/src/common/db";
 import { buildWatermarkText } from "@/src/modules/integrity/service";
 
 async function hasMaterialAccess(userId: string, materialId: string) {
-  const [purchaseRows, subscriptionRows] = await Promise.all([
+  const [material] = await db`
+    SELECT id, is_premium FROM materials WHERE id = ${materialId} LIMIT 1
+  `;
+  if (!material) return false;
+  if (!material.is_premium) return true;
+
+  const [purchaseRows] = await Promise.all([
     db`
-      SELECT id FROM purchases 
-      WHERE user_id = ${userId} 
-      AND item_type = 'material' 
-      AND item_id = ${materialId} 
-      AND status = 'paid' 
+      SELECT id FROM purchases
+      WHERE user_id = ${userId}
+      AND item_type = 'material'
+      AND item_id = ${materialId}
+      AND status = 'paid'
       LIMIT 1
     `,
-    db`
-      SELECT id FROM subscriptions 
-      WHERE user_id = ${userId} 
-      AND status = 'active' 
-      AND expires_at > NOW() 
-      LIMIT 1
-    `
   ]);
 
-  return purchaseRows.length > 0 || subscriptionRows.length > 0;
+  if (purchaseRows.length > 0) return true;
+
+  const [subscriptionRows] = await Promise.all([
+    db`
+      SELECT id FROM subscriptions
+      WHERE user_id = ${userId}
+      AND status = 'active'
+      AND expires_at > NOW()
+      LIMIT 1
+    `,
+  ]);
+
+  return subscriptionRows.length > 0;
 }
 
 export async function getMaterialAccessLink(input: { userId: string; materialId: string }) {

@@ -1,77 +1,56 @@
 import Link from 'next/link';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen">
-      {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 glass-card rounded-none border-t-0 border-x-0">
-        <div className="container h-16 flex items-center justify-between">
-          <div className="text-xl font-extrabold tracking-tight">
-            RANKO<span className="text-primary">.APP</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <Link href="#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">அம்சங்கள்</Link>
-            <Link href="#exams" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">தேர்வுகள்</Link>
-            <Link href="/login" className="button-primary text-sm py-2">தொடங்குங்கள்</Link>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Hero Section */}
-      <section className="pt-32 pb-20 overflow-hidden">
-        <div className="container relative">
-          <div className="max-w-3xl space-y-6 animate-fade-in">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+      <section style={{ paddingTop: "128px", paddingBottom: "80px", overflow: "hidden" }}>
+        <div className="container relative" style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 1.5rem" }}>
+          <div style={{ maxWidth: "3xl" }}>
+            <div className="animate-fade-in" style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "4px 12px", borderRadius: "999px", background: "rgba(59,130,246,0.1)", border: "1px solid rgba(59,130,246,0.2)", color: "var(--primary)", fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "24px" }}>
+              <span style={{ position: "relative", display: "flex", height: "8px", width: "8px" }}>
+                <span style={{ position: "absolute", display: "inline-flex", height: "100%", width: "100%", borderRadius: "999px", background: "var(--primary)", opacity: 0.75, animation: "ping 1s cubic-bezier(0, 0, 0.2, 1) infinite" }}></span>
+                <span style={{ position: "relative", display: "inline-flex", borderRadius: "999px", height: "8px", width: "8px", background: "var(--primary)" }}></span>
               </span>
               Tamil Nadu's #1 Preparation Tool
             </div>
-            <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.1]">
+            <h1 style={{ fontSize: "clamp(2.5rem, 5vw, 4.5rem)", fontWeight: 800, lineHeight: 1.1, marginBottom: "24px" }}>
               வெற்றிக்கான <span className="gradient-text">அதிவேக வழி</span>
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-xl">
+            <p style={{ fontSize: "clamp(1rem, 2vw, 1.25rem)", color: "var(--muted-foreground)", maxWidth: "640px", lineHeight: 1.7, marginBottom: "32px" }}>
               TNPSC, TNUSRB, TET போன்ற தமிழ்நாடு அரசு தேர்வுகளில் வெற்றிபெற வடிவமைக்கப்பட்ட அதிநவீன தளம். தினமும் 10 நிமிடங்கள், உங்கள் கனவு வேலை உங்கள் கையில்.
             </p>
-            <div className="flex flex-wrap gap-4 pt-4">
-              <Link href="/login" className="button-primary text-lg px-8 py-4">இலவசமாகத் தொடங்குங்கள்</Link>
-              <button className="px-8 py-4 rounded-xl border border-border font-semibold hover:bg-muted transition-all">ஆப் தரவிறக்கம்</button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", paddingTop: "16px" }}>
+              <Link href="/login" className="button-primary" style={{ fontSize: "1.125rem", padding: "16px 32px" }}>இலவசமாகத் தொடங்குங்கள்</Link>
+              <button style={{ padding: "16px 32px", borderRadius: "12px", border: "1px solid var(--border)", background: "transparent", color: "var(--foreground)", fontWeight: 600, cursor: "pointer" }}>ஆப் தரவிறக்கம்</button>
             </div>
           </div>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-20">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginTop: "80px" }}>
             {[
               { label: 'மாணவர்கள்', value: '50,000+' },
               { label: 'வினாக்கள்', value: '25,000+' },
               { label: 'மாதிரித் தேர்வுகள்', value: '500+' },
               { label: 'வெற்றி விகிதம்', value: '92%' },
             ].map((stat, i) => (
-              <div key={i} className="glass-card p-6 text-center animate-fade-in" style={{ animationDelay: `${i * 0.1}s` }}>
-                <div className="text-2xl font-bold gradient-text">{stat.value}</div>
-                <div className="text-sm text-muted-foreground mt-1">{stat.label}</div>
+              <div key={i} className="glass-card animate-fade-in" style={{ padding: "24px", textAlign: "center", animationDelay: `${i * 0.1}s` }}>
+                <div className="gradient-text" style={{ fontSize: "1.5rem", fontWeight: 700 }}>{stat.value}</div>
+                <div style={{ fontSize: "0.875rem", color: "var(--muted-foreground)", marginTop: "4px" }}>{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
 
         {/* Ambient background blur */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/20 rounded-full blur-[120px] -z-10 opacity-30"></div>
+        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "600px", height: "600px", background: "rgba(59,130,246,0.2)", borderRadius: "999px", filter: "blur(120px)", zIndex: -1, opacity: 0.3 }}></div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border py-10 mt-20">
-        <div className="container flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="text-lg font-bold">RANKO</div>
-          <div className="flex gap-6 text-sm text-muted-foreground">
-            <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/terms">Terms of Service</Link>
-            <Link href="/contact">Contact</Link>
-          </div>
-          <div className="text-sm text-muted-foreground">© 2024 Ranko Technologies. All rights reserved.</div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
