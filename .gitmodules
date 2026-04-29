@@ -1,9 +1,0 @@
-[submodule "ranko-api"]
-	path = ranko-api
-	url = https://github.com/brittytino/ranko-api.git
-[submodule "ranko-app"]
-	path = ranko-app
-	url = https://github.com/brittytino/ranko-app.git
-[submodule "ranko-web"]
-	path = ranko-web
-	url = https://github.com/brittytino/ranko-web.git

@@ -1,0 +1,83 @@
+import { db } from "@/src/common/db";
+
+export async function applyAsCreator(userId: string, bio: string) {
+  return db`
+    INSERT INTO creators (user_id, status, bio)
+    VALUES (${userId}, 'pending', ${bio})
+    ON CONFLICT (user_id) DO UPDATE SET
+      bio = EXCLUDED.bio,
+      status = 'pending',
+      updated_at = NOW()
+    RETURNING *
+  `;
+}
+
+export async function getCreatorStatus(userId: string) {
+  const [creator] = await db`SELECT * FROM creators WHERE user_id = ${userId}`;
+  return creator || null;
+}
+
+export async function submitMaterial(userId: string, data: any) {
+  const creator = await getCreatorStatus(userId);
+  if (!creator || creator.status !== 'verified') throw new Error("Only verified creators can submit materials");
+
+  return db`
+    INSERT INTO creator_submissions (
+      creator_id, topic_id, title_ta, title_en, kind, cloudinary_public_id, language_mode, price_paise, is_premium, status
+    ) VALUES (
+      ${creator.id}, ${data.topicId}, ${data.titleTa}, ${data.titleEn}, ${data.kind}, 
+      ${data.cloudinaryPublicId}, ${data.languageMode}, ${data.pricePaise || 0}, ${data.isPremium || false}, 'review'
+    )
+    RETURNING *
+  `;
+}
+
+export async function getCreatorEarnings(userId: string) {
+  const earnings = await db`
+    SELECT 
+      SUM(gross_amount_paise) as total_gross,
+      SUM(creator_amount_paise) as total_earnings,
+      COUNT(id) as total_sales
+    FROM creator_earnings
+    WHERE creator_user_id = ${userId}
+  `;
+
+  const recentSales = await db`
+    SELECT ce.*, m.title_ta as material_title, u.full_name as buyer_name
+    FROM creator_earnings ce
+    JOIN materials m ON m.id = ce.material_id
+    JOIN transactions t ON t.id = ce.purchase_id
+    JOIN users u ON u.id = t.user_id
+    WHERE ce.creator_user_id = ${userId}
+    ORDER BY ce.created_at DESC
+    LIMIT 20
+  `;
+
+  return {
+    summary: earnings[0],
+    recentSales
+  };
+}
+
+export async function requestWithdrawal(userId: string, amountPaise: number) {
+  const { summary } = await getCreatorEarnings(userId);
+  const totalEarned = Number(summary.total_earnings || 0);
+  
+  const [alreadyWithdrawn] = await db`
+    SELECT SUM(amount_paise) as total 
+    FROM creator_withdrawals 
+    WHERE creator_user_id = ${userId} AND status IN ('requested', 'approved', 'processing', 'paid')
+  `;
+  const totalWithdrawn = Number(alreadyWithdrawn?.total || 0);
+  
+  const balance = totalEarned - totalWithdrawn;
+
+  if (amountPaise > balance) throw new Error("Insufficient balance");
+  if (amountPaise < 10000) throw new Error("Minimum withdrawal amount is ₹100 (10000 paise)");
+
+  return db`
+    INSERT INTO creator_withdrawals (creator_user_id, amount_paise, status)
+    VALUES (${userId}, ${amountPaise}, 'requested')
+    RETURNING *
+  `;
+}

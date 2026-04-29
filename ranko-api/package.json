@@ -1,0 +1,43 @@
+{
+  "name": "@ranko/api",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "next lint",
+    "migrate": "tsx database/migrate.ts",
+    "worker": "tsx src/modules/queue/worker.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@elastic/elasticsearch": "^8.15.0",
+    "amqplib": "^0.10.4",
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.5.1",
+    "ioredis": "^5.4.1",
+    "jose": "^5.9.6",
+    "next": "15.1.0",
+    "nodemailer": "^6.9.16",
+    "postgres": "^3.4.5",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "razorpay": "^2.9.6",
+    "uuid": "^11.0.3",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.7",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.10.5",
+    "@types/nodemailer": "^6.4.17",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@types/uuid": "^10.0.0",
+    "eslint": "^9.17.0",
+    "eslint-config-next": "15.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
