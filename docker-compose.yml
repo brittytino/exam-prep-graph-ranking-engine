@@ -1,0 +1,263 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════
+#  Ranko — Unified Docker Compose
+#  Local dev + production-parity environment
+# ═══════════════════════════════════════════════════
+
+x-common-env: &common-env
+  TZ: Asia/Kolkata
+  NODE_ENV: ${NODE_ENV:-development}
+
+services:
+  # ─────────────────────────────────────────────────
+  #  PostgreSQL — Primary Database
+  # ─────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: ranko-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ranko}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ranko_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-ranko}
+      TZ: Asia/Kolkata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ranko} -d ${POSTGRES_DB:-ranko}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ranko-net
+
+  # ─────────────────────────────────────────────────
+  #  Redis — Caching, Leaderboards, Rate Limiting
+  # ─────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: ranko-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - ranko-net
+
+  # ─────────────────────────────────────────────────
+  #  RabbitMQ — Async Job Queues
+  # ─────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: ranko-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ranko}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-ranko_secret}
+      RABBITMQ_DEFAULT_VHOST: /
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # Management UI
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
+    networks:
+      - ranko-net
+
+  # ─────────────────────────────────────────────────
+  #  Elasticsearch — Multilingual Search
+  # ─────────────────────────────────────────────────
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.4
+    container_name: ranko-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - cluster.name=ranko-cluster
+      - node.name=ranko-node-1
+      - bootstrap.memory_lock=true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=10s || exit 1"]
+      interval: 20s
+      timeout: 15s
+      retries: 10
+      start_period: 90s
+    networks:
+      - ranko-net
+
+  # ─────────────────────────────────────────────────
+  #  ranko-api — Backend API (Node.js / Next.js)
+  # ─────────────────────────────────────────────────
+  ranko-api:
+    build:
+      context: ./ranko-api
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-runner}
+    container_name: ranko-api
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret}@postgres:5432/${POSTGRES_DB:-ranko}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret}@rabbitmq:5672
+      ELASTICSEARCH_NODE: http://elasticsearch:9200
+      JWT_SECRET: ${JWT_SECRET:-change-me-change-me-change-me-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM:-Ranko <noreply@ranko.app>}
+      OTP_EXPIRES_MINUTES: ${OTP_EXPIRES_MINUTES:-10}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-rzp_test_placeholder}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-rzp_test_placeholder}
+      CREATOR_REVENUE_SPLIT_BPS: ${CREATOR_REVENUE_SPLIT_BPS:-7000}
+      PLATFORM_REVENUE_SPLIT_BPS: ${PLATFORM_REVENUE_SPLIT_BPS:-3000}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3001}
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - ranko-net
+    volumes:
+      - ./ranko-api/.env.local:/app/.env.local:ro
+
+  # ─────────────────────────────────────────────────
+  #  ranko-api-worker — RabbitMQ Consumer
+  # ─────────────────────────────────────────────────
+  ranko-worker:
+    build:
+      context: ./ranko-api
+      dockerfile: Dockerfile
+      target: ${BUILD_TARGET:-runner}
+    container_name: ranko-worker
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret}@postgres:5432/${POSTGRES_DB:-ranko}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret}@rabbitmq:5672
+      ELASTICSEARCH_NODE: http://elasticsearch:9200
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - ranko-net
+
+  # ─────────────────────────────────────────────────
+  #  ranko-web — Landing + Admin Panel (Next.js)
+  # ─────────────────────────────────────────────────
+  ranko-web:
+    build:
+      context: ./ranko-web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
+    container_name: ranko-web
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+      INTERNAL_API_URL: http://ranko-api:3001
+      NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ranko-api
+    networks:
+      - ranko-net
+
+  # ─────────────────────────────────────────────────
+  #  ranko-app — Flutter Web (Nginx)
+  # ─────────────────────────────────────────────────
+  ranko-app:
+    build:
+      context: ./ranko-app
+      dockerfile: Dockerfile
+      args:
+        API_BASE_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+    container_name: ranko-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - ranko-api
+    networks:
+      - ranko-net
+
+# ─────────────────────────────────────────────────
+#  Volumes
+# ─────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  elasticsearch_data:
+    driver: local
+
+# ─────────────────────────────────────────────────
+#  Networks
+# ─────────────────────────────────────────────────
+networks:
+  ranko-net:
+    driver: bridge
+    name: ranko-network
