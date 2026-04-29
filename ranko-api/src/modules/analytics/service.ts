@@ -1,5 +1,5 @@
 import { getRedis } from "@/src/common/redis";
-import { supabaseAdmin } from "@/src/common/supabase-admin";
+import { db } from "@/src/common/db";
 
 const DASHBOARD_TTL_SECONDS = 300;
 
@@ -23,43 +23,46 @@ export async function getUserDashboard(userId: string, examId: string) {
     });
   }
 
-  const [streakRes, weakTopicsRes, attemptsRes] = await Promise.all([
-    supabaseAdmin
-      .from("user_streaks")
-      .select("current_streak,best_streak,last_active_date")
-      .eq("user_id", userId)
-      .maybeSingle(),
-    supabaseAdmin
-      .from("user_topic_stats")
-      .select("topic_id,accuracy,attempt_count,topics(name_ta,name_en)")
-      .eq("user_id", userId)
-      .eq("exam_id", examId)
-      .order("accuracy", { ascending: true })
-      .limit(5),
-    supabaseAdmin
-      .from("test_attempts")
-      .select("score,max_score,accuracy,created_at")
-      .eq("user_id", userId)
-      .eq("exam_id", examId)
-      .order("created_at", { ascending: false })
-      .limit(30)
+  const [streakRows, weakTopicsRows, attemptsRows] = await Promise.all([
+    db`
+      SELECT current_streak, best_streak, last_active_date 
+      FROM user_streaks 
+      WHERE user_id = ${userId} 
+      LIMIT 1
+    `,
+    db`
+      SELECT uts.topic_id, uts.accuracy, uts.attempt_count, t.name_ta, t.name_en 
+      FROM user_topic_stats uts
+      LEFT JOIN topics t ON t.id = uts.topic_id
+      WHERE uts.user_id = ${userId} 
+      AND uts.exam_id = ${examId} 
+      ORDER BY uts.accuracy ASC 
+      LIMIT 5
+    `,
+    db`
+      SELECT score, max_score, accuracy, created_at 
+      FROM test_attempts 
+      WHERE user_id = ${userId} 
+      AND exam_id = ${examId} 
+      ORDER BY created_at DESC 
+      LIMIT 30
+    `
   ]);
 
-  const attempts = attemptsRes.data ?? [];
+  const streakRes = streakRows[0] || { current_streak: 0, best_streak: 0 };
+  const attempts = attemptsRows || [];
   const overallAccuracy = attempts.length
     ? attempts.reduce((sum, item) => sum + Number(item.accuracy ?? 0), 0) / attempts.length
     : 0;
 
   const response = {
-    streak: streakRes.data ?? { current_streak: 0, best_streak: 0 },
-    weakTopics: (weakTopicsRes.data ?? []).map((item) => ({
+    streak: streakRes,
+    weakTopics: (weakTopicsRows || []).map((item) => ({
       topicId: item.topic_id,
       accuracy: item.accuracy,
       attemptCount: item.attempt_count,
-      nameTa:
-        Array.isArray(item.topics) && item.topics.length ? (item.topics[0] as { name_ta?: string }).name_ta : null,
-      nameEn:
-        Array.isArray(item.topics) && item.topics.length ? (item.topics[0] as { name_en?: string }).name_en : null
+      nameTa: item.name_ta,
+      nameEn: item.name_en
     })),
     recentAttempts: attempts,
     overallAccuracy

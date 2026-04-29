@@ -1,37 +1,42 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { fail, ok } from "@/src/common/http";
-import { supabaseAdmin } from "@/src/common/supabase-admin";
+import { db } from "@/src/common/db";
 
 export async function GET(request: NextRequest) {
   try {
     await requireSession(request, ["admin"]);
 
-    const [{ count: activeUsers }, { count: testsTaken }, { count: pendingModeration }, { data: earnings }] = await Promise.all([
-      supabaseAdmin.from("users").select("id", { count: "exact", head: true }).eq("is_active", true),
-      supabaseAdmin.from("test_attempts").select("id", { count: "exact", head: true }),
-      supabaseAdmin.from("creator_submissions").select("id", { count: "exact", head: true }).eq("status", "review"),
-      supabaseAdmin.from("creator_earnings").select("platform_amount_paise")
+    const [activeUsersRow, testsTakenRow, pendingModerationRow, earningsRows] = await Promise.all([
+      db`SELECT COUNT(*)::int as count FROM users WHERE is_active = true`,
+      db`SELECT COUNT(*)::int as count FROM test_attempts`,
+      db`SELECT COUNT(*)::int as count FROM creator_submissions WHERE status = 'review'`,
+      db`SELECT platform_amount_paise FROM creator_earnings`
     ]);
 
-    const totalPaise = (earnings ?? []).reduce((acc, row) => acc + (row.platform_amount_paise || 0), 0);
+    const activeUsers = activeUsersRow[0]?.count || 0;
+    const testsTaken = testsTakenRow[0]?.count || 0;
+    const pendingModeration = pendingModerationRow[0]?.count || 0;
+
+    const totalPaise = earningsRows.reduce((acc, row) => acc + (row.platform_amount_paise || 0), 0);
     const revenueLakhs = (totalPaise / 100 / 100000).toFixed(2);
 
-    const { data: recentFlags } = await supabaseAdmin
-      .from("integrity_violations")
-      .select("id, material_id, violation_type, created_at")
-      .order("created_at", { ascending: false })
-      .limit(5);
+    const recentFlags = await db`
+      SELECT id, material_id, violation_type, created_at 
+      FROM integrity_violations 
+      ORDER BY created_at DESC 
+      LIMIT 5
+    `;
 
     const overview = {
-      activeUsers: activeUsers ?? 0,
+      activeUsers,
       activeUsersDelta: 0,
-      testsTaken: testsTaken ?? 0,
+      testsTaken,
       testsTakenDelta: 0,
-      pendingModeration: pendingModeration ?? 0,
+      pendingModeration,
       revenueLakhs: parseFloat(revenueLakhs),
       revenueDelta: 0,
-      recentFlags: (recentFlags ?? []).map(flag => ({
+      recentFlags: recentFlags.map(flag => ({
         id: flag.id,
         type: flag.violation_type,
         reason: `Flagged on material: ${flag.material_id ?? 'Unknown'}`

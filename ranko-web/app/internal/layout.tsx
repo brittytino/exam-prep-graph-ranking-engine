@@ -1,23 +1,24 @@
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { createClient } from "../../lib/supabase/server";
-
 async function checkIsAdmin(): Promise<boolean> {
   try {
-    // 1. Check Supabase session exists
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return false;
+    const cookieStore = await cookies();
+    const token = cookieStore.get("ranko_session")?.value;
+    if (!token) return false;
 
-    // 2. Check role from profiles table via Supabase (service role bypasses RLS)
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
+    const apiUrl = process.env.INTERNAL_API_URL || 'http://localhost:3001';
+    const res = await fetch(`${apiUrl}/api/auth/me`, {
+      headers: {
+        Cookie: `ranko_session=${token}`,
+      },
+      cache: 'no-store',
+    });
 
-    return profile?.role === "admin";
+    if (!res.ok) return false;
+    
+    const data = await res.json();
+    return data.profile?.role === "admin";
   } catch {
     return false;
   }

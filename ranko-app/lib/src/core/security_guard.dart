@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_windowmanager/flutter_windowmanager.dart';
 import 'package:screen_protector/screen_protector.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:ranko_mobile/src/core/api_client.dart';
 
 /// Wraps any authenticated screen with screen capture protection
-/// and logs backgrounding events to Supabase for integrity tracking.
+/// and logs backgrounding events for integrity tracking.
 class SecurityGuard extends StatefulWidget {
   const SecurityGuard({super.key, required this.child});
 
@@ -16,7 +17,6 @@ class SecurityGuard extends StatefulWidget {
 
 class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserver {
   bool _blurOnBackground = false;
-  final _supabase = Supabase.instance.client;
 
   @override
   void initState() {
@@ -47,13 +47,9 @@ class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserv
   }
 
   Future<void> _logViolation(String type) async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return;
     try {
-      await _supabase.from('integrity_violations').insert({
-        'user_id': userId,
-        'violation_type': type,
-      });
+      final api = context.read<ApiClient>();
+      await api.logViolation(type);
     } catch (_) {
       // Non-fatal — security logging best-effort
     }

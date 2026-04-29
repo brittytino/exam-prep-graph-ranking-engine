@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '../../lib/supabase/server';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import Image from 'next/image';
 import SignOutButton from './sign-out-button';
@@ -10,39 +10,50 @@ export const metadata = {
 };
 
 interface TargetExam {
-  exam_id: string;
-  exams: { name_en: string; name_ta?: string } | { name_en: string; name_ta?: string }[] | null;
+  id: string;
+  name_en: string;
+  name_ta?: string;
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const cookieStore = await cookies();
+  const token = cookieStore.get("ranko_session")?.value;
 
-  if (!user) redirect('/login');
+  if (!token) redirect('/login');
 
-  // Fetch user profile + exam targets server-side
-  const [userRes, examTargetsRes] = await Promise.all([
-    supabase
-      .from('users')
-      .select('id, email, full_name, profile_picture_url')
-      .eq('id', user.id)
-      .single(),
-    supabase
-      .from('user_target_exams')
-      .select('exam_id, exams(name_en, name_ta)')
-      .eq('user_id', user.id)
-      .limit(5),
-  ]);
+  const apiUrl = process.env.INTERNAL_API_URL || 'http://localhost:3001';
 
-  const profile = userRes.data;
-  const targetExams = (examTargetsRes.data ?? []) as TargetExam[];
-  const displayName = profile?.full_name ?? user.email?.split('@')[0] ?? 'Student';
-  const hasExams = targetExams.length > 0;
+  // Fetch dashboard data
+  const res = await fetch(`${apiUrl}/api/dashboard`, {
+    headers: {
+      Cookie: `ranko_session=${token}`,
+    },
+    cache: 'no-store', // Always fetch fresh data for dashboard
+  });
 
-  // Redirect to onboarding if no target exams selected
-  if (!hasExams) {
+  const dashboardRes = await res.json();
+
+  if (res.status === 401) {
+    redirect('/login');
+  }
+
+  if (dashboardRes.data?.onboarding_required) {
     redirect('/onboarding');
   }
+
+  // Fetch user profile
+  const profileRes = await fetch(`${apiUrl}/api/auth/me`, {
+    headers: {
+      Cookie: `ranko_session=${token}`,
+    },
+    cache: 'no-store',
+  });
+  
+  const profileData = await profileRes.json();
+  const profile = profileData.profile || {};
+  const targetExams = (dashboardRes.data?.targetExams ?? []) as TargetExam[];
+  const displayName = profile?.full_name ?? profile?.email?.split('@')[0] ?? 'Student';
+  const hasExams = targetExams.length > 0;
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }}>
@@ -100,7 +111,7 @@ export default async function DashboardPage() {
                   {displayName}
                 </span>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                  {user.email}
+                  {profile.email}
                 </span>
               </div>
             </div>
@@ -157,11 +168,9 @@ export default async function DashboardPage() {
         {/* Exam targets */}
         <div className="grid-cols-3" style={{ marginBottom: '56px' }}>
           {targetExams.slice(0, 3).map((te) => {
-            const examNameEn = Array.isArray(te.exams)
-              ? te.exams[0]?.name_en
-              : te.exams?.name_en;
+            const examNameEn = te.name_en;
             return (
-              <div key={te.exam_id} className="card hover-glow" style={{
+              <div key={te.id} className="card hover-glow" style={{
                 background: 'linear-gradient(145deg, rgba(59,130,246,0.05) 0%, rgba(139,92,246,0.05) 100%)',
                 borderColor: 'rgba(59,130,246,0.15)',
                 position: 'relative',

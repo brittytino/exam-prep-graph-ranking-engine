@@ -1,38 +1,40 @@
 import { getSignedMediaUrl } from "@/src/common/cloudinary";
-import { supabaseAdmin } from "@/src/common/supabase-admin";
+import { db } from "@/src/common/db";
 import { buildWatermarkText } from "@/src/modules/integrity/service";
 
 async function hasMaterialAccess(userId: string, materialId: string) {
-  const [{ data: purchase }, { data: subscription }] = await Promise.all([
-    supabaseAdmin
-      .from("purchases")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("item_type", "material")
-      .eq("item_id", materialId)
-      .eq("status", "paid")
-      .maybeSingle(),
-    supabaseAdmin
-      .from("subscriptions")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("status", "active")
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle()
+  const [purchaseRows, subscriptionRows] = await Promise.all([
+    db`
+      SELECT id FROM purchases 
+      WHERE user_id = ${userId} 
+      AND item_type = 'material' 
+      AND item_id = ${materialId} 
+      AND status = 'paid' 
+      LIMIT 1
+    `,
+    db`
+      SELECT id FROM subscriptions 
+      WHERE user_id = ${userId} 
+      AND status = 'active' 
+      AND expires_at > NOW() 
+      LIMIT 1
+    `
   ]);
 
-  return Boolean(purchase || subscription);
+  return purchaseRows.length > 0 || subscriptionRows.length > 0;
 }
 
 export async function getMaterialAccessLink(input: { userId: string; materialId: string }) {
-  const { data: material, error } = await supabaseAdmin
-    .from("materials")
-    .select("id,title_ta,creator_id,cloudinary_public_id,is_premium,status")
-    .eq("id", input.materialId)
-    .single();
+  const materialRows = await db`
+    SELECT id, title_ta, creator_id, cloudinary_public_id, is_premium, status
+    FROM materials
+    WHERE id = ${input.materialId}
+    LIMIT 1
+  `;
+  const material = materialRows[0];
 
-  if (error || !material || material.status !== "published") {
-    throw error ?? new Error("Material not available");
+  if (!material || material.status !== "published") {
+    throw new Error("Material not available");
   }
 
   if (material.is_premium) {
@@ -42,11 +44,10 @@ export async function getMaterialAccessLink(input: { userId: string; materialId:
     }
   }
 
-  const { data: user } = await supabaseAdmin
-    .from("users")
-    .select("full_name,email")
-    .eq("id", input.userId)
-    .single();
+  const userRows = await db`
+    SELECT full_name, email FROM users WHERE id = ${input.userId} LIMIT 1
+  `;
+  const user = userRows[0];
 
   const expiresAtSeconds = Math.floor(Date.now() / 1000) + 10 * 60;
   const signedUrl = getSignedMediaUrl(material.cloudinary_public_id, expiresAtSeconds);
@@ -57,12 +58,10 @@ export async function getMaterialAccessLink(input: { userId: string; materialId:
     materialId: material.id
   });
 
-  await supabaseAdmin.from("material_access_logs").insert({
-    user_id: input.userId,
-    material_id: input.materialId,
-    signed_url_expires_at: new Date(expiresAtSeconds * 1000).toISOString(),
-    watermark_text: watermarkText
-  });
+  await db`
+    INSERT INTO material_access_logs (user_id, material_id, signed_url_expires_at, watermark_text)
+    VALUES (${input.userId}, ${input.materialId}, ${new Date(expiresAtSeconds * 1000).toISOString()}, ${watermarkText})
+  `;
 
   return {
     signedUrl,

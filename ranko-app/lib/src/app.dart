@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:ranko_mobile/src/core/auth_provider.dart';
 import 'package:ranko_mobile/src/core/security_guard.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
 import 'package:ranko_mobile/src/features/auth/auth_page.dart';
@@ -21,10 +22,6 @@ class RankoApp extends StatelessWidget {
   }
 }
 
-/// Listens to Supabase auth state and decides the root screen:
-/// - Unauthenticated           → AuthPage
-/// - Authenticated, no exam    → ExamSelectionPage
-/// - Authenticated, exam set   → HomePage (wrapped in SecurityGuard)
 class _AuthGate extends StatefulWidget {
   const _AuthGate();
 
@@ -38,61 +35,49 @@ class _AuthGateState extends State<_AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    final supabase = Supabase.instance.client;
+    final auth = context.watch<AuthProvider>();
 
-    return StreamBuilder<AuthState>(
-      stream: supabase.auth.onAuthStateChange,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const _SplashScreen();
-        }
+    if (auth.status == AuthStatus.unknown) {
+      return const _SplashScreen();
+    }
 
-        final session = snapshot.data?.session;
-        if (session == null) {
-          // Reset cached exam when user signs out.
-          _examResolved = false;
-          _resolvedExamId = null;
-          return const AuthPage();
-        }
+    if (auth.status == AuthStatus.unauthenticated) {
+      _examResolved = false;
+      _resolvedExamId = null;
+      return const AuthPage();
+    }
 
-        // Resolve exam ID on first authenticated frame.
-        if (!_examResolved) {
-          _examResolved = true;
-          _resolveExamId(session);
-          return const _SplashScreen();
-        }
+    // Authenticated
+    if (!_examResolved) {
+      _examResolved = true;
+      _resolveExamId();
+      return const _SplashScreen();
+    }
 
-        if (_resolvedExamId == null || _resolvedExamId!.isEmpty) {
-          return ExamSelectionPage(
-            userEmail: session.user.email ?? '',
-            onExamSelected: (examId) {
-              setState(() => _resolvedExamId = examId);
-            },
-          );
-        }
+    if (_resolvedExamId == null || _resolvedExamId!.isEmpty) {
+      return ExamSelectionPage(
+        userEmail: auth.userEmail ?? '',
+        onExamSelected: (examId) {
+          setState(() => _resolvedExamId = examId);
+        },
+      );
+    }
 
-        return SecurityGuard(
-          child: HomePage(
-            currentUserEmail: session.user.email ?? '',
-            examId: _resolvedExamId!,
-          ),
-        );
-      },
+    return SecurityGuard(
+      child: HomePage(
+        currentUserEmail: auth.userEmail ?? '',
+        examId: _resolvedExamId!,
+      ),
     );
   }
 
-  Future<void> _resolveExamId(Session session) async {
-    // 1. Check locally stored preference.
+  Future<void> _resolveExamId() async {
     final stored = await SessionStore.instance.getSelectedExamId();
-    if (stored != null && stored.isNotEmpty) {
-      if (mounted) setState(() => _resolvedExamId = stored);
-      return;
+    if (mounted) {
+      setState(() {
+        _resolvedExamId = stored ?? '';
+      });
     }
-
-    // 2. Fall back to user metadata set during OAuth/magic-link onboarding.
-    final meta = session.user.userMetadata;
-    final metaExam = meta?['target_exam_id'] as String?;
-    if (mounted) setState(() => _resolvedExamId = metaExam ?? '');
   }
 }
 

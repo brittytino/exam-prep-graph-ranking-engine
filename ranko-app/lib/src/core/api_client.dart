@@ -1,59 +1,82 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:ranko_mobile/src/models.dart';
 
 /// HTTP client for Ranko backend API calls.
-/// Auth is handled by Supabase — this client attaches the Supabase
-/// access token as Bearer header on every authenticated request.
 class ApiClient {
-  ApiClient({String? baseUrl})
-      : _baseUrl = baseUrl ??
-            const String.fromEnvironment(
-              'API_BASE_URL',
-              defaultValue: 'http://10.0.2.2:3001',
-            );
+  late final Dio _dio;
+  final _storage = const FlutterSecureStorage();
 
-  final String _baseUrl;
+  ApiClient({String? baseUrl}) {
+    _dio = Dio(BaseOptions(
+      baseUrl: baseUrl ??
+          const String.fromEnvironment(
+            'API_BASE_URL',
+            defaultValue: 'http://10.0.2.2:3001',
+          ),
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 10),
+      headers: {'Content-Type': 'application/json'},
+    ));
 
-  Map<String, String> _headers({bool includeAuth = true}) {
-    final headers = <String, String>{'Content-Type': 'application/json'};
-    if (includeAuth) {
-      final token = Supabase.instance.client.auth.currentSession?.accessToken;
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
-    }
-    return headers;
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        final token = await _storage.read(key: 'auth_token');
+        if (token != null) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        return handler.next(options);
+      },
+      onResponse: (response, handler) {
+        // Handle global response logic if needed
+        return handler.next(response);
+      },
+      onError: (DioException e, handler) {
+        // Handle global error logic
+        return handler.next(e);
+      },
+    ));
   }
 
-  Future<Map<String, dynamic>> _request(
-    String path, {
-    String method = 'GET',
-    Map<String, dynamic>? body,
-    bool includeAuth = true,
-  }) async {
-    final uri = Uri.parse('$_baseUrl$path');
-    final headers = _headers(includeAuth: includeAuth);
-    late http.Response response;
-
-    switch (method) {
-      case 'POST':
-        response = await http.post(uri, headers: headers, body: jsonEncode(body ?? {}));
-      case 'PATCH':
-        response = await http.patch(uri, headers: headers, body: jsonEncode(body ?? {}));
-      default:
-        response = await http.get(uri, headers: headers);
+  Future<dynamic> _handleResponse(Response response) {
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      if (data['success'] == true) {
+        return data['data'] ?? data;
+      } else {
+        throw Exception(data['error'] ?? 'Request failed');
+      }
     }
+    return data;
+  }
 
-    final payload = jsonDecode(response.body) as Map<String, dynamic>;
-    if (response.statusCode >= 400 || payload['ok'] != true) {
-      final error = payload['error'] as Map<String, dynamic>?;
-      throw Exception(error?['message']?.toString() ?? 'Request failed');
+  // ── Auth Methods ───────────────────────────────────────────────────────────
+
+  Future<void> requestOtp(String email) async {
+    await _dio.post('/api/auth/request-otp', data: {'email': email});
+  }
+
+  Future<Map<String, dynamic>> verifyOtp(String email, String otp) async {
+    final response = await _dio.post('/api/auth/verify-otp', data: {
+      'email': email,
+      'otp': otp,
+    });
+    final data = _handleResponse(response);
+    
+    if (data['token'] != null) {
+      await _storage.write(key: 'auth_token', value: data['token'] as String);
     }
+    
+    return data;
+  }
 
-    return payload['data'] as Map<String, dynamic>;
+  Future<void> logout() async {
+    await _storage.delete(key: 'auth_token');
+  }
+
+  Future<List<dynamic>> getExams() async {
+    final response = await _dio.get('/api/exams');
+    return _handleResponse(response) as List<dynamic>;
   }
 
   // ── API methods ────────────────────────────────────────────────────────────
@@ -62,35 +85,40 @@ class ApiClient {
     required String examId,
     String language = 'ta',
   }) async {
-    final data = await _request(
+    final response = await _dio.post(
       '/api/daily/session',
-      method: 'POST',
-      body: {'examId': examId, 'language': language},
+      data: {'examId': examId, 'language': language},
     );
-    return DailySessionBundle.fromJson(data);
+    return DailySessionBundle.fromJson(_handleResponse(response));
   }
 
   Future<Map<String, dynamic>> submitTest({
     required String sessionId,
     required int elapsedSeconds,
     required Map<String, int?> answers,
-  }) {
-    return _request(
+  }) async {
+    final response = await _dio.post(
       '/api/tests/submit',
-      method: 'POST',
-      body: {
+      data: {
         'sessionId': sessionId,
         'elapsedSeconds': elapsedSeconds,
         'answers': answers,
       },
     );
+    return _handleResponse(response);
   }
 
-  Future<Map<String, dynamic>> getDashboard(String examId) {
-    return _request('/api/dashboard?examId=$examId');
+  Future<Map<String, dynamic>> getDashboard(String examId) async {
+    final response = await _dio.get('/api/dashboard', queryParameters: {'examId': examId});
+    return _handleResponse(response);
   }
 
-  Future<Map<String, dynamic>> getMaterialAccess(String materialId) {
-    return _request('/api/media/materials/$materialId/access');
+  Future<Map<String, dynamic>> getMaterialAccess(String materialId) async {
+    final response = await _dio.get('/api/media/materials/$materialId/access');
+    return _handleResponse(response);
+  }
+
+  Future<void> logViolation(String type) async {
+    await _dio.post('/api/integrity/violation', data: {'type': type});
   }
 }

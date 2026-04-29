@@ -4,10 +4,11 @@ import { generateMaterialSignedUrl } from "@/src/modules/learning/service";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await requireSession(request);
+    const params = await context.params;
     const signedUrl = await generateMaterialSignedUrl(session.sub, params.id);
 
     return NextResponse.json({ success: true, url: signedUrl });

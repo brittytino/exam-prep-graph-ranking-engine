@@ -59,7 +59,7 @@ export async function getMaterialAccess(userId: string, materialId: string) {
 
 export async function generateMaterialSignedUrl(userId: string, materialId: string) {
   const access = await getMaterialAccess(userId, materialId);
-  if (!access.allowed) throw new Error(access.error || "Access denied");
+  if (!access.allowed || !access.material) throw new Error(access.error || "Access denied");
 
   const expiresAt = Math.floor(Date.now() / 1000) + 3600; // 1 hour
   const signedUrl = getSignedMediaUrl(access.material.cloudinary_public_id, expiresAt);
@@ -71,4 +71,19 @@ export async function generateMaterialSignedUrl(userId: string, materialId: stri
   `;
 
   return signedUrl;
+}
+
+export async function getTopicLearningBundle(input: {
+  userId: string;
+  topicId: string;
+  language: "ta" | "en";
+  page: number;
+  pageSize: number;
+}) {
+  const materials = await listMaterials(input.topicId);
+  return {
+    topicId: input.topicId,
+    materials,
+    questions: [] // Mock or fetch questions if needed
+  };
 }

@@ -9,19 +9,35 @@ class SessionStore {
   static final SessionStore instance = SessionStore._();
   static const _secureStorage = FlutterSecureStorage();
 
-  static const _sessionCookieKey = "ranko_session_cookie";
+  static const _authTokenKey = "ranko_auth_token";
+  static const _userEmailKey = "ranko_user_email";
   static const _selectedExamKey = "selected_exam_id";
 
-  Future<void> saveSessionCookie(String cookie) async {
-    await _secureStorage.write(key: _sessionCookieKey, value: cookie);
+  Future<void> saveAuthToken(String token) async {
+    await _secureStorage.write(key: _authTokenKey, value: token);
   }
 
-  Future<String?> getSessionCookie() {
-    return _secureStorage.read(key: _sessionCookieKey);
+  Future<String?> getAuthToken() {
+    return _secureStorage.read(key: _authTokenKey);
   }
 
-  Future<void> clearSessionCookie() {
-    return _secureStorage.delete(key: _sessionCookieKey);
+  Future<void> clearAuthToken() {
+    return _secureStorage.delete(key: _authTokenKey);
+  }
+
+  Future<void> saveUserEmail(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userEmailKey, email);
+  }
+
+  Future<String?> getUserEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_userEmailKey);
+  }
+
+  Future<void> clearUserEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_userEmailKey);
   }
 
   Future<void> setSelectedExamId(String examId) async {

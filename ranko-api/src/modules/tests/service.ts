@@ -185,3 +185,21 @@ export async function submitTest(userId: string, sessionId: string, answers: { q
     return attempt.id;
   });
 }
+
+export async function getLeaderboard(examId: string, limit: number = 20) {
+  return db`
+    SELECT 
+      u.full_name, 
+      u.profile_picture_url,
+      AVG(ta.accuracy) as avg_accuracy,
+      SUM(ta.correct_count) as total_correct,
+      COUNT(ta.id) as tests_completed
+    FROM test_attempts ta
+    JOIN users u ON u.id = ta.user_id
+    WHERE ta.exam_id = ${examId}
+    GROUP BY u.id, u.full_name, u.profile_picture_url
+    HAVING COUNT(ta.id) >= 1
+    ORDER BY avg_accuracy DESC, total_correct DESC
+    LIMIT ${limit}
+  `;
+}

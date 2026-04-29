@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '../../lib/supabase/client';
 
 interface Exam {
   id: string;
@@ -20,47 +19,16 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [accessToken, setAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
-    const initialize = async () => {
-      const supabase = createClient();
-
-      // Verify Supabase session on web app
+    const fetchExams = async () => {
       try {
-        const { data: userData, error: userError } = await supabase.auth.getUser();
-        if (userError || !userData.user) {
-          router.replace('/login');
-          return;
-        }
-
-        // Get the access token for API calls
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
-        if (token) {
-          setAccessToken(token);
-
-          // Sync user to backend (ensures public.users row exists)
-          try {
-            await fetch('/api/auth/sync', {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}` },
-            });
-          } catch {
-            // Non-fatal — continue with onboarding
-          }
-        }
-      } catch {
-        router.replace('/login');
-        return;
-      }
-
-      // Fetch exams list
-      try {
-        const res = await fetch('/api/exams');
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/exams`, {
+          credentials: 'include',
+        });
         if (!res.ok) throw new Error('Failed to fetch exams');
         const data = await res.json();
-        setExams(data.data || []);
+        setExams(data.data || data.exams || []);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load exams');
       } finally {
@@ -68,8 +36,8 @@ export default function OnboardingPage() {
       }
     };
 
-    initialize();
-  }, [router]);
+    fetchExams();
+  }, []);
 
   const handleSelectExam = (examId: string) => {
     setSelectedExamId(examId);
@@ -77,28 +45,26 @@ export default function OnboardingPage() {
   };
 
   const handleConfirm = async () => {
-    if (!selectedExamId || !accessToken) return;
+    if (!selectedExamId) return;
 
     setSaving(true);
     setError('');
 
     try {
-      // Use the backend API endpoint which uses Service Role key
-      // This ensures user row exists and bypasses RLS FK issues
-      const res = await fetch('/api/onboarding/select-exam', {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/onboarding`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ exam_id: selectedExamId }),
+        credentials: 'include',
+        body: JSON.stringify({ examIds: [selectedExamId] }),
       });
 
       const result = await res.json();
 
       if (!res.ok) {
         throw new Error(
-          result?.error?.message || 'Failed to save exam selection'
+          result?.error || 'Failed to save exam selection'
         );
       }
 

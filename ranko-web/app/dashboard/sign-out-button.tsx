@@ -1,20 +1,16 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createClient } from '../../lib/supabase/client';
 
 export default function SignOutButton() {
   const router = useRouter();
 
   async function handleSignOut() {
-    const supabase = createClient();
-
-    // Sign out from Supabase (clears browser tokens)
-    await supabase.auth.signOut();
-
-    // Also clear the backend Ranko session cookie
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/logout`, { 
+        method: 'POST',
+        credentials: 'include' 
+      });
     } catch {
       // Non-fatal
     }

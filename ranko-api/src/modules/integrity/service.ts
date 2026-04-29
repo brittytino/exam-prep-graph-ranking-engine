@@ -1,4 +1,4 @@
-import { supabaseAdmin } from "@/src/common/supabase-admin";
+import { db } from "@/src/common/db";
 
 export type IntegrityViolationType =
   | "screenshot"
@@ -13,22 +13,13 @@ export async function logIntegrityViolation(input: {
   type: IntegrityViolationType;
   metadata?: Record<string, unknown>;
 }) {
-  const { data, error } = await supabaseAdmin
-    .from("integrity_violations")
-    .insert({
-      user_id: input.userId,
-      material_id: input.materialId ?? null,
-      violation_type: input.type,
-      metadata_json: input.metadata ?? {}
-    })
-    .select("id,violation_type,created_at")
-    .single();
+  const result = await db`
+    INSERT INTO integrity_violations (user_id, material_id, violation_type, metadata_json)
+    VALUES (${input.userId}, ${input.materialId ?? null}, ${input.type}, ${JSON.stringify(input.metadata ?? {})})
+    RETURNING id, violation_type, created_at
+  `;
 
-  if (error) {
-    throw error;
-  }
-
-  return data;
+  return result[0];
 }
 
 export function buildWatermarkText(input: {

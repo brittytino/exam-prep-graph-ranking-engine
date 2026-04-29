@@ -38,3 +38,79 @@ export async function getUserTargetExams(userId: string) {
     ORDER BY e.sort_order ASC
   `;
 }
+export async function createSubject(data: any) {
+  return db`
+    INSERT INTO subjects (exam_id, code, name_ta, name_en, sort_order)
+    VALUES (${data.examId}, ${data.code}, ${data.nameTa}, ${data.nameEn}, ${data.sortOrder || 0})
+    RETURNING *
+  `;
+}
+
+export async function createTopic(data: any) {
+  return db`
+    INSERT INTO topics (subject_id, code, name_ta, name_en, sort_order)
+    VALUES (${data.subjectId}, ${data.code}, ${data.nameTa}, ${data.nameEn}, ${data.sortOrder || 0})
+    RETURNING *
+  `;
+}
+
+export async function createQuestion(data: any) {
+  return db`
+    INSERT INTO questions (
+      topic_id, exam_id, difficulty, language_mode, question_ta, question_en, 
+      options_ta, options_en, answer_index, explanation_ta, explanation_en, 
+      marks, negative_marks, is_pyq, pyq_year
+    ) VALUES (
+      ${data.topicId}, ${data.examId}, ${data.difficulty}, ${data.languageMode}, ${data.questionTa}, ${data.questionEn || null},
+      ${data.optionsTa}, ${data.optionsEn || null}, ${data.answerIndex}, ${data.explanationTa || null}, ${data.explanationEn || null},
+      ${data.marks}, ${data.negativeMarks}, ${data.isPyq || false}, ${data.pyqYear || null}
+    )
+    RETURNING *
+  `;
+}
+
+export async function createMaterial(data: any) {
+  return db`
+    INSERT INTO materials (
+      topic_id, creator_id, title_ta, title_en, kind, language_mode, 
+      cloudinary_public_id, price_paise, is_premium, status
+    ) VALUES (
+      ${data.topicId}, ${data.creatorId}, ${data.titleTa}, ${data.titleEn}, ${data.kind}, ${data.languageMode},
+      ${data.cloudinaryPublicId}, ${data.pricePaise}, ${data.isPremium}, ${data.status || 'published'}
+    )
+    RETURNING *
+  `;
+}
+
+export async function listPricingPlans() {
+  return db`SELECT * FROM pricing_plans ORDER BY amount_paise ASC`;
+}
+
+export async function createPricingPlan(data: any) {
+  return db`
+    INSERT INTO pricing_plans (exam_id, code, title_ta, title_en, amount_paise, duration_days, is_active)
+    VALUES (${data.examId || null}, ${data.code}, ${data.titleTa}, ${data.titleEn}, ${data.amountPaise}, ${data.durationDays}, ${data.isActive ?? true})
+    RETURNING *
+  `;
+}
+
+export async function createExam(data: any) {
+  return db`
+    INSERT INTO exams (code, name_ta, name_en, sort_order)
+    VALUES (${data.code}, ${data.nameTa}, ${data.nameEn}, ${data.sortOrder || 0})
+    RETURNING *
+  `;
+}
+
+export async function listAcademicGraph(examId?: string) {
+  let exams;
+  if (examId) {
+    exams = await db`SELECT * FROM exams WHERE id = ${examId}`;
+  } else {
+    exams = await db`SELECT * FROM exams ORDER BY sort_order ASC`;
+  }
+  for (const exam of exams) {
+    exam.subjects = await getExamHierarchy(exam.id);
+  }
+  return exams;
+}

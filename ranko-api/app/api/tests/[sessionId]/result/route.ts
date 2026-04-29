@@ -4,10 +4,11 @@ import { db } from "@/src/common/db";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { sessionId: string } }
+  context: { params: Promise<{ sessionId: string }> }
 ) {
   try {
     const session = await requireSession(request);
+    const params = await context.params;
     
     const [result] = await db`
       SELECT 

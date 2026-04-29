@@ -63,27 +63,17 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
   Future<void> _loadExams() async {
     try {
       final apiClient = context.read<ApiClient>();
-      final response = await apiClient.get('/api/exams');
+      final data = await apiClient.getExams();
       
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        final examList = (data['data'] as List<dynamic>)
-            .map((e) => Exam.fromJson(e as Map<String, dynamic>))
-            .toList();
-        
-        if (mounted) {
-          setState(() {
-            _exams = examList;
-            _loading = false;
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _error = 'Failed to load exams';
-            _loading = false;
-          });
-        }
+      final examList = data
+          .map((e) => Exam.fromJson(e as Map<String, dynamic>))
+          .toList();
+      
+      if (mounted) {
+        setState(() {
+          _exams = examList;
+          _loading = false;
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -128,7 +118,7 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
             children: const [
               CircularProgressIndicator(),
               SizedBox(height: 16),
-              Text('Loading exams...'),
+              Text('Loading exams...', style: TextStyle(color: Colors.white70)),
             ],
           ),
         ),
@@ -143,11 +133,14 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.red),
               const SizedBox(height: 16),
-              Text(_error!),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+              ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () {
-                  setState(() => _loading = true);
+                  setState(() => _loading = true; _error = null;);
                   _loadExams();
                 },
                 child: const Text('Retry'),
@@ -172,6 +165,7 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   height: 1.2,
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 8),
@@ -197,7 +191,7 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primary.withAlpha(38)
+                              ? AppColors.primary.withValues(alpha: 0.15)
                               : const Color(0xFF1A1A1A),
                           border: Border.all(
                             color: isSelected ? AppColors.primary : Colors.transparent,

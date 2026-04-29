@@ -3,9 +3,10 @@ import { db } from "@/src/common/db";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const params = await context.params;
     const [material] = await db`
       SELECT m.*, t.name_ta as topic_name_ta, t.name_en as topic_name_en
       FROM materials m

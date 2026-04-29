@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 
     const { token, user } = await verifyOtpLogin(email, otp, targetExamIds);
 
-    const response = NextResponse.json({ success: true, user });
+    const response = NextResponse.json({ success: true, user, token });
     setSessionCookie(response, token);
 
     return response;

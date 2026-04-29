@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
   APP_BASE_URL: z.string().url().default("http://localhost:3001"),
+  WEB_BASE_URL: z.string().url().default("http://localhost:3000"),
   DATABASE_URL: z.string().min(1).default("postgresql://ranko:ranko_secret@localhost:5432/ranko"),
   JWT_SECRET: z.string().min(32).default("change-me-change-me-change-me-change-me"),
   JWT_EXPIRES_IN: z.string().default("7d"),
