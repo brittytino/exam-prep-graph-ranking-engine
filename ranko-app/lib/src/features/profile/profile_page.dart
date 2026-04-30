@@ -38,6 +38,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _handleLogout() async {
+    final apiClient = context.read<ApiClient>();
+    final authProvider = context.read<AuthProvider>();
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -53,11 +56,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (confirmed == true) {
       try {
-        await context.read<ApiClient>().logout();
+        await apiClient.logout();
       } catch (_) {}
       await SessionStore.instance.clearAll();
       if (mounted) {
-        context.read<AuthProvider>().logout();
+        authProvider.logout();
       }
     }
   }
@@ -107,7 +110,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.15),
+                            color: AppColors.primary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(

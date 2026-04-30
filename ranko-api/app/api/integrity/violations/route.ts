@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { logIntegrityViolation } from "@/src/modules/integrity/service";
+import { fail, handleError, ok } from "@/src/common/http";import { logIntegrityViolation } from "@/src/modules/integrity/service";
 
 const schema = z.object({
   materialId: z.string().uuid().optional(),
@@ -22,6 +21,6 @@ export async function POST(request: NextRequest) {
     });
     return ok(row, 201);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to log integrity violation", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

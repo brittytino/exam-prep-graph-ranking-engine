@@ -19,8 +19,6 @@ const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().min(1).default("cloudinary-secret"),
   CLOUDINARY_DELIVERY_BASE_URL: z.string().url().default("https://res.cloudinary.com/demo"),
   REDIS_URL: z.string().url().default("redis://localhost:6379"),
-  ELASTICSEARCH_NODE: z.string().url().default("http://localhost:9200"),
-  ELASTICSEARCH_API_KEY: z.string().optional(),
   RABBITMQ_URL: z.string().url().default("amqp://guest:guest@localhost:5672"),
   RAZORPAY_KEY_ID: z.string().min(1).default("rzp_test_key"),
   RAZORPAY_KEY_SECRET: z.string().min(1).default("rzp_test_secret"),

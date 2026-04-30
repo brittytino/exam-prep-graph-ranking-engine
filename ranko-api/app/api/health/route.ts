@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/src/common/db";
 import { getRedis } from "@/src/common/redis";
-import { getSearchClient } from "@/src/common/elasticsearch";
 import { getQueueChannel } from "@/src/common/rabbitmq";
 
 export async function GET(request: NextRequest) {
@@ -23,21 +22,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const client = getSearchClient();
-    await client.cluster.health();
-    services.elasticsearch = "up";
-  } catch {
-    services.elasticsearch = "down";
-  }
-
-  try {
     await getQueueChannel();
     services.rabbitmq = "up";
   } catch {
     services.rabbitmq = "down";
   }
 
-  const isHealthy = Object.values(services).every(s => s === "up");
+  const isHealthy = Object.values(services).every((s) => s === "up");
 
   return NextResponse.json(
     {

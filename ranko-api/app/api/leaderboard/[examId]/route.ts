@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { getLeaderboard } from "@/src/modules/tests/service";
-import { fail, ok } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ examId: string }> }
@@ -12,6 +11,6 @@ export async function GET(
     const rows = await getLeaderboard(params.examId, limit);
     return ok(rows);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to fetch leaderboard", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

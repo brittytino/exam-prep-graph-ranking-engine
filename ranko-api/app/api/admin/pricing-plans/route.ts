@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { createPricingPlan, listPricingPlans } from "@/src/modules/academic/service";
+import { fail, handleError, ok } from "@/src/common/http";import { createPricingPlan, listPricingPlans } from "@/src/modules/academic/service";
 
 const schema = z.object({
   examId: z.string().uuid().optional(),
@@ -19,7 +18,7 @@ export async function GET(request: NextRequest) {
     await requireSession(request, ["admin"]);
     return ok(await listPricingPlans());
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to fetch pricing plans", 403);
+    return handleError(error, "An unexpected error occurred");
   }
 }
 
@@ -29,6 +28,6 @@ export async function POST(request: NextRequest) {
     const body = schema.parse(await request.json());
     return ok(await createPricingPlan(body), 201);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to create pricing plan", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

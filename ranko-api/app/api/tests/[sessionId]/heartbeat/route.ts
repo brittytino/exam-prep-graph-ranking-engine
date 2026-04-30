@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { db } from "@/src/common/db";
-import { ok, fail } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 export async function POST(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   try {
     const session = await requireSession(request);
@@ -19,8 +18,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     return ok({ alive: true });
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    console.error("Heartbeat Error:", error);
-    return fail("Failed to send heartbeat", 500);
+    return handleError(error, "Unauthorized");
   }
 }

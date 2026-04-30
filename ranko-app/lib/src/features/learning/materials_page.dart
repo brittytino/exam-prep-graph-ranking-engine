@@ -18,6 +18,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
   bool _loading = true;
   int _page = 1;
   bool _hasMore = true;
+  String? _error;
 
   @override
   void initState() {
@@ -31,6 +32,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
         _page = 1;
         _materials = [];
         _hasMore = true;
+        _error = null;
       });
     }
     if (!_hasMore) return;
@@ -44,11 +46,41 @@ class _MaterialsPageState extends State<MaterialsPage> {
           _page++;
           _hasMore = _materials.length < (result['pagination']['total'] as int);
           _loading = false;
+          _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceAll('Exception: ', '');
+          _loading = false;
+        });
+      }
     }
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+            const SizedBox(height: 16),
+            const Text('Failed to load materials', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(_error ?? 'Unknown error', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => _loadMaterials(refresh: true),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -58,20 +90,25 @@ class _MaterialsPageState extends State<MaterialsPage> {
         title: const Text('Study Materials'),
         backgroundColor: AppColors.backgroundPrimary,
       ),
-      body: _loading && _materials.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _materials.length + (_hasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _materials.length) {
-                  _loadMaterials();
-                  return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
-                }
-                final m = _materials[index];
-                return _MaterialCard(material: m);
-              },
-            ),
+      body: _error != null && _materials.isEmpty
+          ? _buildErrorState()
+          : _loading && _materials.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: () => _loadMaterials(refresh: true),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _materials.length + (_hasMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _materials.length) {
+                        _loadMaterials();
+                        return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
+                      }
+                      final m = _materials[index];
+                      return _MaterialCard(material: m);
+                    },
+                  ),
+                ),
     );
   }
 }
@@ -105,7 +142,7 @@ class _MaterialCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => MaterialPage(materialId: material['id'])));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudyMaterialPage(materialId: material['id'])));
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -120,7 +157,7 @@ class _MaterialCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.15),
+                color: AppColors.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(kindIcon, color: AppColors.primary),

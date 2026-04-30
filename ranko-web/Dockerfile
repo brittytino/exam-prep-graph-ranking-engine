@@ -2,6 +2,7 @@
 #  ranko-web Dockerfile — Multi-stage Production Build
 # ═══════════════════════════════════════════════════
 
+# Stage 1: Dependencies
 FROM node:20-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
@@ -13,6 +14,7 @@ RUN npm ci --ignore-scripts
 FROM node:20-alpine AS builder
 WORKDIR /app
 
+# Build arguments for Next.js environment variables
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ARG NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_placeholder
 
@@ -32,15 +34,16 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
+RUN apk add --no-cache libc6-compat
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
+# Copy standalone output
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public 2>/dev/null || true
 
 RUN chown -R nextjs:nodejs /app
-
 USER nextjs
 
 EXPOSE 3000

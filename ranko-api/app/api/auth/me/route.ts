@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession, getProfileFromSession } from "@/src/common/auth";
 import { db } from "@/src/common/db";
-import { ok, fail } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(request: NextRequest) {
   try {
     const session = await requireSession(request);
@@ -39,10 +38,6 @@ export async function GET(request: NextRequest) {
       targetExams: targetExams || [],
     });
   } catch (error) {
-    if (error.message === "Unauthorized") {
-      return fail("Unauthorized", 401);
-    }
-    console.error("Get Profile Error:", error);
-    return fail("Failed to fetch profile", 500);
+    return handleError(error, "Unauthorized");
   }
 }

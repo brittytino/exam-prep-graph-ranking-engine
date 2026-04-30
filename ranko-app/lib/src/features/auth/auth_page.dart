@@ -126,7 +126,7 @@ class _AuthPageState extends State<AuthPage> {
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [BoxShadow(
-                            color: AppColors.primary.withOpacity(0.35),
+                            color: AppColors.primary.withValues(alpha: 0.35),
                             blurRadius: 24, offset: const Offset(0, 10),
                           )],
                         ),
@@ -148,7 +148,7 @@ class _AuthPageState extends State<AuthPage> {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                         color: AppColors.backgroundSecondary.withOpacity(0.85),
+                         color: AppColors.backgroundSecondary.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(color: AppColors.borderSubtle),
                         boxShadow: const [BoxShadow(
@@ -166,9 +166,9 @@ class _AuthPageState extends State<AuthPage> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         decoration: BoxDecoration(
-                           color: AppColors.error.withOpacity(0.1),
+                           color: AppColors.error.withValues(alpha: 0.1),
                            borderRadius: BorderRadius.circular(10),
-                           border: Border.all(color: AppColors.error.withOpacity(0.3)),
+                           border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
                         ),
                         child: Text(_errorMsg,
                             textAlign: TextAlign.center,
@@ -256,9 +256,9 @@ class _AuthPageState extends State<AuthPage> {
         Container(
           width: 56, height: 56,
           decoration: BoxDecoration(
-            color: const Color(0xFF10B981).withOpacity(0.1),
+            color: const Color(0xFF10B981).withValues(alpha: 0.1),
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
           ),
           child: const Icon(Icons.mark_email_read_outlined,
               color: Color(0xFF10B981), size: 28),

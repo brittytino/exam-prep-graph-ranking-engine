@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { listMaterials } from "@/src/modules/learning/service";
-import { ok, fail } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(request: NextRequest) {
   try {
     const session = await requireSession(request);
@@ -16,8 +15,6 @@ export async function GET(request: NextRequest) {
     const result = await listMaterials({ examId, topicId, kind, page, limit });
     return ok(result);
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    console.error("List Materials Error:", error);
-    return fail("Failed to fetch materials", 500);
+    return handleError(error, "Unauthorized");
   }
 }

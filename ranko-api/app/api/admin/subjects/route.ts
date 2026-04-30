@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { createSubject } from "@/src/modules/academic/service";
+import { fail, handleError, ok } from "@/src/common/http";import { createSubject } from "@/src/modules/academic/service";
 
 const schema = z.object({
   examId: z.string().uuid(),
@@ -19,6 +18,6 @@ export async function POST(request: NextRequest) {
     const subject = await createSubject(body);
     return ok(subject, 201);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to create subject", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

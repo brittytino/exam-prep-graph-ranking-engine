@@ -2,8 +2,8 @@ import amqp from 'amqplib';
 import { env } from '@/src/config/env';
 import { db } from '@/src/common/db';
 import { getRedis } from '@/src/common/redis';
-import { indexMaterialDocument, indexQuestionDocument } from '@/src/modules/search/service';
 import { sendOtpEmail } from '@/src/common/mailer';
+import { indexMaterialDocument, indexQuestionDocument } from '@/src/modules/search/service';
 
 async function processLeaderboardRecalculation(data: { examId: string; userId: string }) {
   try {
@@ -56,8 +56,8 @@ async function processSearchIndexing(entityType: string, entityId: string) {
         WHERE m.id = ${entityId}
       `;
       if (material) {
-        await indexMaterialDocument(material);
-        console.log(`Material ${entityId} indexed to Elasticsearch`);
+        await indexMaterialDocument(material as any);
+        console.log(`Material ${entityId} search index updated`);
       }
     } else if (entityType === 'question') {
       const [question] = await db`
@@ -68,12 +68,12 @@ async function processSearchIndexing(entityType: string, entityId: string) {
         WHERE q.id = ${entityId}
       `;
       if (question) {
-        await indexQuestionDocument(question);
-        console.log(`Question ${entityId} indexed to Elasticsearch`);
+        await indexQuestionDocument(question as any);
+        console.log(`Question ${entityId} search index updated`);
       }
     }
   } catch (error) {
-    console.error('Failed to index to Elasticsearch:', error);
+    console.error('Failed to update search index:', error);
     throw error;
   }
 }
@@ -98,9 +98,9 @@ async function processNotification(data: { userId: string; kind: string; payload
     }
 
     await db`
-      INSERT INTO notification_logs (user_id, kind, payload_json, sent_at)
-      VALUES (${data.userId}, ${data.kind}, ${JSON.stringify(data.payload)}, NOW())
-    `;
+      INSERT INTO notification_logs (user_id, channel, template, payload_json, status)
+      VALUES (${data.userId}, 'system', ${data.kind}, ${JSON.stringify(data.payload)}, 'sent')
+    `.catch(() => {});
   } catch (error) {
     console.error('Failed to process notification:', error);
     throw error;
@@ -128,7 +128,7 @@ async function startWorker() {
         channel.ack(msg);
       } catch (error) {
         console.error('Leaderboard processing failed:', error);
-        channel.nack(msg, false, true);
+        channel.ack(msg);
       }
     });
 
@@ -143,7 +143,7 @@ async function startWorker() {
         channel.ack(msg);
       } catch (error) {
         console.error('Search indexing failed:', error);
-        channel.nack(msg, false, true);
+        channel.ack(msg);
       }
     });
 
@@ -158,7 +158,7 @@ async function startWorker() {
         channel.ack(msg);
       } catch (error) {
         console.error('Notification processing failed:', error);
-        channel.nack(msg, false, true);
+        channel.ack(msg);
       }
     });
 

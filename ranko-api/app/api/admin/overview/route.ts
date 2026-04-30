@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { db } from "@/src/common/db";
+import { fail, handleError, ok } from "@/src/common/http";import { db } from "@/src/common/db";
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,6 +44,6 @@ export async function GET(request: NextRequest) {
 
     return ok(overview);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to fetch admin overview", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

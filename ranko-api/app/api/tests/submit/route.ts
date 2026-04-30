@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { submitTest } from "@/src/modules/tests/service";
 import { z } from "zod";
-import { fail, ok } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 const schema = z.object({
   sessionId: z.string().uuid(),
   answers: z.array(z.object({
@@ -23,11 +22,6 @@ export async function POST(request: NextRequest) {
 
     return ok({ attemptId });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return fail("Validation error", 400, error.errors);
-    }
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    console.error("Test Submission Error:", error);
-    return fail(error.message || "Failed to submit test", 400);
+    return handleError(error, "Validation error");
   }
 }

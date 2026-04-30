@@ -11,7 +11,7 @@ ALTER TABLE test_sessions ADD COLUMN IF NOT EXISTS violation_count INT NOT NULL 
 -- Add index for heartbeat monitoring
 CREATE INDEX IF NOT EXISTS idx_test_sessions_active ON test_sessions(completed_at, last_heartbeat) WHERE completed_at IS NULL;
 
--- Ensure Elasticsearch-friendly indexes
+-- Search-optimized indexes
 CREATE INDEX IF NOT EXISTS idx_materials_status_created ON materials(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_questions_exam_active ON questions(exam_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_user_topic_stats_user_exam ON user_topic_stats(user_id, exam_id, accuracy);

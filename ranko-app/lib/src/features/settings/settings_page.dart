@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:ranko_mobile/src/core/api_client.dart';
 import 'package:ranko_mobile/src/theme/app_colors.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -83,7 +81,7 @@ class _SettingsPageState extends State<SettingsPage> {
       title: Text(title, style: const TextStyle(color: Colors.white)),
       value: value,
       onChanged: onChanged,
-      activeColor: AppColors.primary,
+      activeThumbColor: AppColors.primary,
     );
   }
 

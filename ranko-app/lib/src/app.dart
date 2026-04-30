@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:ranko_mobile/src/core/auth_provider.dart';
 import 'package:ranko_mobile/src/core/security_guard.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
+import 'package:ranko_mobile/src/features/analytics/analytics_page.dart';
 import 'package:ranko_mobile/src/features/auth/auth_page.dart';
 import 'package:ranko_mobile/src/features/home/home_page.dart';
+import 'package:ranko_mobile/src/features/leaderboard/leaderboard_page.dart';
+import 'package:ranko_mobile/src/features/learning/materials_page.dart';
 import 'package:ranko_mobile/src/features/onboarding/exam_selection_page.dart';
 import 'package:ranko_mobile/src/features/profile/profile_page.dart';
 import 'package:ranko_mobile/src/theme/app_theme.dart';
@@ -89,9 +92,16 @@ class _AuthGateState extends State<_AuthGate> {
         currentUserEmail: auth.userEmail ?? '',
         examId: _resolvedExamId!,
         onNavigateToProfile: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ProfilePage()),
-          );
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfilePage()));
+        },
+        onNavigateToMaterials: () {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => MaterialsPage(examId: _resolvedExamId!)));
+        },
+        onNavigateToAnalytics: () {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => AnalyticsPage(examId: _resolvedExamId!)));
+        },
+        onNavigateToLeaderboard: () {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaderboardPage(examId: _resolvedExamId!)));
         },
       ),
     );

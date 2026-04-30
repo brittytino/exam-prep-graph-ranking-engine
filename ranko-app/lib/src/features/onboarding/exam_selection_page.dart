@@ -140,7 +140,10 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () {
-                  setState(() => _loading = true; _error = null;);
+                  setState(() {
+                    _loading = true;
+                    _error = null;
+                  });
                   _loadExams();
                 },
                 child: const Text('Retry'),

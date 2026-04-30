@@ -2,8 +2,7 @@ import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { db } from "@/src/common/db";
 import { queueSearchReindex } from "@/src/modules/queue/service";
-import { ok, fail } from "@/src/common/http";
-import { z } from "zod";
+import { fail, handleError, ok } from "@/src/common/http";import { z } from "zod";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,10 +18,7 @@ export async function GET(request: NextRequest) {
     `;
     return ok(materials);
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("List Materials Error:", error);
-    return fail("Failed to fetch materials", 500);
+    return handleError(error, "Unauthorized");
   }
 }
 
@@ -65,10 +61,6 @@ export async function POST(request: NextRequest) {
     await queueSearchReindex("material", material.id);
     return ok(material);
   } catch (error) {
-    if (error instanceof z.ZodError) return fail("Validation error", 400, error.errors);
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("Create Material Error:", error);
-    return fail("Failed to create material", 500);
+    return handleError(error, "Validation error");
   }
 }

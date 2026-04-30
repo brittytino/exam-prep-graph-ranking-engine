@@ -2,8 +2,7 @@ import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { createExam } from "@/src/modules/admin/service";
 import { listExams } from "@/src/modules/academic/service";
-import { ok, fail } from "@/src/common/http";
-import { z } from "zod";
+import { fail, handleError, ok } from "@/src/common/http";import { z } from "zod";
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,10 +10,7 @@ export async function GET(request: NextRequest) {
     const exams = await listExams();
     return ok(exams);
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("List Exams Error:", error);
-    return fail("Failed to fetch exams", 500);
+    return handleError(error, "Unauthorized");
   }
 }
 
@@ -34,10 +30,6 @@ export async function POST(request: NextRequest) {
     const exam = await createExam({ code, nameTa, nameEn, sortOrder });
     return ok(exam);
   } catch (error) {
-    if (error instanceof z.ZodError) return fail("Validation error", 400, error.errors);
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("Create Exam Error:", error);
-    return fail("Failed to create exam", 500);
+    return handleError(error, "Validation error");
   }
 }

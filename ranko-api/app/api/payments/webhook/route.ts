@@ -3,6 +3,7 @@ import { verifyRazorpayWebhook } from "@/src/common/razorpay";
 import { db } from "@/src/common/db";
 import { env } from "@/src/config/env";
 import { queueSearchReindex, queueNotification } from "@/src/modules/queue/service";
+import { handleError } from "@/src/common/http";
 
 export async function POST(request: NextRequest) {
   try {
@@ -69,12 +70,12 @@ export async function POST(request: NextRequest) {
         } else if (tx.item_type === "plan") {
           const [plan] = await sql`SELECT duration_days FROM pricing_plans WHERE id = ${tx.item_id}`;
           const startsAt = new Date();
-          const endsAt = new Date();
-          endsAt.setDate(endsAt.getDate() + (plan?.duration_days || 30));
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + (plan?.duration_days || 30));
 
           await sql`
-            INSERT INTO subscriptions (user_id, plan_id, transaction_id, status, starts_at, ends_at)
-            VALUES (${tx.user_id}, ${tx.item_id}, ${tx.id}, 'active', ${startsAt}, ${endsAt})
+            INSERT INTO subscriptions (user_id, plan_id, transaction_id, status, starts_at, expires_at)
+            VALUES (${tx.user_id}, ${tx.item_id}, ${tx.id}, 'active', ${startsAt}, ${expiresAt})
           `;
         }
       });
@@ -88,7 +89,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ received: true }, { status: 200 });
   } catch (error) {
-    console.error("Razorpay Webhook Error:", error);
-    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
+    return handleError(error, "An unexpected error occurred");
   }
 }

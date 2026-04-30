@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { getLeaderboard } from "@/src/modules/tests/service";
 import { getRedis } from "@/src/common/redis";
-import { ok, fail } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl;
@@ -21,7 +20,6 @@ export async function GET(request: NextRequest) {
 
     return ok(leaderboard);
   } catch (error) {
-    console.error("Leaderboard Error:", error);
-    return fail("Failed to fetch leaderboard", 500);
+    return handleError(error, "Failed to fetch leaderboard");
   }
 }

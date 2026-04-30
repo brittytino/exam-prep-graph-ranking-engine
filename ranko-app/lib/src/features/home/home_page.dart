@@ -175,7 +175,7 @@ class _HomePageState extends State<HomePage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.warning.withOpacity(0.1),
+              color: AppColors.warning.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 32),
@@ -191,7 +191,7 @@ class _HomePageState extends State<HomePage> {
     return GestureDetector(
       onTap: () {
         final materialId = _dailySession!.concept!["id"] as String;
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => MaterialPage(materialId: materialId)));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudyMaterialPage(materialId: materialId)));
       },
       child: Container(
         padding: const EdgeInsets.all(20),
@@ -268,7 +268,7 @@ class _HomePageState extends State<HomePage> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: (action["color"] as Color).withOpacity(0.15),
+                    color: (action["color"] as Color).withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(action["icon"] as IconData, color: action["color"] as Color, size: 24),
@@ -394,7 +394,7 @@ class _HomePageState extends State<HomePage> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppColors.error.withOpacity(0.1),
+                                      color: AppColors.error.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(

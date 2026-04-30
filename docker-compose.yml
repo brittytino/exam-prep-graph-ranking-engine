@@ -82,36 +82,8 @@ services:
       - ranko-net
 
   # ─────────────────────────────────────────────────
-  #  Elasticsearch — Multilingual Search
+  #  Elasticsearch — REMOVED (replaced by PG full-text search)
   # ─────────────────────────────────────────────────
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.4
-    container_name: ranko-elasticsearch
-    restart: unless-stopped
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - xpack.security.http.ssl.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-      - cluster.name=ranko-cluster
-      - node.name=ranko-node-1
-      - bootstrap.memory_lock=true
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    ports:
-      - "9200:9200"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=10s || exit 1"]
-      interval: 20s
-      timeout: 15s
-      retries: 10
-      start_period: 90s
-    networks:
-      - ranko-net
 
   # ─────────────────────────────────────────────────
   #  ranko-api — Backend API (Node.js / Next.js)
@@ -159,8 +131,6 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
     networks:
       - ranko-net
     volumes:
@@ -176,13 +146,12 @@ services:
       target: ${BUILD_TARGET:-runner}
     container_name: ranko-worker
     restart: unless-stopped
-    command: ["node", "dist/worker.js"]
+    command: ["npm", "run", "worker"]
     environment:
       <<: *common-env
       DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret}@rabbitmq:5672
-      ELASTICSEARCH_NODE: http://elasticsearch:9200
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
@@ -192,8 +161,6 @@ services:
       redis:
         condition: service_healthy
       rabbitmq:
-        condition: service_healthy
-      elasticsearch:
         condition: service_healthy
     networks:
       - ranko-net
@@ -231,7 +198,7 @@ services:
       context: ./ranko-app
       dockerfile: Dockerfile
       args:
-        API_BASE_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        API_BASE_URL: ${API_BASE_URL:-http://localhost:3001}
     container_name: ranko-app
     restart: unless-stopped
     ports:
@@ -250,8 +217,6 @@ volumes:
   redis_data:
     driver: local
   rabbitmq_data:
-    driver: local
-  elasticsearch_data:
     driver: local
 
 # ─────────────────────────────────────────────────

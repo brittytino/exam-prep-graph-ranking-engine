@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { getTopicLearningBundle } from "@/src/modules/learning/service";
+import { fail, handleError, ok } from "@/src/common/http";import { getTopicLearningBundle } from "@/src/modules/learning/service";
 
 export async function GET(
   request: NextRequest,
@@ -25,6 +24,6 @@ export async function GET(
 
     return ok(bundle);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to fetch learning bundle", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }
