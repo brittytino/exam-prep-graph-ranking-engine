@@ -20,9 +20,10 @@ const envSchema = z.object({
   CLOUDINARY_DELIVERY_BASE_URL: z.string().url().default("https://res.cloudinary.com/demo"),
   REDIS_URL: z.string().url().default("redis://localhost:6379"),
   RABBITMQ_URL: z.string().url().default("amqp://guest:guest@localhost:5672"),
-  RAZORPAY_KEY_ID: z.string().min(1).default("rzp_test_key"),
-  RAZORPAY_KEY_SECRET: z.string().min(1).default("rzp_test_secret"),
-  RAZORPAY_WEBHOOK_SECRET: z.string().min(1).default("rzp_test_webhook"),
+  // Payments can be disabled in local/dev; keep these optional by accepting empty values.
+  RAZORPAY_KEY_ID: z.string().default(""),
+  RAZORPAY_KEY_SECRET: z.string().default(""),
+  RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
   CREATOR_REVENUE_SPLIT_BPS: z.coerce.number().int().positive().max(10000).default(7000),
   PLATFORM_REVENUE_SPLIT_BPS: z.coerce.number().int().positive().max(10000).default(3000)
 });

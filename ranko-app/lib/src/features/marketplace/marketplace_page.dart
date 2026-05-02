@@ -227,7 +227,7 @@ class _MarketplaceItemCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isPremium ? AppColors.warning.withValues(alpha: 0.15) : AppColors.primary.withValues(alpha: 0.15),
+                color: isPremium ? AppColors.warning.withOpacity(0.15) : AppColors.primary.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(kindIcon, color: isPremium ? AppColors.warning : AppColors.primary),

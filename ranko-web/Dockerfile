@@ -3,14 +3,14 @@
 # ═══════════════════════════════════════════════════
 
 # Stage 1: Dependencies
-FROM node:20.11-alpine AS deps
+FROM node:20.19-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --ignore-scripts
 
 # Stage 2: Builder
-FROM node:20.11-alpine AS builder
+FROM node:20.19-alpine AS builder
 WORKDIR /app
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ARG NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_placeholder
@@ -24,7 +24,7 @@ COPY . .
 RUN npm run build
 
 # Stage 3: Runner
-FROM node:20.11-alpine AS runner
+FROM node:20.19-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -34,7 +34,7 @@ RUN addgroup --system --gid 1001 nodejs && \
 
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/public ./public 2>/dev/null || true
+COPY --from=builder /app/public ./public
 
 RUN chown -R nextjs:nodejs /app
 USER nextjs

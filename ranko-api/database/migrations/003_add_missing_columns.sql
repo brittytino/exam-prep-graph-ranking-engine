@@ -20,4 +20,4 @@ CREATE INDEX IF NOT EXISTS idx_user_topic_stats_user_exam ON user_topic_stats(us
 CREATE INDEX IF NOT EXISTS idx_creator_earnings_creator ON creator_earnings(creator_user_id, created_at DESC);
 
 -- Add index for notification logs
-CREATE INDEX IF NOT EXISTS idx_notification_logs_user ON notification_logs(user_id, sent_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notification_logs_user ON notification_logs(user_id, created_at DESC);

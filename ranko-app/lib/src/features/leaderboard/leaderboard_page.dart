@@ -112,7 +112,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: rank <= 3 ? AppColors.primary.withValues(alpha: 0.1) : AppColors.backgroundSecondary,
+                              color: rank <= 3 ? AppColors.primary.withOpacity(0.1) : AppColors.backgroundSecondary,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: rank <= 3 ? AppColors.primary : AppColors.borderSubtle),
                             ),
@@ -145,7 +145,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(alpha: 0.2),
+                                    color: AppColors.primary.withOpacity(0.2),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text('$accuracy%', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13)),

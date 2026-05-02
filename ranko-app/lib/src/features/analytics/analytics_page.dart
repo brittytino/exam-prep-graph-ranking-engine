@@ -109,7 +109,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       ),
       child: Column(
         children: [
-          Text('Overall Accuracy', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
+          Text('Overall Accuracy', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14)),
           const SizedBox(height: 8),
           Text('${accuracy.toStringAsFixed(1)}%', style: const TextStyle(color: Colors.white, fontSize: 48, fontWeight: FontWeight.bold)),
         ],
@@ -153,7 +153,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.2),
+                        color: AppColors.primary.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text('$acc%', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),

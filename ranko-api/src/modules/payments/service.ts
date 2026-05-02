@@ -1,5 +1,5 @@
 import { db } from "@/src/common/db";
-import { razorpayClient } from "@/src/common/razorpay";
+import { getRazorpayClient } from "@/src/common/razorpay";
 import crypto from "crypto";
 import { env } from "@/src/config/env";
 
@@ -19,6 +19,7 @@ export async function createOrder(userId: string, itemType: 'material' | 'plan',
 
   if (amount <= 0) throw new Error("Invalid amount");
 
+  const razorpayClient = getRazorpayClient();
   const order = await razorpayClient.orders.create({
     amount,
     currency,

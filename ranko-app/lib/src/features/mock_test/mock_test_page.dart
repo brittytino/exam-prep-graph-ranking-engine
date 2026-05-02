@@ -80,7 +80,7 @@ class _MockTestPageState extends State<MockTestPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
+                color: AppColors.primary.withOpacity(0.15),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.quiz_rounded, color: AppColors.primary),
