@@ -108,6 +108,31 @@ class _MarketplacePageState extends State<MarketplacePage> {
     );
   }
 
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.search_off, color: AppColors.textTertiary, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              'No materials found',
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try a different search term or browse all materials',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -136,7 +161,9 @@ class _MarketplacePageState extends State<MarketplacePage> {
           ? _buildErrorState()
           : _loading && _items.isEmpty
               ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
+              : _items.isEmpty
+                  ? _buildEmptyState()
+                  : RefreshIndicator(
                   onRefresh: () => _loadItems(refresh: true),
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),

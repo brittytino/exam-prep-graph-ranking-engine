@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
 
     const language = (searchParams.get("language") as "ta" | "en" | "bilingual") || "bilingual";
     const examId = searchParams.get("examId") || undefined;
+    const scope = (searchParams.get("scope") as "materials" | "questions" | "all") || "materials";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
     const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "20")));
 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       return ok({ items: [], pagination: { page, pageSize, total: 0, pages: 0 }, source: "postgresql" });
     }
 
-    const result = await searchContent({ query, language, examId, page, pageSize });
+    const result = await searchContent({ query, language, examId, scope, page, pageSize });
 
     return ok({
       items: result.items,

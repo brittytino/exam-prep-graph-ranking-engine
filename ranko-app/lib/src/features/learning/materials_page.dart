@@ -83,6 +83,33 @@ class _MaterialsPageState extends State<MaterialsPage> {
     );
   }
 
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.menu_book_outlined, color: AppColors.textTertiary, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              'No materials available',
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.examId != null
+                  ? 'No materials found for this exam'
+                  : 'Materials will appear here when available',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -94,7 +121,9 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ? _buildErrorState()
           : _loading && _materials.isEmpty
               ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
+              : _materials.isEmpty
+                  ? _buildEmptyState()
+                  : RefreshIndicator(
                   onRefresh: () => _loadMaterials(refresh: true),
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),

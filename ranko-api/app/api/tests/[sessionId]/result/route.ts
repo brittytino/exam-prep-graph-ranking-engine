@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { db } from "@/src/common/db";
+import { fail, handleError, ok } from "@/src/common/http";
 
 export async function GET(
   request: NextRequest,
@@ -9,7 +10,7 @@ export async function GET(
   try {
     const session = await requireSession(request);
     const params = await context.params;
-    
+
     const [result] = await db`
       SELECT 
         ta.*,
@@ -26,7 +27,7 @@ export async function GET(
     `;
 
     if (!result) {
-      return NextResponse.json({ success: false, error: "Result not found" }, { status: 404 });
+      return fail("Result not found", 404);
     }
 
     const answers = await db`
@@ -47,9 +48,8 @@ export async function GET(
       ORDER BY taa.created_at ASC
     `;
 
-    return NextResponse.json({ success: true, result: { ...result, answers } });
-  } catch (error: any) {
-    const status = error.message === "Unauthorized" ? 401 : 500;
-    return NextResponse.json({ success: false, error: error.message }, { status });
+    return ok({ result: { ...result, answers } });
+  } catch (error) {
+    return handleError(error, "Failed to fetch test result");
   }
 }

@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { getTestSession } from "@/src/modules/tests/service";
+import { fail, handleError, ok } from "@/src/common/http";
 
 export async function GET(
   request: NextRequest,
@@ -12,12 +13,11 @@ export async function GET(
     const testSession = await getTestSession(params.sessionId, session.sub);
 
     if (!testSession) {
-      return NextResponse.json({ success: false, error: "Test session not found" }, { status: 404 });
+      return fail("Test session not found", 404);
     }
 
-    return NextResponse.json({ success: true, session: testSession });
-  } catch (error: any) {
-    const status = error.message === "Unauthorized" ? 401 : 500;
-    return NextResponse.json({ success: false, error: error.message }, { status });
+    return ok({ session: testSession });
+  } catch (error) {
+    return handleError(error, "Failed to fetch test session");
   }
 }
