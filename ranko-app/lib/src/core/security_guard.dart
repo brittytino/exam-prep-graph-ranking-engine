@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_windowmanager/flutter_windowmanager.dart';
 import 'package:screen_protector/screen_protector.dart';
 import 'package:provider/provider.dart';
 import 'package:ranko_mobile/src/core/api_client.dart';
@@ -27,7 +26,6 @@ class _SecurityGuardState extends State<SecurityGuard> with WidgetsBindingObserv
 
   Future<void> _activateProtection() async {
     try {
-      await FlutterWindowManager.addFlags(FlutterWindowManager.FLAG_SECURE);
       await ScreenProtector.preventScreenshotOn();
       await ScreenProtector.protectDataLeakageOn();
     } catch (_) {

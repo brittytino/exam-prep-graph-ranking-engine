@@ -144,7 +144,7 @@ class _MarketplaceItemCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => MaterialPage(materialId: item['id'])));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudyMaterialPage(materialId: item['id'])));
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),

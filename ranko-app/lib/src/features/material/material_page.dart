@@ -3,16 +3,16 @@ import "package:provider/provider.dart";
 import "package:ranko_mobile/src/core/api_client.dart";
 import "package:url_launcher/url_launcher.dart";
 
-class MaterialPage extends StatefulWidget {
-  const MaterialPage({super.key, required this.materialId});
+class StudyMaterialPage extends StatefulWidget {
+  const StudyMaterialPage({super.key, required this.materialId});
 
   final String materialId;
 
   @override
-  State<MaterialPage> createState() => _MaterialPageState();
+  State<StudyMaterialPage> createState() => _StudyMaterialPageState();
 }
 
-class _MaterialPageState extends State<MaterialPage> {
+class _StudyMaterialPageState extends State<StudyMaterialPage> {
   bool _loading = true;
   String _status = "Generating secure link...";
   String? _watermarkText;

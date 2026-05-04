@@ -4,6 +4,7 @@ import 'package:ranko_mobile/src/core/api_client.dart';
 import 'package:ranko_mobile/src/core/auth_provider.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
 import 'package:ranko_mobile/src/theme/app_colors.dart';
+import 'package:ranko_mobile/src/features/settings/settings_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -67,154 +68,337 @@ class _ProfilePageState extends State<ProfilePage> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        backgroundColor: AppColors.backgroundPrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppColors.error),
-            onPressed: _handleLogout,
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.scaffoldBackground,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  Center(
-                    child: Column(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header Row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        CircleAvatar(
-                          radius: 48,
-                          backgroundColor: AppColors.primary,
-                          child: Text(
-                            (auth.userEmail ?? '?')[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
+                        const Text(
+                          'Profile',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _profile?['fullName'] ?? auth.userEmail ?? '',
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        Text(
-                          auth.userEmail ?? '',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            (_profile?['role'] ?? 'student').toString().toUpperCase(),
-                            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 12),
+                        IconButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const SettingsPage()),
+                            );
+                          },
+                          icon: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardBackground,
+                              borderRadius: BorderRadius.circular(12),
+                             boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                               
+                                ),
+                              ],
+                            ),
+                            child: const Icon(Icons.settings_outlined, color: AppColors.textSecondary, size: 24),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  _buildStreakSection(),
-                  const SizedBox(height: 24),
-                  _buildTargetExamsSection(),
-                  const SizedBox(height: 24),
-                  _buildSettingsItems(),
-                ],
+                    const SizedBox(height: 22),
+
+                    // Profile Gradient Card
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF4F46E5), Color(0xFF3B82F6)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF3B82F6).withOpacity(0.3),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: Colors.white30,
+                              shape: BoxShape.circle,
+                            ),
+                            child: CircleAvatar(
+                              radius: 40,
+                              backgroundColor: Colors.white,
+                              backgroundImage: _profile?['avatarUrl'] != null
+                                  ? NetworkImage(_profile!['avatarUrl'])
+                                  : null,
+                              child: _profile?['avatarUrl'] == null
+                                  ? Text(
+                                      (auth.userEmail ?? '?')[0].toUpperCase(),
+                                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5)),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _profile?['fullName'] ?? 'Sathish Kumar',
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  auth.userEmail ?? 'sathishkumar@email.com',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () {},
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: const Color(0xFF4F46E5),
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  child: const Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Stats Section
+                    const Text(
+                      'Your Stats',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(height: 16),
+                    GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.85,
+                      children: [
+                        _buildStatCard(
+                          context,
+                          (_profile?['streak']?['currentStreak'] ?? '5').toString(),
+                          'Day Streak',
+                          Icons.local_fire_department_rounded,
+                          const Color(0xFFF97316),
+                        ),
+                        _buildStatCard(
+                          context,
+                          (_profile?['stats']?['totalTests'] ?? '24').toString(),
+                          'Tests',
+                          Icons.assignment_outlined,
+                          const Color(0xFF3B82F6),
+                        ),
+                        _buildStatCard(
+                          context,
+                          '${(_profile?['stats']?['accuracy'] ?? '78')}%',
+                          'Accuracy',
+                          Icons.remove_red_eye_outlined,
+                          const Color(0xFF10B981),
+                        ),
+                        _buildStatCard(
+                          context,
+                          (_profile?['stats']?['rank'] ?? '142').toString(),
+                          'Rank',
+                          Icons.emoji_events_outlined,
+                          const Color(0xFFF43F5E),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Selected Exams
+                    const Text(
+                      'Selected Exams',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (_profile?['targetExams'] != null)
+                          ...(_profile!['targetExams'] as List).map((e) => _buildExamChip(e['name_en'] ?? e['name_ta'] ?? e['code'] ?? '')),
+                        if (_profile?['targetExams'] == null || (_profile!['targetExams'] as List).isEmpty) ...[
+                          _buildExamChip('TNPSC Group 4'),
+                          _buildExamChip('TNUSRB SI'),
+                        ],
+                        _buildAddExamButton(),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Menu Section
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.cardBackground,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 20,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          _buildMenuItem(Icons.auto_stories_outlined, 'My Library', () {}),
+                          _buildMenuItem(Icons.file_download_outlined, 'Downloaded Materials', () {}),
+                          _buildMenuItem(Icons.bookmark_border_rounded, 'Bookmarks', () {}),
+                          _buildMenuItem(Icons.settings_outlined, 'Settings', () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const SettingsPage()),
+                            );
+                          }),
+                          _buildMenuItem(Icons.help_outline_rounded, 'Help & Support', () {}),
+                          _buildMenuItem(Icons.logout_rounded, 'Logout', _handleLogout, isLast: true, color: Colors.redAccent),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
             ),
     );
   }
 
-  Widget _buildStreakSection() {
-    final streak = _profile?['streak'];
-    final currentStreak = streak?['currentStreak'] ?? 0;
-    final bestStreak = streak?['bestStreak'] ?? 0;
-
+  Widget _buildStatCard(BuildContext context, String value, String label, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
+        color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 32),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Current Streak', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-              Text('$currentStreak days', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-            ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-          const Spacer(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('Best Streak', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-              Text('$bestStreak days', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-            ],
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+          ),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTargetExamsSection() {
-    final exams = (_profile?['targetExams'] as List<dynamic>?) ?? [];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Target Exams', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-        const SizedBox(height: 12),
-        ...exams.map((e) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundSecondary,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderSubtle),
-              ),
-              child: Text(
-                e['name_en'] ?? e['name_ta'] ?? e['code'] ?? '',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
-              ),
-            )),
-        if (exams.isEmpty)
-          Text('No exams selected', style: TextStyle(color: AppColors.textSecondary)),
-      ],
+  Widget _buildExamChip(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+      ),
     );
   }
 
-  Widget _buildSettingsItems() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-        const SizedBox(height: 12),
-        _settingsTile(Icons.notifications_outlined, 'Notifications', () {}),
-        _settingsTile(Icons.language_outlined, 'Language', () {}),
-        _settingsTile(Icons.help_outline, 'Help & Support', () {}),
-        _settingsTile(Icons.privacy_tip_outlined, 'Privacy Policy', () {}),
-        _settingsTile(Icons.delete_outline, 'Delete Account', () {}, color: AppColors.error),
-      ],
+  Widget _buildAddExamButton() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.add, size: 16, color: Color(0xFF4F46E5)),
+          SizedBox(width: 4),
+          Text(
+            'Add Exam',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF4F46E5)),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _settingsTile(IconData icon, String title, VoidCallback onTap, {Color? color}) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: color ?? AppColors.textSecondary),
-      title: Text(title, style: TextStyle(color: color ?? Colors.white)),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.textTertiary),
-      onTap: onTap,
+  Widget _buildMenuItem(IconData icon, String title, VoidCallback onTap, {bool isLast = false, Color? color}) {
+    return Column(
+      children: [
+        ListTile(
+          onTap: onTap,
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: (color ?? AppColors.textPrimary).withOpacity(0.05),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color ?? AppColors.textPrimary, size: 20),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: color ?? AppColors.textPrimary,
+            ),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 20),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        ),
+        if (!isLast)
+          const Divider(height: 1, indent: 60, endIndent: 16, color: AppColors.divider),
+      ],
     );
   }
 }

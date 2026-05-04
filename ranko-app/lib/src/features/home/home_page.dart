@@ -1,4 +1,6 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+import "package:google_fonts/google_fonts.dart";
 import "package:provider/provider.dart";
 import "package:ranko_mobile/src/core/api_client.dart";
 import "package:ranko_mobile/src/core/session_store.dart";
@@ -32,8 +34,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   DailySessionBundle? _dailySession;
   Map<String, dynamic>? _dashboard;
-  String _status = "Loading your adaptive session...";
   bool _loading = true;
+  int _selectedNavIndex = 0;
 
   @override
   void initState() {
@@ -44,186 +46,489 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadDashboard() async {
     final apiClient = context.read<ApiClient>();
     try {
-      final daily = await apiClient.createDailySession(examId: widget.examId.isEmpty ? _fallbackExamId() : widget.examId);
-      final dashboard = await apiClient.getDashboard(widget.examId.isEmpty ? _fallbackExamId() : widget.examId);
-
+      final daily = await apiClient.createDailySession(
+          examId: widget.examId.isEmpty ? widget.examId : widget.examId);
+      final dashboard = await apiClient
+          .getDashboard(widget.examId.isEmpty ? widget.examId : widget.examId);
       if (!mounted) return;
-
       setState(() {
         _dailySession = daily;
         _dashboard = dashboard;
-        _status = "Ready to learn!";
         _loading = false;
       });
-
       await SessionStore.instance.saveCachedJson("dashboard_cache", dashboard);
     } catch (_) {
-      final cached = await SessionStore.instance.getCachedJson("dashboard_cache");
+      final cached =
+          await SessionStore.instance.getCachedJson("dashboard_cache");
       if (!mounted) return;
-
       setState(() {
         _dashboard = cached;
-        _status = cached == null ? "Unable to load data." : "Offline Mode";
         _loading = false;
       });
     }
   }
 
-  String _fallbackExamId() => widget.examId;
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return "Good Morning,";
+    if (hour < 17) return "Good Afternoon,";
+    return "Good Evening,";
+  }
 
-  Widget _buildDailyActionCard() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.secondary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  // ─── HEADER ───────────────────────────────────────────────────────────────
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        // Ranko Logo Icon
+        Image.asset(
+          'assets/Ranko-logo.png',
+          height: 32,
+          fit: BoxFit.contain,
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withAlpha(77), // ~0.3 opacity
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+        const SizedBox(width: 12),
+        // Ranko Text
+        Text(
+          "Ranko",
+          style: GoogleFonts.montserrat(
+            fontSize: 28,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textPrimary,
+            letterSpacing: -1,
           ),
-        ],
-      ),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+        ),
+        const Spacer(),
+        // Bell Icon
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: AppColors.cardBackground,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.borderSubtle, width: 1.5),
+          ),
+          child: const Icon(Icons.notifications_none_rounded,
+              color: AppColors.textPrimary, size: 20),
+        ),
+        const SizedBox(width: 12),
+        // Profile Avatar
+        const CircleAvatar(
+          radius: 21,
+          backgroundImage: NetworkImage('https://i.pravatar.cc/150?u=sathish'),
+        ),
+      ],
+    );
+  }
+
+  // ─── GREETING + STREAK ────────────────────────────────────────────────────
+  Widget _buildGreetingSection(int streak) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Greeting text
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(51), // ~0.2 opacity
-                  borderRadius: BorderRadius.circular(12),
+              Text(
+                _getGreeting(),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
-                child: const Icon(Icons.flash_on_rounded, color: Colors.white),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      "Daily Mini Test",
-                      style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: const [
+                  Text(
+                    "Sathish",
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.5,
                     ),
-                    Text(
-                      "5 Questions • Based on weak concepts",
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                  ],
+                  ),
+                  const SizedBox(width: 6),
+                  const Text("👋", style: TextStyle(fontSize: 26)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                "Let's achieve your goal today!",
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: _dailySession == null
-                ? null
-                : () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => TestPage(miniTest: _dailySession!.miniTest),
-                      ),
-                    );
-                  },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-            child: const Text("Start Now", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        ),
+        const SizedBox(width: 12),
+        // Streak Card
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.cardBackground,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStreakCard(int streak) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text("Current Streak", style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
-              const SizedBox(height: 4),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text("$streak", style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 6, left: 4),
-                    child: Text("Days", style: TextStyle(color: AppColors.textSecondary)),
+                  const Icon(Icons.local_fire_department_rounded,
+                      color: Color(0xFFFF5200), size: 24),
+                  const SizedBox(width: 4),
+                  Text(
+                    "$streak",
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFFF5200),
+                      letterSpacing: -0.5,
+                    ),
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
+              const Text(
+                "Day Streak",
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFFFF5200),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.warning.withOpacity(0.1),
-              shape: BoxShape.circle,
+        ),
+      ],
+    );
+  }
+
+  // ─── DAILY MINI TEST CARD ─────────────────────────────────────────────────
+  Widget _buildMiniTestCard() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1D4ED8), Color(0xFF3B82F6)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withOpacity(0.4),
+            blurRadius: 10,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Soft Decorative Glow
+          Positioned(
+            right: -50,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withOpacity(0.15),
+                    Colors.white.withOpacity(0),
+                  ],
+                ),
+              ),
             ),
-            child: const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 32),
+          ),
+          Positioned(
+            right: -40,
+            top: 0,
+            bottom: 0,
+            child: Transform.rotate(
+              angle: -0.1, // Subtle dynamic tilt
+              child: Image.asset(
+                'assets/target.png',
+                width: 150,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.track_changes_rounded,
+                    color: Colors.white30,
+                    size: 100),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.track_changes_rounded,
+                                color: Colors.white, size: 18),
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              "Start Daily Mini Test",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        "10 Questions \u2022 10 Minutes",
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                      const SizedBox(height: 14),
+                      GestureDetector(
+                        onTap: _dailySession == null
+                            ? null
+                            : () {
+                                Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => TestPage(
+                                      miniTest: _dailySession!.miniTest),
+                                ));
+                              },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 18, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                "Start Now",
+                                style: TextStyle(
+                                  color: Color(0xFF2563EB),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              SizedBox(width: 5),
+                              Icon(Icons.arrow_forward_rounded,
+                                  color: Color(0xFF2563EB), size: 13),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 80),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
+  // ─── TODAY'S CONCEPT CARD ─────────────────────────────────────────────────
   Widget _buildConceptCard() {
-    if (_dailySession?.concept == null) return const SizedBox();
+    final title =
+        (_dailySession?.concept?["title"] ?? "Fundamental Rights") as String;
+    final subject =
+        (_dailySession?.concept?["subject"] ?? "Indian Polity") as String;
+    final materialId = (_dailySession?.concept?["id"] ?? "polity_1") as String;
 
-    return GestureDetector(
-      onTap: () {
-        final materialId = _dailySession!.concept!["id"] as String;
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => MaterialPage(materialId: materialId)));
-      },
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundSecondary,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.borderSubtle),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Left content
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.menu_book_rounded, color: AppColors.secondary, size: 20),
-                const SizedBox(width: 8),
+                const Text(
+                  "Today's Concept",
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
-                  "High-Value Concept to Read",
-                  style: TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w600, fontSize: 13),
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  subject,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) =>
+                            StudyMaterialPage(materialId: materialId)));
+                  },
+                  child: Row(
+                    children: const [
+                      Text(
+                        "Continue Learning",
+                        style: TextStyle(
+                          color: Color(0xFF2563EB),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_rounded,
+                          color: Color(0xFF2563EB), size: 15),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              (_dailySession!.concept!["title"] ?? "Concept") as String,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          // Building image
+          Image.asset(
+            'assets/building.png',
+            width: 120,
+            height: 120,
+            errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.account_balance_rounded,
+                color: Color(0xFF94A3B8),
+                size: 60),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── STAT CARD ────────────────────────────────────────────────────────────
+  Widget _buildStatCard(
+      String label, String value, String trend, IconData icon, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.cardBackground,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Label on left, icon on far right
+            Row(
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600, // bolder label
+                  ),
+                ),
+                const Spacer(),
+                Icon(icon, color: color, size: 15),
+              ],
             ),
             const SizedBox(height: 8),
+            // Large bold value
             Text(
-              (_dailySession!.concept!["summary"] ?? "") as String,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+              value,
+              style: const TextStyle(
+                fontSize: 26, // bigger
+                fontWeight: FontWeight.w900,
+                color: AppColors.textPrimary, // darker for contrast
+                letterSpacing: -1.0,
+              ),
+            ),
+            const SizedBox(height: 5),
+            // Green trend arrow
+            Row(
+              children: [
+                const Icon(Icons.arrow_upward_rounded,
+                    color: Color(0xFF22C55E), size: 12),
+                const SizedBox(width: 2),
+                Text(
+                  trend,
+                  style: const TextStyle(
+                    color: Color(0xFF22C55E),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700, // bolder trend
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -231,186 +536,176 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildQuickActions() {
-    final actions = [
-      {"icon": Icons.library_books_rounded, "label": "Study Materials", "color": AppColors.primary, "onTap": widget.onNavigateToMaterials},
-      {"icon": Icons.analytics_rounded, "label": "Analytics", "color": AppColors.secondary, "onTap": widget.onNavigateToAnalytics},
-      {"icon": Icons.emoji_events_rounded, "label": "Leaderboard", "color": AppColors.warning, "onTap": widget.onNavigateToLeaderboard},
-      {"icon": Icons.quiz_rounded, "label": "Mock Test", "color": AppColors.success, "onTap": () {
-        Navigator.of(context).pushNamed("/mock_test");
-      }},
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 1.5,
-      ),
-      itemCount: actions.length,
-      itemBuilder: (context, index) {
-        final action = actions[index];
-        return GestureDetector(
-          onTap: action["onTap"] as VoidCallback?,
-          child: Container(
-            padding: const EdgeInsets.all(16),
+  // ─── WEAK TOPICS LIST ─────────────────────────────────────────────────────
+  Widget _buildWeakTopicsSection(List<dynamic> weakTopics) {
+    if (weakTopics.isEmpty) return const SizedBox();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 32),
+        const Text("Weak Topics Focus",
+            style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary)),
+        const SizedBox(height: 16),
+        ...weakTopics.map((item) {
+          final t = item as Map<String, dynamic>;
+          final name = t["nameTa"] ?? t["nameEn"] ?? t["topicId"] ?? "-";
+          final accuracy = (t["accuracy"] as num?)?.toStringAsFixed(1) ?? "0.0";
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.backgroundSecondary,
+              color: AppColors.cardBackground,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.borderSubtle),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: (action["color"] as Color).withOpacity(0.15),
-                    shape: BoxShape.circle,
+                Expanded(
+                  child: Text(
+                    name.toString(),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                        fontSize: 14),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  child: Icon(action["icon"] as IconData, color: action["color"] as Color, size: 24),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  action["label"] as String,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
-                  textAlign: TextAlign.center,
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    "$accuracy%",
+                    style: const TextStyle(
+                        color: Color(0xFFEF4444),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12),
+                  ),
                 ),
               ],
             ),
-          ),
-        );
-      },
+          );
+        }).toList(),
+      ],
     );
   }
 
+  // ─── BUILD ────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final streak = _dailySession?.currentStreak ?? (_dashboard?["streak"]?["current_streak"] ?? 0);
+    final streak = _dailySession?.currentStreak ??
+        (_dashboard?["streak"]?["current_streak"] ?? 0) as int;
+    final stats = _dashboard?["stats"] ??
+        {"accuracy": "78%", "rank": "#142", "tests": "24"};
     final weakTopics = (_dashboard?["weakTopics"] as List<dynamic>?) ?? [];
 
     return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.scaffoldBackground,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 60,
+        titleSpacing: 20,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        title: _buildHeader(),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: AppColors.backgroundSecondary,
+          color: AppColors.accent,
           onRefresh: () async {
-            setState(() {
-              _loading = true;
-              _status = "Refreshing...";
-            });
+            setState(() => _loading = true);
             await _loadDashboard();
           },
           child: CustomScrollView(
             slivers: [
-              SliverAppBar(
-                floating: true,
-                backgroundColor: AppColors.backgroundPrimary,
-                elevation: 0,
-                title: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _status,
-                      style: TextStyle(fontSize: 14, color: AppColors.textSecondary, fontWeight: FontWeight.normal),
-                    ),
-                  ],
-                ),
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.person_outline, color: AppColors.textSecondary),
-                    onPressed: widget.onNavigateToProfile,
-                  )
-                ],
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    Text("Hello!", style: Theme.of(context).textTheme.displayLarge),
-                    const SizedBox(height: 24),
-                    
-                    if (_loading) const LinearProgressIndicator(color: AppColors.primary, backgroundColor: AppColors.backgroundTertiary),
-                    
-                    _buildStreakCard(streak),
-                    const SizedBox(height: 20),
-                    
-                    _buildDailyActionCard(),
-                    const SizedBox(height: 20),
-                    
-                    _buildConceptCard(),
-                    const SizedBox(height: 20),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 20),
+                      // 2. Greeting + Streak
+                      _buildGreetingSection(streak),
+                      const SizedBox(height: 18),
 
-                    _buildQuickActions(),
-                    const SizedBox(height: 32),
+                      // 3. Daily Mini Test Card
+                      _buildMiniTestCard(),
+                      const SizedBox(height: 20),
 
-                    Text("Weak Topics Focus", style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 16),
-                  ]),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                sliver: weakTopics.isEmpty
-                    ? SliverToBoxAdapter(
-                        child: Text(
-                          "No weak topic data yet. Attempt tests to build insights.",
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      )
-                    : SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final item = weakTopics[index] as Map<String, dynamic>;
-                            final name = item["nameTa"] ?? item["nameEn"] ?? item["topicId"];
-                            final accuracy = (item["accuracy"] as num?)?.toStringAsFixed(2) ?? "0.00";
-                            
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.backgroundTertiary,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      name.toString(),
-                                      style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.white),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.error.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      "$accuracy%",
-                                      style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 12),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                          childCount: weakTopics.length,
-                        ),
+                      // 4. Today's Concept Card
+                      _buildConceptCard(),
+                      const SizedBox(height: 28),
+
+                      // 5. Your Progress
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            "Your Progress",
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary),
+                          ),
+                          TextButton(
+                            onPressed: widget.onNavigateToAnalytics,
+                            child: const Text(
+                              "See All >",
+                              style: TextStyle(
+                                  color: Color(0xFF2563EB),
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _buildStatCard(
+                            "Accuracy",
+                            stats["accuracy"] ?? "78%",
+                            "12%",
+                            Icons.insights_rounded,
+                            Colors.green,
+                          ),
+                          const SizedBox(width: 10),
+                          _buildStatCard(
+                            "Rank",
+                            stats["rank"] ?? "#142",
+                            "32",
+                            Icons.emoji_events_rounded,
+                            Colors.orange,
+                          ),
+                          const SizedBox(width: 10),
+                          _buildStatCard(
+                            "Tests",
+                            stats["tests"] ?? "24",
+                            "6",
+                            Icons.assignment_rounded,
+                            Colors.blue,
+                          ),
+                        ],
+                      ),
+
+                      // 6. Weak Topics (if any)
+                      _buildWeakTopicsSection(weakTopics),
+
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 40)),
             ],
           ),
         ),

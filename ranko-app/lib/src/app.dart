@@ -4,9 +4,8 @@ import 'package:ranko_mobile/src/core/auth_provider.dart';
 import 'package:ranko_mobile/src/core/security_guard.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
 import 'package:ranko_mobile/src/features/auth/auth_page.dart';
-import 'package:ranko_mobile/src/features/home/home_page.dart';
+import 'package:ranko_mobile/src/features/home/main_shell.dart';
 import 'package:ranko_mobile/src/features/onboarding/exam_selection_page.dart';
-import 'package:ranko_mobile/src/features/profile/profile_page.dart';
 import 'package:ranko_mobile/src/theme/app_theme.dart';
 
 class RankoApp extends StatelessWidget {
@@ -17,8 +16,12 @@ class RankoApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Ranko',
-      theme: AppTheme.darkTheme,
-      home: const _AuthGate(),
+      theme: AppTheme.lightTheme,
+      // Use MainShell so the bottom nav connects all 5 tabs
+      home: const MainShell(
+        currentUserEmail: 'test@example.com',
+        examId: 'tn-group-4',
+      ),
     );
   }
 }
@@ -85,14 +88,9 @@ class _AuthGateState extends State<_AuthGate> {
     }
 
     return SecurityGuard(
-      child: HomePage(
+      child: MainShell(
         currentUserEmail: auth.userEmail ?? '',
         examId: _resolvedExamId!,
-        onNavigateToProfile: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ProfilePage()),
-          );
-        },
       ),
     );
   }

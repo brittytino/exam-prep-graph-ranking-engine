@@ -14,6 +14,7 @@ dependencies:
   google_sign_in: ^6.2.2
   # State Management
   flutter_riverpod: ^2.6.1
+  provider: ^6.1.2
   # Navigation
   go_router: ^14.6.2
   # UI & fonts
@@ -23,7 +24,6 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.2
   # Device & security
-  flutter_windowmanager: ^0.2.0
   screen_protector: ^1.4.2
   url_launcher: ^6.3.1
   # Charts
@@ -36,3 +36,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/target.png
+    - assets/building.png
+    - assets/materials.png
+    - assets/Ranko-logo.png
