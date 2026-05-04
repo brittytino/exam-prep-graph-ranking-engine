@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
   --background: #09090b;
@@ -21,6 +25,7 @@
   --input: #27272a;
   --ring: #3b82f6;
   --radius: 0.75rem;
+  --font-sans: 'Montserrat', sans-serif;
 }
 
 * {
@@ -30,8 +35,11 @@
   -webkit-font-smoothing: antialiased;
 }
 
+html, body {
+  font-family: 'Montserrat', sans-serif !important;
+}
+
 body {
-  font-family: 'Plus Jakarta Sans', sans-serif;
   background: var(--background);
   color: var(--foreground);
   line-height: 1.5;
@@ -96,4 +104,20 @@ h1, h2, h3, h4, h5, h6 {
 
 .animate-fade-in {
   animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.5);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.8);
 }
