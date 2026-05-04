@@ -122,7 +122,7 @@ class _HomePageState extends State<HomePage> {
   // ─── GREETING + STREAK ────────────────────────────────────────────────────
   Widget _buildGreetingSection(int streak) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Greeting text
         Expanded(
@@ -140,25 +140,25 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 4),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
-                children: const [
+                children: [
                   Text(
                     "Sathish",
-                    style: TextStyle(
+                    style: GoogleFonts.montserrat(
                       fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF0F172A),
                       letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   const Text("👋", style: TextStyle(fontSize: 26)),
                 ],
               ),
-              const SizedBox(height: 6),
-              const Text(
+              const SizedBox(height: 8),
+              Text(
                 "Let's achieve your goal today!",
-                style: TextStyle(
-                  color: AppColors.textSecondary,
+                style: GoogleFonts.montserrat(
+                  color: const Color(0xFF64748B),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -166,18 +166,17 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
-        const SizedBox(width: 12),
         // Streak Card
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
-            borderRadius: BorderRadius.circular(20),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 12,
-                offset: const Offset(0, 2),
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -186,29 +185,29 @@ class _HomePageState extends State<HomePage> {
             children: [
               Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Icon(Icons.local_fire_department_rounded,
-                      color: Color(0xFFFF5200), size: 24),
-                  const SizedBox(width: 4),
+                      color: Color(0xFFFF5200), size: 28),
+                  const SizedBox(width: 6),
                   Text(
                     "$streak",
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFFF5200),
-                      letterSpacing: -0.5,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFFF5200),
+                      letterSpacing: -1,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 "Day Streak",
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFFFF5200),
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  color: const Color(0xFFFF5200),
                   fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
                 ),
               ),
             ],
@@ -659,11 +658,23 @@ class _HomePageState extends State<HomePage> {
                           ),
                           TextButton(
                             onPressed: widget.onNavigateToAnalytics,
-                            child: const Text(
-                              "See All >",
-                              style: TextStyle(
-                                  color: Color(0xFF2563EB),
-                                  fontWeight: FontWeight.w600),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  "See All",
+                                  style: GoogleFonts.montserrat(
+                                      color: const Color(0xFF3B82F6),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 12,
+                                  color: Color(0xFF3B82F6),
+                                ),
+                              ],
                             ),
                           ),
                         ],

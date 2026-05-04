@@ -5,6 +5,7 @@ import 'package:ranko_mobile/src/core/auth_provider.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
 import 'package:ranko_mobile/src/theme/app_colors.dart';
 import 'package:ranko_mobile/src/features/settings/settings_page.dart';
+import 'package:ranko_mobile/src/features/profile/help_support_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -292,7 +293,12 @@ class _ProfilePageState extends State<ProfilePage> {
                               MaterialPageRoute(builder: (context) => const SettingsPage()),
                             );
                           }),
-                          _buildMenuItem(Icons.help_outline_rounded, 'Help & Support', () {}),
+                          _buildMenuItem(Icons.help_outline_rounded, 'Help & Support', () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const HelpSupportPage()),
+                            );
+                          }),
                           _buildMenuItem(Icons.logout_rounded, 'Logout', _handleLogout, isLast: true, color: Colors.redAccent),
                         ],
                       ),

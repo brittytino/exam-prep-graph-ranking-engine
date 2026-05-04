@@ -1,14 +1,14 @@
 "use client";
 
 import React from 'react';
-import { 
-  Users, CheckCircle, CreditCard, ShieldCheck, TrendingUp, 
-  Calendar, Download, MoreVertical, Plus, FileText, 
-  BarChart, Send, PieChart as PieChartIcon, 
+import {
+  Users, CheckCircle, CreditCard, ShieldCheck, TrendingUp,
+  Calendar, Download, MoreVertical, Plus, FileText,
+  BarChart, Send, PieChart as PieChartIcon,
   Server, Database, HardDrive, Activity, Mail, Wallet, Crown, BarChart3,
   ChevronRight, Timer, Bell
 } from 'lucide-react';
-import { 
+import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area
 } from 'recharts';
@@ -48,7 +48,7 @@ export function AdminDashboard() {
   return (
     <div className="flex-1 flex flex-col h-full bg-admin-bg">
       <AdminHeader title="" />
-      
+
       <main className="flex-1 overflow-y-auto p-6 custom-scrollbar">
         <div className="flex justify-between items-end mb-6">
           <div>
@@ -69,44 +69,44 @@ export function AdminDashboard() {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
-          <StatCard 
-            title="Total Users" 
-            value="50,236" 
-            trend="+12.5%" 
-            icon={<Users className="text-purple-600" />} 
-            color="bg-purple-50" 
+          <StatCard
+            title="Total Users"
+            value="50,236"
+            trend="+12.5%"
+            icon={<Users className="text-purple-600" />}
+            color="bg-purple-50"
             sparkColor="#A855F7"
           />
-          <StatCard 
-            title="Tests Conducted" 
-            value="12,842" 
-            trend="+16.8%" 
-            icon={<FileText className="text-blue-600" />} 
-            color="bg-blue-50" 
+          <StatCard
+            title="Tests Conducted"
+            value="12,842"
+            trend="+16.8%"
+            icon={<FileText className="text-blue-600" />}
+            color="bg-blue-50"
             sparkColor="#3B82F6"
           />
-          <StatCard 
-            title="Revenue" 
-            value="₹18,75,320" 
-            trend="+22.4%" 
-            icon={<Wallet className="text-green-600" />} 
-            color="bg-green-50" 
+          <StatCard
+            title="Revenue"
+            value="₹18,75,320"
+            trend="+22.4%"
+            icon={<Wallet className="text-green-600" />}
+            color="bg-green-50"
             sparkColor="#10B981"
           />
-          <StatCard 
-            title="Active Subscriptions" 
-            value="8,923" 
-            trend="+11.3%" 
-            icon={<Crown className="text-orange-600" />} 
-            color="bg-orange-50" 
+          <StatCard
+            title="Active Subscriptions"
+            value="8,923"
+            trend="+11.3%"
+            icon={<Crown className="text-orange-600" />}
+            color="bg-orange-50"
             sparkColor="#F59E0B"
           />
-          <StatCard 
-            title="Avg. Score" 
-            value="72.4%" 
-            trend="+5.7%" 
-            icon={<BarChart3 className="text-rose-600" />} 
-            color="bg-rose-50" 
+          <StatCard
+            title="Avg. Score"
+            value="72.4%"
+            trend="+5.7%"
+            icon={<BarChart3 className="text-rose-600" />}
+            color="bg-rose-50"
             sparkColor="#F43F5E"
           />
         </div>
@@ -125,12 +125,12 @@ export function AdminDashboard() {
                 <AreaChart data={activityData} margin={{ top: 5, right: 20, left: -20, bottom: 5 }}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.1} />
+                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="colorTests" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#A855F7" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="#A855F7" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#A855F7" stopOpacity={0.1} />
+                      <stop offset="95%" stopColor="#A855F7" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
@@ -217,7 +217,7 @@ export function AdminDashboard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-gray-900">{item.value.toLocaleString()}</span>
-                    <span className="text-[10px] text-gray-400 font-medium">({((item.value/50236)*100).toFixed(1)}%)</span>
+                    <span className="text-[10px] text-gray-400 font-medium">({((item.value / 50236) * 100).toFixed(1)}%)</span>
                   </div>
                 </div>
               ))}
@@ -226,8 +226,8 @@ export function AdminDashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-           {/* Recent Users */}
-           <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          {/* Recent Users */}
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="p-5 border-b border-gray-100 flex justify-between items-center">
               <h3 className="text-lg font-bold text-gray-900">Recent Users</h3>
               <button className="text-sm text-blue-600 font-bold hover:underline">View All</button>
@@ -296,62 +296,62 @@ export function AdminDashboard() {
         {/* Bottom Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <div className="lg:col-span-2 bg-white p-8 rounded-xl border border-gray-100 shadow-sm flex gap-12">
-             <div className="flex-1">
-                <div className="flex justify-between items-center mb-8">
-                  <h3 className="text-lg font-bold text-gray-900">Revenue Overview</h3>
-                  <button className="text-sm text-blue-600 font-bold hover:underline">View Report</button>
+            <div className="flex-1">
+              <div className="flex justify-between items-center mb-8">
+                <h3 className="text-lg font-bold text-gray-900">Revenue Overview</h3>
+                <button className="text-sm text-blue-600 font-bold hover:underline">View Report</button>
+              </div>
+              <div className="mb-6">
+                <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mb-1">Total Revenue</p>
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl font-bold text-gray-900">₹18,75,320</span>
+                  <span className="text-sm font-bold text-green-600">↑ 22.4%</span>
                 </div>
-                <div className="mb-6">
-                  <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mb-1">Total Revenue</p>
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl font-bold text-gray-900">₹18,75,320</span>
-                    <span className="text-sm font-bold text-green-600">↑ 22.4%</span>
-                  </div>
+              </div>
+              <div className="h-24 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueData}>
+                    <defs>
+                      <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <Area type="monotone" dataKey="revenue" stroke="#3B82F6" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <div className="w-px bg-gray-100 my-4"></div>
+            <div className="flex-1">
+              <div className="flex justify-end mb-8">
+                <select className="px-3 py-1.5 border border-gray-200 rounded-md text-sm text-gray-600 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                  <option>Last 30 Days</option>
+                </select>
+              </div>
+              <div className="mb-6">
+                <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mb-1">Subscription Revenue</p>
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl font-bold text-gray-900">₹14,25,430</span>
+                  <span className="text-sm font-bold text-green-600">↑ 18.6%</span>
                 </div>
-                <div className="h-24 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={revenueData}>
-                      <defs>
-                        <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.2}/>
-                          <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <Area type="monotone" dataKey="revenue" stroke="#3B82F6" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-             </div>
-             <div className="w-px bg-gray-100 my-4"></div>
-             <div className="flex-1">
-                <div className="flex justify-end mb-8">
-                  <select className="px-3 py-1.5 border border-gray-200 rounded-md text-sm text-gray-600 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                    <option>Last 30 Days</option>
-                  </select>
-                </div>
-                <div className="mb-6">
-                  <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mb-1">Subscription Revenue</p>
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl font-bold text-gray-900">₹14,25,430</span>
-                    <span className="text-sm font-bold text-green-600">↑ 18.6%</span>
-                  </div>
-                </div>
-                <div className="h-24 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={revenueData}>
-                      <defs>
-                        <linearGradient id="colorSub" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#A855F7" stopOpacity={0.2}/>
-                          <stop offset="95%" stopColor="#A855F7" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <Area type="monotone" dataKey="revenue" stroke="#A855F7" strokeWidth={3} fillOpacity={1} fill="url(#colorSub)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-             </div>
+              </div>
+              <div className="h-24 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueData}>
+                    <defs>
+                      <linearGradient id="colorSub" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#A855F7" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#A855F7" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <Area type="monotone" dataKey="revenue" stroke="#A855F7" strokeWidth={3} fillOpacity={1} fill="url(#colorSub)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
-          
+
           <div className="bg-white p-8 rounded-xl border border-gray-100 shadow-sm flex flex-col">
             <h3 className="text-lg font-bold text-gray-900 mb-8">Quick Actions</h3>
             <div className="grid grid-cols-2 gap-4 flex-1">
@@ -390,7 +390,7 @@ function StatCard({ title, value, trend, icon, color, sparkColor }: any) {
       <div className="absolute bottom-0 left-0 right-0 h-12 opacity-40 group-hover:opacity-100 transition-opacity">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={sparklineData}>
-             <Area type="monotone" dataKey="v" stroke={sparkColor} fill={sparkColor} fillOpacity={0.1} strokeWidth={2} />
+            <Area type="monotone" dataKey="v" stroke={sparkColor} fill={sparkColor} fillOpacity={0.1} strokeWidth={2} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -422,10 +422,10 @@ function UserRow({ name, email, date, status }: any) {
     <tr className="group hover:bg-gray-50/50 transition-colors">
       <td className="px-6 py-4">
         <div className="flex items-center gap-3">
-          <img 
-            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${name}`} 
-            className="w-8 h-8 rounded-full bg-gray-50 border border-gray-100" 
-            alt={name} 
+          <img
+            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${name}`}
+            className="w-8 h-8 rounded-full bg-gray-50 border border-gray-100"
+            alt={name}
           />
           <div>
             <p className="font-bold text-gray-900 text-xs">{name}</p>
@@ -441,7 +441,7 @@ function UserRow({ name, email, date, status }: any) {
       </td>
       <td className="px-6 py-4 text-right">
         <button className="p-1 text-gray-300 hover:text-gray-900 transition-colors">
-           <MoreVertical size={14} />
+          <MoreVertical size={14} />
         </button>
       </td>
     </tr>
@@ -496,17 +496,16 @@ function AdminHeader({ title }: { title: string }) {
       <div className="flex-1 max-w-md">
         <div className="relative group">
           <BarChart className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 group-focus-within:text-blue-500" />
-          <input 
-            type="text" 
-            placeholder="Search anything..." 
+          <input
+            type="text"
+            placeholder="Search anything..."
             className="w-full pl-11 pr-12 py-2.5 bg-gray-50 border border-gray-100 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-200 transition-all"
           />
           <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1">
-             <span className="text-[10px] font-bold text-gray-300 border border-gray-200 px-1 rounded-md">⌘ K</span>
+            <span className="text-[10px] font-bold text-gray-300 border border-gray-200 px-1 rounded-md">⌘ K</span>
           </div>
         </div>
       </div>
-
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-3 pr-6 border-r border-gray-100">
           <button className="relative p-2.5 text-gray-400 hover:text-blue-500 bg-gray-50 rounded-full transition-all">
@@ -525,9 +524,9 @@ function AdminHeader({ title }: { title: string }) {
             <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Super Admin</p>
           </div>
           <div className="relative">
-            <img 
-              src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" 
-              alt="Profile" 
+            <img
+              src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin"
+              alt="Profile"
               className="w-10 h-10 rounded-2xl border-2 border-transparent group-hover:border-blue-500 transition-all shadow-sm"
             />
             <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
