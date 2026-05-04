@@ -56,7 +56,7 @@ export function AdminSidebar({ activeTab, setActiveTab }: { activeTab: string, s
   ];
 
   return (
-    <aside className="w-64 h-screen bg-[#0B1120] text-gray-400 flex flex-col flex-shrink-0 border-r border-gray-800 overflow-y-auto custom-scrollbar font-sans">
+    <aside className="w-64 h-screen bg-admin-sidebar text-gray-400 flex flex-col flex-shrink-0 border-r border-gray-800 overflow-y-auto custom-scrollbar font-sans">
       {/* Logo */}
       <div className="p-6 flex items-center gap-3 shrink-0">
         <div className="flex items-center justify-center w-8 h-8 rounded bg-blue-600 text-white font-bold relative overflow-hidden">

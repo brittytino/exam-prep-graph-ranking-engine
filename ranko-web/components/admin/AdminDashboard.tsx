@@ -46,14 +46,14 @@ const sparklineData = [
 
 export function AdminDashboard() {
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]">
+    <div className="flex-1 flex flex-col h-full bg-admin-bg">
       <AdminHeader title="" />
       
-      <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-        <div className="flex justify-between items-end mb-8">
+      <main className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+        <div className="flex justify-between items-end mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-1">Dashboard</h2>
-            <p className="text-gray-500 text-sm">Welcome back! Here's what's happening with Ranko today.</p>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">Dashboard</h2>
+            <p className="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Welcome back! Here's what's happening today.</p>
           </div>
           <div className="flex items-center gap-3">
             <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
@@ -282,7 +282,7 @@ export function AdminDashboard() {
           {/* System Overview */}
           <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
             <h3 className="text-lg font-bold text-gray-900 mb-8">System Overview</h3>
-            <div className="space-y-6">
+            <div className="space-y-7">
               <SystemRow icon={<Server className="w-5 h-5" />} label="Server Status" value="Operational" valueClass="text-green-600 bg-green-50 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider" />
               <SystemRow icon={<Database className="w-5 h-5" />} label="Database" value="Healthy" valueClass="text-green-600 font-bold" />
               <SystemRow icon={<HardDrive className="w-5 h-5" />} label="Storage Usage" value="68%" valueClass="text-blue-600 font-bold" />
