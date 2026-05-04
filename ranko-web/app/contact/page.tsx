@@ -8,7 +8,7 @@ export default function ContactPage() {
       <main className="container" style={{ paddingTop: "120px", paddingBottom: "80px" }}>
         <h1 className="gradient-text" style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>Contact Us</h1>
         <p style={{ color: "var(--muted-foreground)", marginBottom: "3rem" }}>
-          Have questions or need support? We're here to help.
+          Have questions or need support? We&apos;re here to help.
         </p>
 
         <div style={{ maxWidth: "800px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "2rem" }}>

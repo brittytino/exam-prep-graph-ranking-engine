@@ -53,7 +53,7 @@ export function AdminDashboard() {
         <div className="flex justify-between items-end mb-6">
           <div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">Dashboard</h2>
-            <p className="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Welcome back! Here's what's happening today.</p>
+            <p className="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Welcome back! Here&apos;s what&apos;s happening today.</p>
           </div>
           <div className="flex items-center gap-3">
             <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
