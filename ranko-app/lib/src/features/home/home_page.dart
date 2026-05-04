@@ -376,62 +376,61 @@ class _HomePageState extends State<HomePage> {
         (_dailySession?.concept?["subject"] ?? "Indian Polity") as String;
     final materialId = (_dailySession?.concept?["id"] ?? "polity_1") as String;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Left content
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Today's Concept",
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => StudyMaterialPage(materialId: materialId)));
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.cardBackground,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Left content
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Today's Concept",
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    height: 1.2,
+                  const SizedBox(height: 10),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  subject,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
+                  const SizedBox(height: 5),
+                  Text(
+                    subject,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) =>
-                            StudyMaterialPage(materialId: materialId)));
-                  },
-                  child: Row(
+                  const SizedBox(height: 16),
+                  Row(
                     children: const [
                       Text(
                         "Continue Learning",
@@ -446,22 +445,22 @@ class _HomePageState extends State<HomePage> {
                           color: Color(0xFF2563EB), size: 15),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          // Building image
-          Image.asset(
-            'assets/building.png',
-            width: 120,
-            height: 120,
-            errorBuilder: (context, error, stackTrace) => const Icon(
-                Icons.account_balance_rounded,
-                color: Color(0xFF94A3B8),
-                size: 60),
-          ),
-        ],
+            const SizedBox(width: 12),
+            // Building image
+            Image.asset(
+              'assets/building.png',
+              width: 120,
+              height: 120,
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                  Icons.account_balance_rounded,
+                  color: Color(0xFF94A3B8),
+                  size: 60),
+            ),
+          ],
+        ),
       ),
     );
   }

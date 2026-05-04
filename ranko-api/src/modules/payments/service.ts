@@ -1,5 +1,5 @@
 import { db } from "@/src/common/db";
-import { razorpayClient } from "@/src/common/razorpay";
+import { getRazorpayClient } from "@/src/common/razorpay";
 import crypto from "crypto";
 import { env } from "@/src/config/env";
 
@@ -19,6 +19,7 @@ export async function createOrder(userId: string, itemType: 'material' | 'plan',
 
   if (amount <= 0) throw new Error("Invalid amount");
 
+  const razorpayClient = getRazorpayClient();
   const order = await razorpayClient.orders.create({
     amount,
     currency,
@@ -64,11 +65,12 @@ export async function verifyPayment(
 
     if (!tx) throw new Error("Transaction not found");
 
-    // 2. Create purchase or subscription
+    // 2. Create purchase or subscription (idempotent)
     if (tx.item_type === 'material') {
       await sql`
         INSERT INTO purchases (user_id, item_type, item_id, transaction_id, status)
         VALUES (${userId}, 'material', ${tx.item_id}, ${tx.id}, 'paid')
+        ON CONFLICT (user_id, item_type, item_id, status) DO NOTHING
       `;
 
       // Split revenue if it's a material from a creator
@@ -83,17 +85,19 @@ export async function verifyPayment(
           ) VALUES (
             ${material.creator_id}, ${tx.id}, ${tx.item_id}, ${tx.amount_paise}, ${creatorAmount}, ${platformAmount}
           )
+          ON CONFLICT (creator_user_id, material_id, purchase_id) DO NOTHING
         `;
       }
     } else if (tx.item_type === 'plan') {
       const [plan] = await sql`SELECT duration_days FROM pricing_plans WHERE id = ${tx.item_id}`;
       const startsAt = new Date();
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + plan.duration_days);
+      expiresAt.setDate(expiresAt.getDate() + (plan?.duration_days || 30));
 
       await sql`
         INSERT INTO subscriptions (user_id, plan_id, transaction_id, status, starts_at, expires_at)
         VALUES (${userId}, ${tx.item_id}, ${tx.id}, 'active', ${startsAt}, ${expiresAt})
+        ON CONFLICT (transaction_id) DO NOTHING
       `;
     }
 

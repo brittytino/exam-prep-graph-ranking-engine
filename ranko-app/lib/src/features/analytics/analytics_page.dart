@@ -15,6 +15,7 @@ class AnalyticsPage extends StatefulWidget {
 class _AnalyticsPageState extends State<AnalyticsPage> {
   Map<String, dynamic>? _analytics;
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -23,6 +24,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Future<void> _loadAnalytics() async {
+    setState(() { _loading = true; _error = null; });
     try {
       final api = context.read<ApiClient>();
       final data = await api.getAnalytics(widget.examId);
@@ -33,8 +35,37 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceAll('Exception: ', '');
+          _loading = false;
+        });
+      }
     }
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+            const SizedBox(height: 16),
+            const Text('Failed to load analytics', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(_error ?? 'Unknown error', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: _loadAnalytics,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -44,21 +75,23 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         title: const Text('Analytics'),
         backgroundColor: AppColors.backgroundPrimary,
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadAnalytics,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  _buildAccuracyCard(),
-                  const SizedBox(height: 16),
-                  _buildTestHistoryCard(),
-                  const SizedBox(height: 16),
-                  _buildWeakTopicsCard(),
-                ],
-              ),
-            ),
+      body: _error != null
+          ? _buildErrorState()
+          : _loading
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _loadAnalytics,
+                  child: ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: [
+                      _buildAccuracyCard(),
+                      const SizedBox(height: 16),
+                      _buildTestHistoryCard(),
+                      const SizedBox(height: 16),
+                      _buildWeakTopicsCard(),
+                    ],
+                  ),
+                ),
     );
   }
 
@@ -128,7 +161,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   ],
                 ),
               );
-            }).toList(),
+            }),
         ],
       ),
     );
@@ -169,7 +202,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   ],
                 ),
               );
-            }).toList(),
+            }),
         ],
       ),
     );

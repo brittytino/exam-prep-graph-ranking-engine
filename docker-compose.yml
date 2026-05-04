@@ -1,31 +1,28 @@
-version: "3.9"
-
 # ═══════════════════════════════════════════════════
-#  Ranko — Unified Docker Compose
-#  Local dev + production-parity environment
+#  Ranko — Production Docker Compose
 # ═══════════════════════════════════════════════════
-
-x-common-env: &common-env
-  TZ: Asia/Kolkata
-  NODE_ENV: ${NODE_ENV:-development}
 
 services:
   # ─────────────────────────────────────────────────
-  #  PostgreSQL — Primary Database
+  #  PostgreSQL
   # ─────────────────────────────────────────────────
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.1-alpine
     container_name: ranko-postgres
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ranko}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ranko_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
       POSTGRES_DB: ${POSTGRES_DB:-ranko}
-      TZ: Asia/Kolkata
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ranko} -d ${POSTGRES_DB:-ranko}"]
       interval: 10s
@@ -34,19 +31,29 @@ services:
       start_period: 30s
     networks:
       - ranko-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
 
   # ─────────────────────────────────────────────────
-  #  Redis — Caching, Leaderboards, Rate Limiting
+  #  Redis
   # ─────────────────────────────────────────────────
   redis:
-    image: redis:7-alpine
+    image: redis:7.2-alpine
     container_name: ranko-redis
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6380}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -55,23 +62,33 @@ services:
       start_period: 15s
     networks:
       - ranko-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
 
   # ─────────────────────────────────────────────────
-  #  RabbitMQ — Async Job Queues
+  #  RabbitMQ
   # ─────────────────────────────────────────────────
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: ranko-rabbitmq
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ranko}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-ranko_secret}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?RABBITMQ_PASS required}
       RABBITMQ_DEFAULT_VHOST: /
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"   # Management UI
+      - "${RABBITMQ_PORT:-5673}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 15s
@@ -80,78 +97,56 @@ services:
       start_period: 45s
     networks:
       - ranko-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
 
   # ─────────────────────────────────────────────────
-  #  Elasticsearch — Multilingual Search
-  # ─────────────────────────────────────────────────
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.4
-    container_name: ranko-elasticsearch
-    restart: unless-stopped
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - xpack.security.http.ssl.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-      - cluster.name=ranko-cluster
-      - node.name=ranko-node-1
-      - bootstrap.memory_lock=true
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    ports:
-      - "9200:9200"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=10s || exit 1"]
-      interval: 20s
-      timeout: 15s
-      retries: 10
-      start_period: 90s
-    networks:
-      - ranko-net
-
-  # ─────────────────────────────────────────────────
-  #  ranko-api — Backend API (Node.js / Next.js)
+  #  ranko-api
   # ─────────────────────────────────────────────────
   ranko-api:
     build:
       context: ./ranko-api
       dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-runner}
+      target: runner
     container_name: ranko-api
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
-      <<: *common-env
+      NODE_ENV: ${NODE_ENV:-production}
+      TZ: Asia/Kolkata
       PORT: 3001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret}@postgres:5432/${POSTGRES_DB:-ranko}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret}@rabbitmq:5672
-      ELASTICSEARCH_NODE: http://elasticsearch:9200
-      JWT_SECRET: ${JWT_SECRET:-change-me-change-me-change-me-change-me}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:?RABBITMQ_PASS required}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASS: ${SMTP_PASS}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-Ranko <noreply@ranko.app>}
       OTP_EXPIRES_MINUTES: ${OTP_EXPIRES_MINUTES:-10}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
-      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
-      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-rzp_test_placeholder}
-      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-rzp_test_placeholder}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       CREATOR_REVENUE_SPLIT_BPS: ${CREATOR_REVENUE_SPLIT_BPS:-7000}
       PLATFORM_REVENUE_SPLIT_BPS: ${PLATFORM_REVENUE_SPLIT_BPS:-3000}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3001}
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
     ports:
-      - "3001:3001"
+      - "${API_PORT:-3001}:3001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -159,33 +154,45 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
     networks:
       - ranko-net
-    volumes:
-      - ./ranko-api/.env.local:/app/.env.local:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
 
   # ─────────────────────────────────────────────────
-  #  ranko-api-worker — RabbitMQ Consumer
+  #  ranko-worker
   # ─────────────────────────────────────────────────
   ranko-worker:
     build:
       context: ./ranko-api
       dockerfile: Dockerfile
-      target: ${BUILD_TARGET:-runner}
+      target: runner
     container_name: ranko-worker
     restart: unless-stopped
-    command: ["node", "dist/worker.js"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["node", "server.js"]
     environment:
-      <<: *common-env
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret}@postgres:5432/${POSTGRES_DB:-ranko}
+      NODE_ENV: ${NODE_ENV:-production}
+      TZ: Asia/Kolkata
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret}@rabbitmq:5672
-      ELASTICSEARCH_NODE: http://elasticsearch:9200
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:?RABBITMQ_PASS required}@rabbitmq:5672
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -193,13 +200,18 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      elasticsearch:
+      ranko-api:
         condition: service_healthy
     networks:
       - ranko-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
 
   # ─────────────────────────────────────────────────
-  #  ranko-web — Landing + Admin Panel (Next.js)
+  #  ranko-web
   # ─────────────────────────────────────────────────
   ranko-web:
     build:
@@ -207,39 +219,74 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
-        NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
+        NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
     container_name: ranko-web
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
-      <<: *common-env
+      NODE_ENV: ${NODE_ENV:-production}
+      TZ: Asia/Kolkata
       PORT: 3000
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
       INTERNAL_API_URL: http://ranko-api:3001
-      NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
+      NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     depends_on:
-      - ranko-api
+      ranko-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     networks:
       - ranko-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
 
   # ─────────────────────────────────────────────────
-  #  ranko-app — Flutter Web (Nginx)
+  #  ranko-app (Flutter Web)
   # ─────────────────────────────────────────────────
   ranko-app:
     build:
       context: ./ranko-app
       dockerfile: Dockerfile
       args:
-        API_BASE_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        API_BASE_URL: ${API_BASE_URL:-http://localhost:3001}
     container_name: ranko-app
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
-      - "8080:80"
+      - "${APP_PORT:-8080}:80"
     depends_on:
-      - ranko-api
+      ranko-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
     networks:
       - ranko-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
 
 # ─────────────────────────────────────────────────
 #  Volumes
@@ -250,8 +297,6 @@ volumes:
   redis_data:
     driver: local
   rabbitmq_data:
-    driver: local
-  elasticsearch_data:
     driver: local
 
 # ─────────────────────────────────────────────────

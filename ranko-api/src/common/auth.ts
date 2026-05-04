@@ -27,7 +27,15 @@ export async function verifySession(token: string) {
 }
 
 export async function getSessionFromRequest(request: NextRequest) {
-  const token = request.cookies.get("ranko_session")?.value;
+  let token = request.cookies.get("ranko_session")?.value;
+
+  if (!token) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.slice(7);
+    }
+  }
+
   if (!token) return null;
 
   try {

@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requestOtpLogin } from "@/src/modules/auth/service";
 import { assertRateLimit } from "@/src/common/rate-limit";
 import { z } from "zod";
-import { fail, ok } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 const schema = z.object({
   email: z.string().email("Invalid email address"),
 });
@@ -20,13 +19,6 @@ export async function POST(request: NextRequest) {
 
     return ok({ message: "OTP sent to your email" });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return fail("Validation error", 400, error.errors);
-    }
-    if (error.message === "Too many requests") {
-      return fail("Too many OTP requests. Try again later.", 429);
-    }
-    console.error("OTP Request Error:", error);
-    return fail("Failed to send OTP", 500);
+    return handleError(error, "Validation error");
   }
 }

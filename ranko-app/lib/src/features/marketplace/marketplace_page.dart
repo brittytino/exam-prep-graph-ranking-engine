@@ -16,7 +16,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
   bool _loading = true;
   int _page = 1;
   bool _hasMore = true;
-  String _searchQuery = '';
+  String? _error;
 
   @override
   void initState() {
@@ -30,6 +30,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
         _page = 1;
         _items = [];
         _hasMore = true;
+        _error = null;
       });
     }
     if (!_hasMore) return;
@@ -44,18 +45,24 @@ class _MarketplacePageState extends State<MarketplacePage> {
           final pagination = result['pagination'] as Map<String, dynamic>?;
           _hasMore = _items.length < (pagination?['total'] ?? 0);
           _loading = false;
+          _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceAll('Exception: ', '');
+          _loading = false;
+        });
+      }
     }
   }
 
   Future<void> _search(String query) async {
     setState(() {
-      _searchQuery = query;
       _loading = true;
       _items = [];
+      _error = null;
     });
 
     try {
@@ -68,8 +75,62 @@ class _MarketplacePageState extends State<MarketplacePage> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceAll('Exception: ', '');
+          _loading = false;
+        });
+      }
     }
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+            const SizedBox(height: 16),
+            const Text('Failed to load marketplace', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(_error ?? 'Unknown error', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => _loadItems(refresh: true),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.search_off, color: AppColors.textTertiary, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              'No materials found',
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try a different search term or browse all materials',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -96,20 +157,27 @@ class _MarketplacePageState extends State<MarketplacePage> {
           ),
         ),
       ),
-      body: _loading && _items.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _items.length + (_hasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _items.length) {
-                  _loadItems();
-                  return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
-                }
-                final item = _items[index];
-                return _MarketplaceItemCard(item: item);
-              },
-            ),
+      body: _error != null && _items.isEmpty
+          ? _buildErrorState()
+          : _loading && _items.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : _items.isEmpty
+                  ? _buildEmptyState()
+                  : RefreshIndicator(
+                  onRefresh: () => _loadItems(refresh: true),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _items.length + (_hasMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _items.length) {
+                        _loadItems();
+                        return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
+                      }
+                      final item = _items[index];
+                      return _MarketplaceItemCard(item: item);
+                    },
+                  ),
+                ),
     );
   }
 }

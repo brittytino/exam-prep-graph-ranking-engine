@@ -194,7 +194,7 @@ class _ExamSelectionPageState extends State<ExamSelectionPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primary.withValues(alpha: 0.15)
+                              ? AppColors.primary.withOpacity(0.15)
                               : const Color(0xFF1A1A1A),
                           border: Border.all(
                             color: isSelected ? AppColors.primary : Colors.transparent,

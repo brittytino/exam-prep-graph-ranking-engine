@@ -1,5 +1,5 @@
 import postgres from 'postgres';
-import { env } from '@/src/config/env';
+import { env } from '../config/env';
 
 const globalForDb = global as unknown as { db: ReturnType<typeof postgres> };
 

@@ -153,7 +153,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
             slivers: [
               SliverPadding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,8 +3,7 @@ import { verifyOtpLogin } from "@/src/modules/auth/service";
 import { setSessionCookie } from "@/src/common/auth";
 import { assertRateLimit } from "@/src/common/rate-limit";
 import { z } from "zod";
-import { fail, ok } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 const schema = z.object({
   email: z.string().email("Invalid email address"),
   otp: z.string().length(6, "OTP must be 6 digits"),
@@ -27,16 +26,6 @@ export async function POST(request: NextRequest) {
     setSessionCookie(response, token);
     return response;
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return fail("Validation error", 400, error.errors);
-    }
-    if (error.message === "Too many requests") {
-      return fail("Too many attempts. Try again later.", 429);
-    }
-    if (error.message === "OTP expired" || error.message === "Invalid or already used OTP") {
-      return fail(error.message, 401);
-    }
-    console.error("OTP Verify Error:", error);
-    return fail("Failed to verify OTP", 500);
+    return handleError(error, "Validation error");
   }
 }

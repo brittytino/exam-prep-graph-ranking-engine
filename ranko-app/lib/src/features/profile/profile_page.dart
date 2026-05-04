@@ -102,7 +102,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             decoration: BoxDecoration(
                               color: AppColors.cardBackground,
                               borderRadius: BorderRadius.circular(12),
-                             boxShadow: [
+                          
+                              boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withOpacity(0.2),
                                

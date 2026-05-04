@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { listCreatorSubmissions, submitCreatorMaterial } from "@/src/modules/creator-economy/service";
+import { fail, handleError, ok } from "@/src/common/http";import { listCreatorSubmissions, submitCreatorMaterial } from "@/src/modules/creator-economy/service";
 
 const schema = z.object({
   topicId: z.string().uuid(),
@@ -22,7 +21,7 @@ export async function GET(request: NextRequest) {
     const rows = await listCreatorSubmissions(session.sub);
     return ok(rows);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to fetch creator submissions", 403);
+    return handleError(error, "An unexpected error occurred");
   }
 }
 
@@ -33,6 +32,6 @@ export async function POST(request: NextRequest) {
     const submission = await submitCreatorMaterial({ userId: session.sub, ...body });
     return ok(submission, 201);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to create submission", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { verifyRazorpayWebhook } from "@/src/common/razorpay";
 import { db } from "@/src/common/db";
 import { env } from "@/src/config/env";
-import { queueSearchReindex, queueNotification } from "@/src/modules/queue/service";
+import { queueNotification } from "@/src/modules/queue/service";
+import { fail, ok } from "@/src/common/http";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,8 +11,7 @@ export async function POST(request: NextRequest) {
     const signature = request.headers.get("x-razorpay-signature");
 
     if (!verifyRazorpayWebhook(rawBody, signature)) {
-      console.error("Webhook signature verification failed");
-      return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+      return fail("Invalid webhook signature", 400);
     }
 
     const body = JSON.parse(rawBody);
@@ -19,11 +19,11 @@ export async function POST(request: NextRequest) {
     const payment = body.payload?.payment?.entity;
 
     if (!payment) {
-      return NextResponse.json({ received: true }, { status: 200 });
+      return ok({ received: true });
     }
 
     if (event === "payment.captured") {
-      await db.begin(async sql => {
+      await db.begin(async (sql) => {
         const [tx] = await sql`
           SELECT * FROM transactions
           WHERE provider_order_id = ${payment.order_id} AND status = 'created'
@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
           await sql`
             INSERT INTO purchases (user_id, item_type, item_id, transaction_id, status)
             VALUES (${tx.user_id}, 'material', ${tx.item_id}, ${tx.id}, 'paid')
+            ON CONFLICT (user_id, item_type, item_id, status) DO NOTHING
           `;
 
           const [material] = await sql`SELECT creator_id FROM materials WHERE id = ${tx.item_id}`;
@@ -57,6 +58,7 @@ export async function POST(request: NextRequest) {
                 ) VALUES (
                   ${material.creator_id}, ${purchase.id}, ${tx.item_id}, ${tx.amount_paise}, ${creatorAmount}, ${platformAmount}
                 )
+                ON CONFLICT (creator_user_id, material_id, purchase_id) DO NOTHING
               `;
             }
           }
@@ -69,12 +71,13 @@ export async function POST(request: NextRequest) {
         } else if (tx.item_type === "plan") {
           const [plan] = await sql`SELECT duration_days FROM pricing_plans WHERE id = ${tx.item_id}`;
           const startsAt = new Date();
-          const endsAt = new Date();
-          endsAt.setDate(endsAt.getDate() + (plan?.duration_days || 30));
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + (plan?.duration_days || 30));
 
           await sql`
-            INSERT INTO subscriptions (user_id, plan_id, transaction_id, status, starts_at, ends_at)
-            VALUES (${tx.user_id}, ${tx.item_id}, ${tx.id}, 'active', ${startsAt}, ${endsAt})
+            INSERT INTO subscriptions (user_id, plan_id, transaction_id, status, starts_at, expires_at)
+            VALUES (${tx.user_id}, ${tx.item_id}, ${tx.id}, 'active', ${startsAt}, ${expiresAt})
+            ON CONFLICT (transaction_id) DO NOTHING
           `;
         }
       });
@@ -86,9 +89,9 @@ export async function POST(request: NextRequest) {
       `.catch(() => {});
     }
 
-    return NextResponse.json({ received: true }, { status: 200 });
+    return ok({ received: true });
   } catch (error) {
-    console.error("Razorpay Webhook Error:", error);
-    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
+    console.error("Webhook Error:", error);
+    return fail("Webhook processing failed", 500);
   }
 }

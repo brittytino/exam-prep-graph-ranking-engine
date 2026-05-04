@@ -1,11 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { listExams } from "@/src/modules/academic/service";
+import { handleError, ok } from "@/src/common/http";
 
 export async function GET(request: NextRequest) {
   try {
     const exams = await listExams();
-    return NextResponse.json({ success: true, exams });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: "Failed to list exams" }, { status: 500 });
+    return ok({ exams });
+  } catch (error) {
+    return handleError(error, "Failed to list exams");
   }
 }

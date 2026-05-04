@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { db } from "@/src/common/db";
-import { ok, fail } from "@/src/common/http";
-import { z } from "zod";
+import { fail, handleError, ok } from "@/src/common/http";import { z } from "zod";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,10 +23,7 @@ export async function GET(request: NextRequest) {
 
     return ok({ users, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("List Users Error:", error);
-    return fail("Failed to fetch users", 500);
+    return handleError(error, "Unauthorized");
   }
 }
 
@@ -51,10 +47,6 @@ export async function PATCH(request: NextRequest) {
     if (!user) return fail("User not found", 404);
     return ok(user);
   } catch (error) {
-    if (error instanceof z.ZodError) return fail("Validation error", 400, error.errors);
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("Update User Error:", error);
-    return fail("Failed to update user", 500);
+    return handleError(error, "Validation error");
   }
 }

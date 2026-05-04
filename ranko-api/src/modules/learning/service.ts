@@ -59,7 +59,7 @@ export async function getMaterialAccess(userId: string, materialId: string) {
 
   const [purchase] = await db`
     SELECT id FROM purchases
-    WHERE user_id = ${userId} AND material_id = ${materialId} AND status = 'paid'
+    WHERE user_id = ${userId} AND item_type = 'material' AND item_id = ${materialId} AND status = 'paid'
     LIMIT 1
   `;
   if (purchase) return { allowed: true, material };
@@ -69,7 +69,7 @@ export async function getMaterialAccess(userId: string, materialId: string) {
     FROM subscriptions s
     WHERE s.user_id = ${userId}
       AND s.status = 'active'
-      AND s.ends_at > NOW()
+      AND s.expires_at > NOW()
     LIMIT 1
   `;
 

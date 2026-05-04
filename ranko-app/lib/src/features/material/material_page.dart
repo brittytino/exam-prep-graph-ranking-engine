@@ -81,9 +81,10 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
                   ? null
                   : () async {
                       final uri = Uri.parse(_signedUrl!);
+                      final messenger = ScaffoldMessenger.of(context);
                       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
                       if (!opened && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(content: Text("Unable to open document"))
                         );
                       }

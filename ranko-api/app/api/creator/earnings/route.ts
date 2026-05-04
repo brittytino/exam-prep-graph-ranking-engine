@@ -1,17 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { getCreatorEarnings, requestWithdrawal } from "@/src/modules/creator-economy/service";
 import { z } from "zod";
+import { handleError, ok } from "@/src/common/http";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await requireSession(request, ['creator', 'admin']);
+    const session = await requireSession(request, ["creator", "admin"]);
     const data = await getCreatorEarnings(session.sub);
-    return NextResponse.json({ success: true, data });
-  } catch (error: any) {
-    console.error("Earnings Fetch Error:", error);
-    const status = error.message === "Unauthorized" ? 401 : 500;
-    return NextResponse.json({ success: false, error: error.message }, { status });
+    return ok({ data });
+  } catch (error) {
+    return handleError(error, "Failed to fetch earnings");
   }
 }
 
@@ -21,16 +20,14 @@ const withdrawSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireSession(request, ['creator', 'admin']);
+    const session = await requireSession(request, ["creator", "admin"]);
     const body = await request.json();
     const { amountPaise } = withdrawSchema.parse(body);
 
     const withdrawal = await requestWithdrawal(session.sub, amountPaise);
 
-    return NextResponse.json({ success: true, withdrawal });
-  } catch (error: any) {
-    console.error("Withdrawal Error:", error);
-    const status = error.message === "Unauthorized" ? 401 : 400;
-    return NextResponse.json({ success: false, error: error.message }, { status });
+    return ok({ withdrawal });
+  } catch (error) {
+    return handleError(error, "Failed to request withdrawal");
   }
 }

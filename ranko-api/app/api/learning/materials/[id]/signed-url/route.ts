@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { generateMaterialSignedUrl } from "@/src/modules/learning/service";
+import { handleError, ok } from "@/src/common/http";
 
 export async function GET(
   request: NextRequest,
@@ -11,10 +12,8 @@ export async function GET(
     const params = await context.params;
     const signedUrl = await generateMaterialSignedUrl(session.sub, params.id);
 
-    return NextResponse.json({ success: true, url: signedUrl });
-  } catch (error: any) {
-    console.error("Signed URL Error:", error);
-    const status = error.message === "Unauthorized" ? 401 : 403;
-    return NextResponse.json({ success: false, error: error.message }, { status });
+    return ok({ url: signedUrl });
+  } catch (error) {
+    return handleError(error, "Failed to generate signed URL");
   }
 }

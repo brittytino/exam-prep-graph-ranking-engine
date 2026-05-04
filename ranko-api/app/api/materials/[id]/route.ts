@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { generateMaterialSignedUrl } from "@/src/modules/learning/service";
-import { ok, fail } from "@/src/common/http";
-
+import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await requireSession(request);
@@ -11,11 +10,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const result = await generateMaterialSignedUrl(session.sub, materialId);
     return ok(result);
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    if (error.message.includes("not found")) return fail(error.message, 404);
-    if (error.message.includes("purchase")) return fail(error.message, 402);
-    console.error("Material Access Error:", error);
-    return fail("Failed to access material", 500);
+    return handleError(error, "Unauthorized");
   }
 }

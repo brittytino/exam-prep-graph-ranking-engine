@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, ok } from "@/src/common/http";
-import { approveCreatorSubmission } from "@/src/modules/creator-economy/service";
+import { fail, handleError, ok } from "@/src/common/http";import { approveCreatorSubmission } from "@/src/modules/creator-economy/service";
 
 const schema = z.object({
   reviewNotes: z.string().optional()
@@ -25,6 +24,6 @@ export async function POST(
 
     return ok(material);
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Unable to approve submission", 400);
+    return handleError(error, "An unexpected error occurred");
   }
 }

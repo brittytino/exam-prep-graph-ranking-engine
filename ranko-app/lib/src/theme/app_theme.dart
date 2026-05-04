@@ -4,8 +4,12 @@ import 'app_colors.dart';
 
 class AppTheme {
   static ThemeData get lightTheme {
+    final textTheme = GoogleFonts.montserratTextTheme();
+    
     return ThemeData(
+      useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: GoogleFonts.montserrat().fontFamily,
       scaffoldBackgroundColor: AppColors.scaffoldBackground,
       primaryColor: AppColors.primary,
       colorScheme: const ColorScheme.light(
@@ -14,8 +18,46 @@ class AppTheme {
         surface: AppColors.cardBackground,
         error: AppColors.error,
       ),
-      // Apply Montserrat globally as the default font family
-      fontFamily: GoogleFonts.montserrat().fontFamily,
+      textTheme: textTheme.copyWith(
+        displayLarge: GoogleFonts.montserrat(
+          textStyle: textTheme.displayLarge,
+          color: AppColors.textPrimary,
+          fontSize: 32,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.5,
+        ),
+        displayMedium: GoogleFonts.montserrat(
+          textStyle: textTheme.displayMedium,
+          color: AppColors.textPrimary,
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+        titleLarge: GoogleFonts.montserrat(
+          textStyle: textTheme.titleLarge,
+          color: AppColors.textPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+        bodyLarge: GoogleFonts.montserrat(
+          textStyle: textTheme.bodyLarge,
+          color: AppColors.textPrimary,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+        bodyMedium: GoogleFonts.montserrat(
+          textStyle: textTheme.bodyMedium,
+          color: AppColors.textSecondary,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+        ),
+        labelSmall: GoogleFonts.montserrat(
+          textStyle: textTheme.labelSmall,
+          color: AppColors.textSecondary,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.scaffoldBackground,
         elevation: 0, 
@@ -25,40 +67,6 @@ class AppTheme {
           color: AppColors.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.bold,
-        ),
-      ),
-      textTheme: TextTheme(
-        displayLarge: GoogleFonts.montserrat(
-          color: AppColors.textPrimary,
-          fontSize: 32,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.5,
-        ),
-        displayMedium: GoogleFonts.montserrat(
-          color: AppColors.textPrimary,
-          fontSize: 28,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
-        ),
-        titleLarge: GoogleFonts.montserrat(
-          color: AppColors.textPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-        bodyLarge: GoogleFonts.montserrat(
-          color: AppColors.textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-        bodyMedium: GoogleFonts.montserrat(
-          color: AppColors.textSecondary,
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-        ),
-        labelSmall: GoogleFonts.montserrat(
-          color: AppColors.textSecondary,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -89,8 +97,12 @@ class AppTheme {
   }
 
   static ThemeData get darkTheme {
+    final textTheme = GoogleFonts.montserratTextTheme(ThemeData.dark().textTheme);
+
     return ThemeData(
+      useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: GoogleFonts.montserrat().fontFamily,
       scaffoldBackgroundColor: AppColors.backgroundPrimaryDark,
       primaryColor: AppColors.primary,
       colorScheme: const ColorScheme.dark(
@@ -99,31 +111,35 @@ class AppTheme {
         surface: AppColors.backgroundSecondaryDark,
         error: AppColors.error,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.backgroundPrimaryDark,
-        elevation: 0,
-        centerTitle: true,
-      ),
-      textTheme: TextTheme(
-        displayLarge: GoogleFonts.outfit(
+      textTheme: textTheme.copyWith(
+        displayLarge: GoogleFonts.montserrat(
+          textStyle: textTheme.displayLarge,
           color: AppColors.textPrimaryDark,
           fontSize: 32,
           fontWeight: FontWeight.bold,
           letterSpacing: -0.5,
         ),
-        titleLarge: GoogleFonts.outfit(
+        titleLarge: GoogleFonts.montserrat(
+          textStyle: textTheme.titleLarge,
           color: AppColors.textPrimaryDark,
           fontSize: 22,
           fontWeight: FontWeight.w600,
         ),
-        bodyLarge: GoogleFonts.notoSansTamil(
+        bodyLarge: GoogleFonts.montserrat(
+          textStyle: textTheme.bodyLarge,
           color: AppColors.textPrimaryDark,
           fontSize: 16,
         ),
-        bodyMedium: GoogleFonts.notoSansTamil(
+        bodyMedium: GoogleFonts.montserrat(
+          textStyle: textTheme.bodyMedium,
           color: const Color(0xFFA1A1AA),
           fontSize: 14,
         ),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.backgroundPrimaryDark,
+        elevation: 0,
+        centerTitle: true,
       ),
       cardTheme: CardThemeData(
         color: AppColors.backgroundSecondaryDark,

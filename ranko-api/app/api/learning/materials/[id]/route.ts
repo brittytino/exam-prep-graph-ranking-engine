@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/src/common/db";
+import { fail, handleError, ok } from "@/src/common/http";
 
 export async function GET(
   request: NextRequest,
@@ -16,11 +17,11 @@ export async function GET(
     `;
 
     if (!material) {
-      return NextResponse.json({ success: false, error: "Material not found" }, { status: 404 });
+      return fail("Material not found", 404);
     }
 
-    return NextResponse.json({ success: true, material });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: "Failed to fetch material" }, { status: 500 });
+    return ok({ material });
+  } catch (error) {
+    return handleError(error, "Failed to fetch material");
   }
 }

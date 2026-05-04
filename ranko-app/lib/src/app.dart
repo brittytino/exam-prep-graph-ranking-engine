@@ -3,8 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:ranko_mobile/src/core/auth_provider.dart';
 import 'package:ranko_mobile/src/core/security_guard.dart';
 import 'package:ranko_mobile/src/core/session_store.dart';
+import 'package:ranko_mobile/src/features/analytics/analytics_page.dart';
 import 'package:ranko_mobile/src/features/auth/auth_page.dart';
 import 'package:ranko_mobile/src/features/home/main_shell.dart';
+import 'package:ranko_mobile/src/features/home/home_page.dart';
+import 'package:ranko_mobile/src/features/leaderboard/leaderboard_page.dart';
+import 'package:ranko_mobile/src/features/learning/materials_page.dart';
 import 'package:ranko_mobile/src/features/onboarding/exam_selection_page.dart';
 import 'package:ranko_mobile/src/theme/app_theme.dart';
 
@@ -17,6 +21,7 @@ class RankoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Ranko',
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       // Use MainShell so the bottom nav connects all 5 tabs
       home: const MainShell(
         currentUserEmail: 'test@example.com',

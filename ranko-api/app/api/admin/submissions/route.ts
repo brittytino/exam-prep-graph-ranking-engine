@@ -2,8 +2,7 @@ import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { db } from "@/src/common/db";
 import { queueSearchReindex } from "@/src/modules/queue/service";
-import { ok, fail } from "@/src/common/http";
-import { z } from "zod";
+import { fail, handleError, ok } from "@/src/common/http";import { z } from "zod";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,10 +18,7 @@ export async function GET(request: NextRequest) {
     `;
     return ok(submissions);
   } catch (error) {
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("List Submissions Error:", error);
-    return fail("Failed to fetch submissions", 500);
+    return handleError(error, "Unauthorized");
   }
 }
 
@@ -63,10 +59,6 @@ export async function PATCH(request: NextRequest) {
 
     return ok(result);
   } catch (error) {
-    if (error instanceof z.ZodError) return fail("Validation error", 400, error.errors);
-    if (error.message === "Unauthorized") return fail("Unauthorized", 401);
-    if (error.message === "Forbidden") return fail("Forbidden", 403);
-    console.error("Moderate Submission Error:", error);
-    return fail("Failed to moderate submission", 500);
+    return handleError(error, "Validation error");
   }
 }
