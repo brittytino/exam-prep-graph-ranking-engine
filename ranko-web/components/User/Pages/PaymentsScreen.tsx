@@ -1,0 +1,310 @@
+'use client';
+
+import React from 'react';
+import {
+   ShieldCheck, Wallet, Plus, CreditCard,
+   ChevronDown, Download, Info, ArrowRight,
+   ChevronRight, HelpCircle, FileText, PhoneCall,
+   Check, X, MoreVertical, Award, Sparkles
+} from 'lucide-react';
+
+const plans = [
+   {
+      name: 'Basic',
+      price: '₹499',
+      period: '/month',
+      features: [
+         { text: 'Access to Basic Materials', included: true },
+         { text: '10 Full Length Tests / Month', included: true },
+         { text: 'Topic Tests', included: true },
+         { text: 'Basic Analytics', included: true },
+         { text: 'Priority Support', included: false },
+      ],
+      icon: <ShieldCheck size={24} className="text-blue-600" />,
+      bg: 'bg-white',
+      border: 'border-gray-100'
+   },
+   {
+      name: 'Premium',
+      price: '₹999',
+      period: '/month',
+      features: [
+         { text: 'All Basic features', included: true },
+         { text: 'Unlimited Topic Tests', included: true },
+         { text: 'Unlimited Full Length Tests', included: true },
+         { text: 'Advanced Analytics', included: true },
+         { text: 'Priority Support', included: true },
+      ],
+      icon: <Award size={24} className="text-blue-600" />,
+      bg: 'bg-white',
+      border: 'border-blue-600',
+      popular: true
+   },
+   {
+      name: 'Elite',
+      price: '₹1,799',
+      period: '/month',
+      features: [
+         { text: 'All Premium features', included: true },
+         { text: 'Personalised Study Plan', included: true },
+         { text: 'AI Recommendations', included: true },
+         { text: 'Performance Insights', included: true },
+         { text: '24/7 Dedicated Support', included: true },
+      ],
+      icon: <Sparkles size={24} className="text-blue-600" />,
+      bg: 'bg-white',
+      border: 'border-gray-100'
+   },
+];
+
+const transactions = [
+   { date: '18 May 2024, 10:30 AM', desc: 'Premium Subscription', item: 'Premium Monthly', amount: '₹999.00', method: 'Visa •••• 4242', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
+   { date: '18 Apr 2024, 10:30 AM', desc: 'Premium Subscription', item: 'Premium Monthly', amount: '₹999.00', method: 'UPI', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
+   { date: '18 Mar 2024, 10:30 AM', desc: 'Premium Subscription', item: 'Premium Monthly', amount: '₹999.00', method: 'Wallet', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
+   { date: '05 Mar 2024, 02:15 PM', desc: 'Test Series Purchase', item: 'TNPSC Group 4 Test Series', amount: '₹299.00', method: 'Mastercard •••• 8888', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
+   { date: '20 Feb 2024, 11:45 AM', desc: 'Wallet Top-up', item: 'Added to Wallet', amount: '₹500.00', method: 'UPI', status: 'Success', statusColor: 'text-emerald-600 bg-emerald-50' },
+];
+
+export function PaymentsScreen() {
+   return (
+      <div className="flex flex-col lg:flex-row gap-6">
+
+         {/* Main Content */}
+         <div className="flex-1 space-y-6">
+
+            {/* Top Header */}
+            <div className="flex justify-between items-center mb-2">
+               <div>
+                  <h2 className="text-lg font-bold text-[#0F172A]">Choose Your Plan</h2>
+                  <p className="text-[#64748B] text-sm font-medium">Select a plan that suits your preparation needs</p>
+               </div>
+               <div className="flex items-center gap-3 bg-white px-4 py-2 rounded-xl border border-gray-100 shadow-sm">
+                  <ShieldCheck size={20} className="text-emerald-500" />
+                  <div className="text-left">
+                     <p className="text-[10px] font-bold text-emerald-600 uppercase">100% Secure Payments</p>
+                     <p className="text-[10px] text-gray-400 font-bold uppercase">Powered by <span className="text-blue-600">Razorpay</span></p>
+                  </div>
+               </div>
+            </div>
+
+            {/* Plans Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
+               {plans.map((plan, i) => (
+                  <div key={i} className={`bg-white rounded-3xl p-8 border-2 transition-all flex flex-col relative ${plan.border === 'border-blue-600' ? 'border-blue-600 shadow-xl shadow-blue-500/10 scale-105 z-10' : 'border-gray-50 shadow-sm hover:border-gray-100'}`}>
+                     {plan.popular && (
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-600 text-white px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-blue-500/20">
+                           Most Popular
+                        </div>
+                     )}
+                     <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-gray-50 mb-6">
+                        {plan.icon}
+                     </div>
+                     <h3 className="text-lg font-bold text-[#0F172A] mb-2">{plan.name}</h3>
+                     <div className="flex items-baseline gap-1 mb-1">
+                        <span className="text-3xl font-black text-[#0F172A]">{plan.price}</span>
+                        <span className="text-gray-400 text-sm font-bold uppercase">{plan.period}</span>
+                     </div>
+                     <p className="text-gray-400 text-[10px] font-bold uppercase mb-8">Billed monthly</p>
+
+                     <button className={`w-full py-4 rounded-2xl font-bold mb-8 transition-all ${plan.popular ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700' : 'bg-gray-50 text-blue-600 hover:bg-blue-100'}`}>
+                        {plan.popular ? 'Get Premium' : 'Select Plan'}
+                     </button>
+
+                     <div className="space-y-4 flex-1">
+                        {plan.features.map((feature, j) => (
+                           <div key={j} className="flex items-center gap-3">
+                              <div className={`w-5 h-5 rounded-full flex items-center justify-center ${feature.included ? 'bg-emerald-50 text-emerald-500' : 'bg-gray-50 text-gray-300'}`}>
+                                 {feature.included ? <Check size={12} strokeWidth={3} /> : <X size={12} strokeWidth={3} />}
+                              </div>
+                              <span className={`text-[13px] font-medium ${feature.included ? 'text-gray-600' : 'text-gray-400'}`}>{feature.text}</span>
+                           </div>
+                        ))}
+                     </div>
+                  </div>
+               ))}
+            </div>
+
+            <div className="flex justify-center items-center gap-2 text-emerald-600 text-xs font-bold py-4">
+               <ShieldCheck size={16} />
+               Cancel anytime. No hidden charges. 100% refund on unused duration.
+            </div>
+
+            {/* Payment History */}
+            <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+               <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+                  <h3 className="font-bold text-[#0F172A] text-lg">Payment History</h3>
+                  <div className="relative">
+                     <select className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-2 text-xs font-bold text-gray-500 appearance-none outline-none pr-10">
+                        <option>All Time</option>
+                     </select>
+                     <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  </div>
+               </div>
+
+               <div className="p-1 px-6 bg-gray-50/50">
+                  <div className="flex gap-8 border-b border-gray-100">
+                     {['All Transactions', 'Subscriptions', 'Purchases', 'Wallet'].map((tab, i) => (
+                        <button key={tab} className={`py-4 text-xs font-bold relative ${i === 0 ? 'text-blue-600' : 'text-gray-400'}`}>
+                           {tab}
+                           {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                        </button>
+                     ))}
+                  </div>
+               </div>
+
+               <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                     <thead className="bg-gray-50/50 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">
+                        <tr>
+                           <th className="px-6 py-4">Date</th>
+                           <th className="px-6 py-4">Description</th>
+                           <th className="px-6 py-4">Plan / Item</th>
+                           <th className="px-6 py-4">Amount</th>
+                           <th className="px-6 py-4">Payment Method</th>
+                           <th className="px-6 py-4">Status</th>
+                           <th className="px-6 py-4">Invoice</th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-gray-50">
+                        {transactions.map((tx, i) => (
+                           <tr key={i} className="group hover:bg-gray-50/50 transition-colors">
+                              <td className="px-6 py-4 text-xs font-bold text-gray-400">{tx.date}</td>
+                              <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{tx.desc}</td>
+                              <td className="px-6 py-4 text-xs font-bold text-gray-500">{tx.item}</td>
+                              <td className="px-6 py-4 text-xs font-black text-[#0F172A]">{tx.amount}</td>
+                              <td className="px-6 py-4 text-xs font-bold text-gray-400 uppercase">{tx.method}</td>
+                              <td className="px-6 py-4">
+                                 <span className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase ${tx.statusColor}`}>{tx.status}</span>
+                              </td>
+                              <td className="px-6 py-4">
+                                 <button className="text-blue-600 hover:text-blue-700 transition-colors"><Download size={18} /></button>
+                              </td>
+                           </tr>
+                        ))}
+                     </tbody>
+                  </table>
+               </div>
+               <button className="w-full py-4 text-blue-600 text-xs font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-all border-t border-gray-50">
+                  View More Transactions <ChevronDown size={14} />
+               </button>
+            </div>
+         </div>
+
+         {/* Sidebar Content */}
+         <div className="w-full lg:w-[400px] space-y-6">
+
+            {/* Wallet Balance */}
+            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+               <div className="flex items-center gap-3 text-blue-600 mb-6">
+                  <Wallet size={20} />
+                  <h3 className="font-bold text-sm uppercase tracking-widest">Wallet Balance</h3>
+               </div>
+               <div className="flex justify-between items-end mb-4">
+                  <div>
+                     <h4 className="text-2xl font-bold text-[#0F172A]">₹250.00</h4>
+                     <p className="text-[10px] text-gray-400 font-bold uppercase mt-1">Use wallet balance for faster checkout</p>
+                  </div>
+                  <button className="bg-blue-50 text-blue-600 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-blue-100 transition-all">
+                     <Plus size={14} /> Add Money
+                  </button>
+               </div>
+
+               <div className="bg-emerald-50 rounded-2xl p-4 flex items-center gap-3 border border-emerald-100/50">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                     <span className="text-xs font-bold">%</span>
+                  </div>
+                  <div>
+                     <p className="text-[10px] font-bold text-emerald-600 uppercase">You save ₹50 on this purchase</p>
+                     <p className="text-[9px] text-emerald-500 font-medium">Pay using wallet balance</p>
+                  </div>
+               </div>
+            </div>
+
+            {/* Saved Payment Methods */}
+            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+               <div className="flex justify-between items-center mb-6">
+                  <h3 className="font-bold text-[#0F172A] text-[17px]">Saved Payment Methods</h3>
+                  <button className="text-blue-600 text-xs font-bold hover:underline">Manage</button>
+               </div>
+
+               <div className="space-y-4 mb-6">
+                  {[
+                     { name: 'Visa ending in 4242', sub: 'Expires 04/27', icon: <img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg" className="w-8" alt="Visa" />, primary: true },
+                     { name: 'Mastercard ending in 8888', sub: 'Expires 11/26', icon: <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" className="w-8" alt="MC" /> },
+                     { name: 'sathishkumar@upi', sub: 'UPI ID', icon: <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo.png" className="w-8" alt="UPI" />, upi: true },
+                  ].map((m, i) => (
+                     <div key={i} className="flex items-center gap-4 p-4 rounded-2xl border border-gray-50 hover:border-gray-100 transition-all cursor-pointer group">
+                        <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center shrink-0">
+                           {m.icon}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                           <div className="flex items-center gap-2">
+                              <h4 className="text-[11px] font-bold text-[#0F172A] truncate">{m.name}</h4>
+                              {m.primary && <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 text-[8px] font-bold uppercase">Primary</span>}
+                              {m.upi && <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[8px] font-bold uppercase">UPI ID</span>}
+                           </div>
+                           <p className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">{m.sub}</p>
+                        </div>
+                        <MoreVertical size={16} className="text-gray-300 group-hover:text-gray-600" />
+                     </div>
+                  ))}
+               </div>
+
+               <button className="w-full py-4 bg-white border border-blue-100 border-dashed text-blue-600 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-blue-50 transition-all">
+                  <Plus size={18} /> Add New Payment Method
+               </button>
+            </div>
+
+            {/* Need Help Card */}
+            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+               <h3 className="font-bold text-[#0F172A] text-[17px] mb-6">Need Help?</h3>
+               <div className="space-y-6">
+                  <button className="w-full flex items-center justify-between group">
+                     <div className="flex items-center gap-4 text-left">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-all">
+                           <HelpCircle size={20} />
+                        </div>
+                        <div>
+                           <h4 className="text-[13px] font-bold text-[#0F172A]">Payment failed?</h4>
+                           <p className="text-[11px] text-gray-400 font-medium">Retry your payment or check status</p>
+                        </div>
+                     </div>
+                     <ChevronRight size={16} className="text-gray-300 group-hover:text-blue-600" />
+                  </button>
+
+                  <button className="w-full flex items-center justify-between group">
+                     <div className="flex items-center gap-4 text-left">
+                        <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-all">
+                           <FileText size={20} />
+                        </div>
+                        <div>
+                           <h4 className="text-[13px] font-bold text-[#0F172A]">Billing & Invoices</h4>
+                           <p className="text-[11px] text-gray-400 font-medium">Download invoices and receipts</p>
+                        </div>
+                     </div>
+                     <ChevronRight size={16} className="text-gray-300 group-hover:text-purple-600" />
+                  </button>
+
+                  <button className="w-full flex items-center justify-between group">
+                     <div className="flex items-center gap-4 text-left">
+                        <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 group-hover:bg-orange-600 group-hover:text-white transition-all">
+                           <PhoneCall size={20} />
+                        </div>
+                        <div>
+                           <h4 className="text-[13px] font-bold text-[#0F172A]">Contact Support</h4>
+                           <p className="text-[11px] text-gray-400 font-medium">Get help from our support team</p>
+                        </div>
+                     </div>
+                     <ChevronRight size={16} className="text-gray-300 group-hover:text-orange-600" />
+                  </button>
+               </div>
+
+               <button className="w-full mt-8 py-3.5 bg-gray-50 text-[#0F172A] rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-gray-100 transition-all border border-gray-100">
+                  <HelpCircle size={18} className="text-blue-600" /> View FAQ
+               </button>
+            </div>
+
+         </div>
+      </div>
+   );
+}

@@ -1,0 +1,131 @@
+'use client';
+
+import React from 'react';
+import { Search, Bell, ChevronDown } from 'lucide-react';
+
+export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) {
+  const getPageContent = (tab: string) => {
+    switch (tab) {
+      case 'dashboard':
+        return {
+          title: <>Good Evening, <span className="text-[#1D4ED8]">Sathish!</span></>,
+          subtitle: "Let's achieve your goal today!"
+        };
+      case 'learn':
+        return {
+          title: "Learning Hub",
+          subtitle: "Continue your learning journey"
+        };
+      case 'materials':
+        return {
+          title: "Study Materials",
+          subtitle: "Access your books and notes"
+        };
+      case 'tests':
+        return {
+          title: "Practice Tests",
+          subtitle: "Test your knowledge and improve"
+        };
+      case 'analytics':
+        return {
+          title: "Performance Analytics",
+          subtitle: "Track your progress and growth"
+        };
+      case 'leaderboard':
+        return {
+          title: "Leaderboard",
+          subtitle: "See where you stand among peers"
+        };
+      case 'progress':
+        return {
+          title: "My Progress",
+          subtitle: "Detailed view of your achievements"
+        };
+      case 'payments':
+        return {
+          title: "Payments & Billing",
+          subtitle: "Manage your subscriptions and invoices"
+        };
+      case 'bookmarks':
+        return {
+          title: "Saved Items",
+          subtitle: "Quick access to your bookmarks"
+        };
+      case 'downloads':
+        return {
+          title: "Offline Access",
+          subtitle: "Manage your downloaded materials"
+        };
+      case 'settings':
+        return {
+          title: "Account Settings",
+          subtitle: "Manage your profile and preferences"
+        };
+      case 'help':
+        return {
+          title: "Help & Support",
+          subtitle: "We're here to assist you"
+        };
+      default:
+        return {
+          title: "Welcome Back!",
+          subtitle: "Explore your dashboard"
+        };
+    }
+  };
+
+  const content = getPageContent(activeTab);
+
+  return (
+    <div className="flex items-center justify-between py-6 px-8  bg-transparent">
+      {/* Welcome Message */}
+      <div className="animate-in fade-in slide-in-from-left duration-500">
+        <h1 className="text-[26px] font-bold text-[#0F172A] tracking-tight mb-1 flex items-center gap-2">
+          {content.title}
+        </h1>
+        <p className="text-[#64748B] text-[15px] font-medium">{content.subtitle}</p>
+      </div>
+
+      <div className="flex items-center gap-6">
+        {/* Search Bar */}
+        <div className="relative group">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <Search size={18} className="text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+          </div>
+          <input
+            type="text"
+            placeholder="Search for topics, tests, materials..."
+            className="w-[360px] pl-11 pr-12 py-3 rounded-2xl border border-gray-200 bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all text-sm font-medium shadow-sm"
+          />
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+            <kbd className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-gray-100 border border-gray-200 text-xs text-gray-500 font-sans font-medium">
+              /
+            </kbd>
+          </div>
+        </div>
+
+        {/* Notifications */}
+        <button className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-gray-50 transition-colors shadow-sm text-gray-600">
+          <Bell size={20} />
+          <span className="absolute top-2 right-2 w-4 h-4 bg-[#EF4444] border-2 border-white rounded-full flex items-center justify-center text-[9px] font-bold text-white">
+            3
+          </span>
+        </button>
+
+        {/* User Profile */}
+        <button className="flex items-center gap-3 pl-2 pr-4 py-1.5 rounded-full hover:bg-gray-100 transition-colors">
+          <img
+            src="https://i.pravatar.cc/150?img=11"
+            alt="Sathish Kumar"
+            className="w-10 h-10 rounded-full border-2 border-white shadow-sm object-cover"
+          />
+          <div className="text-left hidden sm:block">
+            <p className="text-sm font-bold text-[#0F172A] leading-tight">Sathish Kumar</p>
+            <p className="text-[12px] font-medium text-[#64748B]">TNPSC Aspirant</p>
+          </div>
+          <ChevronDown size={16} className="text-gray-400 ml-1" />
+        </button>
+      </div>
+    </div>
+  );
+}

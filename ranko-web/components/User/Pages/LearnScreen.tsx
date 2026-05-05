@@ -1,0 +1,304 @@
+'use client';
+
+import React from 'react';
+import {
+  ChevronRight, Plus, BookOpen, Check,
+  ChevronLeft, Play, LayoutGrid, GraduationCap,
+  Clock, Target, Book, BrainCircuit, Code, FlaskConical, Languages,
+  Flame
+} from 'lucide-react';
+import {
+  PieChart, Pie, Cell, ResponsiveContainer
+} from 'recharts';
+
+const progressData = [
+  { name: 'Completed', value: 72, color: '#10B981' },
+  { name: 'In Progress', value: 18, color: '#F59E0B' },
+  { name: 'Not Started', value: 10, color: '#EF4444' },
+];
+
+const subjects = [
+  { name: 'General Studies', topics: '1250+ Topics', progress: 78, icon: <Book className="text-blue-600" />, bg: 'bg-blue-100' },
+  { name: 'Aptitude', topics: '850+ Topics', progress: 64, icon: <BrainCircuit className="text-orange-600" />, bg: 'bg-orange-100' },
+  { name: 'Indian Polity', topics: '620+ Topics', progress: 82, icon: <GraduationCap className="text-purple-600" />, bg: 'bg-purple-100' },
+  { name: 'History', topics: '540+ Topics', progress: 70, icon: <Clock className="text-emerald-600" />, bg: 'bg-emerald-100' },
+  { name: 'Geography', topics: '480+ Topics', progress: 68, icon: <Globe2 className="text-rose-600" />, bg: 'bg-rose-100' },
+  { name: 'Economy', topics: '400+ Topics', progress: 66, icon: <FlaskConical className="text-cyan-600" />, bg: 'bg-cyan-100' },
+  { name: 'Science & Technology', topics: '350+ Topics', progress: 60, icon: <FlaskConical className="text-amber-600" />, bg: 'bg-amber-100' },
+];
+
+function Globe2({ size, className }: { size?: number, className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size || 24}
+      height={size || 24}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />
+    </svg>
+  );
+}
+
+export function LearnScreen() {
+  return (
+    <div className="flex flex-col lg:flex-row gap-6">
+
+      {/* Main Content */}
+      <div className="flex-1 space-y-6">
+
+        {/* Your Exam Focus */}
+        <section>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-bold text-[#0F172A]">Your Exam Focus</h2>
+            <button className="text-blue-600 text-sm font-bold hover:underline">Manage Exams</button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white border-2 border-blue-600 rounded-2xl p-4 flex items-center gap-4 shadow-sm relative">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
+                <img src="/assets/Ranko-logo.png" className="w-8 h-8 object-contain" alt="TNPSC" />
+              </div>
+              <div>
+                <h4 className="font-bold text-[#0F172A] text-sm">TNPSC Group 4</h4>
+                <p className="text-[#64748B] text-xs font-medium">Primary Focus</p>
+              </div>
+              <div className="absolute top-4 right-4">
+                <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white">
+                  <Check size={12} strokeWidth={3} />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
+                <img src="/assets/Ranko-logo.png" className="w-8 h-8 object-contain opacity-50 grayscale" alt="TNUSRB" />
+              </div>
+              <div>
+                <h4 className="font-bold text-[#0F172A] text-sm">TNUSRB SI</h4>
+                <p className="text-[#64748B] text-xs font-medium">Secondary Focus</p>
+              </div>
+            </div>
+
+            <div className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center border border-gray-100">
+                <img src="/assets/Ranko-logo.png" className="w-8 h-8 object-contain opacity-50 grayscale" alt="TNPSC" />
+              </div>
+              <div>
+                <h4 className="font-bold text-[#0F172A] text-sm">TNPSC Group 2</h4>
+                <p className="text-[#64748B] text-xs font-medium">Secondary Focus</p>
+              </div>
+            </div>
+
+            <button className="bg-white border-2 border-dashed border-gray-200 rounded-2xl p-4 flex items-center justify-center gap-2 text-gray-400 font-bold text-sm hover:border-blue-300 hover:text-blue-500 transition-all">
+              <Plus size={18} /> Add Exam
+            </button>
+          </div>
+        </section>
+
+        {/* Tabs */}
+        <div className="border-b border-gray-100">
+          <div className="flex gap-8">
+            {['Subjects', 'My Courses', 'Saved Topics', 'Notes'].map((tab, i) => (
+              <button
+                key={tab}
+                className={`pb-4 text-sm font-bold transition-all relative ${i === 0 ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+              >
+                {tab}
+                {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Subjects List */}
+        <div className="space-y-4">
+          {subjects.map((subject) => (
+            <div key={subject.name} className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-6 hover:shadow-md transition-shadow cursor-pointer group">
+              <div className={`w-12 h-12 rounded-xl ${subject.bg} flex items-center justify-center`}>
+                {subject.icon}
+              </div>
+              <div className="flex-1">
+                <h4 className="font-bold text-[#0F172A] text-[15px] mb-0.5">{subject.name}</h4>
+                <p className="text-[#64748B] text-xs font-medium">{subject.topics}</p>
+              </div>
+              <div className="flex items-center gap-6 w-1/3">
+                <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-600 rounded-full" style={{ width: `${subject.progress}%` }}></div>
+                </div>
+                <span className="text-[#0F172A] text-sm font-bold w-10">{subject.progress}%</span>
+              </div>
+              <ChevronRight size={18} className="text-gray-300 group-hover:text-blue-500 transition-colors" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Sidebar Content */}
+      <div className="w-full lg:w-[440px] space-y-6">
+
+        {/* Learning Progress */}
+        <div className="bg-white rounded-xl p-8 border border-gray-100 shadow-sm">
+          <h3 className="font-black text-[#0F172A] text-[18px] mb-8">Learning Progress</h3>
+
+          <div className="flex items-center gap-8 mb-8">
+            {/* Chart Column */}
+            <div className="relative w-40 h-40 shrink-0">
+              <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                <div className="flex items-baseline gap-0.5">
+                  <span className="text-3xl font-black text-[#0F172A]">72</span>
+                  <span className="text-sm font-black text-[#0F172A]">%</span>
+                </div>
+                <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-tight mt-0.5">Overall Progress</span>
+              </div>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={progressData}
+                    innerRadius={70}
+                    outerRadius={80}
+                    paddingAngle={0}
+                    dataKey="value"
+                    stroke="none"
+                    startAngle={90}
+                    endAngle={-270}
+                  >
+                    {progressData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Legend Column */}
+            <div className="flex-1 space-y-5">
+              {[
+                { name: 'Completed', value: '72%', dot: 'bg-emerald-500', bg: 'bg-emerald-50' },
+                { name: 'In Progress', value: '18%', dot: 'bg-amber-400', bg: 'bg-amber-50' },
+                { name: 'Not Started', value: '10%', dot: 'bg-red-500', bg: 'bg-red-50' },
+              ].map((item) => (
+                <div key={item.name} className="flex justify-between items-center group">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-6 h-6 rounded-full ${item.bg} flex items-center justify-center shrink-0`}>
+                      <div className={`w-2 h-2 rounded-full ${item.dot}`}></div>
+                    </div>
+                    <span className="text-[13px] text-gray-500 font-bold">{item.name}</span>
+                  </div>
+                  <span className="text-[13px] font-black text-[#0F172A]">{item.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-5 bg-[#F8FAFC] rounded-2xl flex justify-between items-center">
+            <span className="text-[13px] text-[#64748B] font-bold">Total Study Time</span>
+            <span className="text-[15px] font-black text-[#0F172A]">18h 42m</span>
+          </div>
+        </div>
+
+        {/* Continue Learning */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+          <h3 className="font-bold text-[#0F172A] text-[17px] mb-4">Continue Learning</h3>
+          <div className="flex gap-4 items-center mb-4">
+            <div className="bg-white border border-gray-100 rounded-2xl p-5 flex gap-6 hover:shadow-md transition-shadow group cursor-pointer">
+              <img
+                src={'/assets/pdf.png'}
+                className="w-10 h-10 object-contain"
+                alt="PDF"
+              />
+
+            </div>
+            <div className="flex-1">
+              <h4 className="font-bold text-[#0F172A] text-sm">Fundamental Rights</h4>
+              <p className="text-[#64748B] text-xs">Indian Polity</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 mb-4">
+            <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div className="h-full bg-blue-600 rounded-full" style={{ width: '65%' }}></div>
+            </div>
+            <span className="text-xs font-bold text-[#0F172A]">65%</span>
+          </div>
+          <button className="w-full py-2.5 rounded-xl border border-blue-100 text-blue-600 text-sm font-bold hover:bg-blue-50 transition-all">
+            Continue
+          </button>
+        </div>
+
+        {/* Study Streak */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+          <div className="flex items-center gap-2 mb-2">
+            <Flame size={20} className="text-orange-500" />
+            <h3 className="font-bold text-[#0F172A] text-[17px]">Study Streak</h3>
+          </div>
+          <p className="text-[#0F172A] font-bold text-sm mb-1">5 Days</p>
+          <p className="text-[#64748B] text-xs font-medium mb-4">Keep it up! You&apos;re doing great.</p>
+
+          <div className="flex justify-between items-center">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day) => (
+              <div key={day} className="flex flex-col items-center gap-1.5">
+                <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
+                  <Check size={14} strokeWidth={3} />
+                </div>
+                <span className="text-[10px] font-bold text-gray-400 uppercase">{day}</span>
+              </div>
+            ))}
+            {['Sat', 'Sun'].map((day, i) => (
+              <div key={day} className="flex flex-col items-center gap-1.5 opacity-40">
+                <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
+                  {i === 0 ? '6' : '7'}
+                </div>
+                <span className="text-[10px] font-bold text-gray-400 uppercase">{day}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Study Calendar */}
+        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="font-bold text-[#0F172A] text-[17px]">Study Calendar</h3>
+            <div className="flex gap-2">
+              <button className="p-1 text-gray-400 hover:text-gray-600"><ChevronLeft size={16} /></button>
+              <button className="p-1 text-gray-400 hover:text-gray-600"><ChevronRight size={16} /></button>
+            </div>
+          </div>
+
+          <p className="text-xs font-bold text-gray-400 mb-4 uppercase tracking-widest">May 2024</p>
+
+          <div className="grid grid-cols-7 gap-y-4 text-center">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+              <span key={day} className="text-[10px] font-bold text-gray-300 uppercase">{day}</span>
+            ))}
+            {[29, 30, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 1, 2].map((date, i) => {
+              const isCurrentMonth = i >= 2 && i <= 32;
+              const isToday = date === 18 && isCurrentMonth;
+              const isStreak = [13, 14, 15, 16, 17].includes(date) && isCurrentMonth;
+
+              return (
+                <div key={i} className="flex items-center justify-center relative">
+                  <span className={`text-[11px] font-bold ${!isCurrentMonth ? 'text-gray-100' : isToday ? 'text-white' : isStreak ? 'text-emerald-500' : 'text-gray-400'}`}>
+                    {date}
+                  </span>
+                  {isToday && (
+                    <div className="absolute inset-0 -m-1 bg-blue-600 rounded-lg -z-10 shadow-sm"></div>
+                  )}
+                  {isStreak && !isToday && (
+                    <div className="absolute bottom-0 w-1 h-1 bg-emerald-500 rounded-full translate-y-2"></div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
