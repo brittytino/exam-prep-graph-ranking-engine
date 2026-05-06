@@ -69,7 +69,7 @@ export default function OnboardingPage() {
       }
 
       // Redirect to dashboard
-      router.replace('/dashboard');
+      router.replace('/user');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save selection');
     } finally {
@@ -263,7 +263,7 @@ export default function OnboardingPage() {
           gridTemplateColumns: '1fr 1fr',
           gap: '16px',
         }}>
-          <Link href="/dashboard" id="skip-onboarding" style={{
+          <Link href="/user" id="skip-onboarding" style={{
             padding: '14px 24px',
             backgroundColor: 'rgba(255,255,255,0.05)',
             border: '1px solid rgba(255,255,255,0.1)',

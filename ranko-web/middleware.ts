@@ -7,7 +7,14 @@ export async function middleware(request: NextRequest) {
   // 1. Define paths
   const protectedPaths = ["/dashboard", "/onboarding", "/internal"];
   const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
-  const isAuthPage = pathname === "/login";
+  const isAuthPage = pathname.toLowerCase() === "/login";
+
+  // Redirect /Login to /login
+  if (pathname !== "/login" && isAuthPage) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
 
   // 2. Auth checks
   if (isProtected && !rankoSession) {
