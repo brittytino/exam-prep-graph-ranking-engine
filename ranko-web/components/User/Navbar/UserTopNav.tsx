@@ -1,9 +1,20 @@
 'use client';
 
 import React from 'react';
-import { Search, Bell, ChevronDown } from 'lucide-react';
+import { Search, Bell, ChevronDown, LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      router.push('/login');
+    }
+  };
+
   const getPageContent = (tab: string) => {
     switch (tab) {
       case 'dashboard':
@@ -124,6 +135,15 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
             <p className="text-[12px] font-medium text-[#64748B]">TNPSC Aspirant</p>
           </div>
           <ChevronDown size={16} className="text-gray-400 ml-1" />
+        </button>
+
+        {/* Logout */}
+        <button 
+          onClick={handleLogout}
+          className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors shadow-sm text-gray-600"
+          title="Logout"
+        >
+          <LogOut size={20} />
         </button>
       </div>
     </div>

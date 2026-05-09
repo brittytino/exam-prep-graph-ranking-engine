@@ -6,7 +6,8 @@ import {
   Search, Filter, ChevronDown, Download, Eye, 
   MoreVertical, ChevronLeft, ChevronRight, RotateCcw,
   Mail, Bell, Smartphone, MousePointer2, Reply,
-  X, Award, Zap, Gift, AlertCircle, Info, Megaphone
+  X, Award, Zap, Gift, AlertCircle, Info, Megaphone,
+  Send, CheckCircle2, ArrowRight
 } from 'lucide-react';
 
 const history = [

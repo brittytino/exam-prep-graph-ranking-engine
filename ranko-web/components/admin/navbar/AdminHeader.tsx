@@ -1,7 +1,20 @@
+'use client';
+
 import React from 'react';
-import { Search, Bell, MessageSquare, ChevronDown } from 'lucide-react';
+import { Search, Bell, MessageSquare, ChevronDown, LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export function AdminHeader({ title, breadcrumbs }: { title: string, breadcrumbs?: string[] }) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      router.push('/login');
+    }
+  };
+
   return (
     <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-8 shrink-0">
       <div className="flex flex-col">
@@ -57,6 +70,15 @@ export function AdminHeader({ title, breadcrumbs }: { title: string, breadcrumbs
             <p className="text-xs text-gray-500">Super Admin</p>
           </div>
           <ChevronDown className="w-4 h-4 text-gray-500" />
+        </button>
+
+        {/* Logout */}
+        <button 
+          onClick={handleLogout}
+          className="relative p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors bg-gray-50 rounded-full"
+          title="Logout"
+        >
+          <LogOut className="w-5 h-5" />
         </button>
       </div>
     </header>

@@ -34,49 +34,49 @@ export function AdminConsole() {
       case 'dashboard':
         return <AdminDashboard {...props} />;
       case 'users':
-        return <AdminUsersList {...props} />;
+        return <AdminUsersList />;
       case 'tests':
         return <AdminTestsList {...props} />;
       case 'questions':
         return <AdminQuestions {...props} />;
       case 'edit-question':
-        return <AdminEditQuestion {...props} />;
+        return <AdminEditQuestion />;
       case 'create-test':
-        return <AdminCreateTest {...props} />;
+        return <AdminCreateTest />;
       case 'attempts':
-        return <AdminTestAttempts {...props} />;
+        return <AdminTestAttempts />;
       case 'test-analytics':
-        return <AdminTestAnalytics {...props} />;
+        return <AdminTestAnalytics />;
       case 'reports':
-        return <AdminReports {...props} />;
+        return <AdminReports />;
       case 'report-builder':
-        return <AdminReportBuilder {...props} />;
+        return <AdminReportBuilder />;
       case 'schedule-reports':
-        return <AdminScheduleReports {...props} />;
+        return <AdminScheduleReports />;
       case 'report-detail':
-        return <AdminReportDetail {...props} />;
+        return <AdminReportDetail />;
       case 'payments':
-        return <AdminTransactions {...props} />;
+        return <AdminTransactions />;
       case 'payment-details':
-        return <AdminPaymentDetails {...props} />;
+        return <AdminPaymentDetails />;
       case 'payment-invoice':
-        return <AdminPaymentInvoice {...props} />;
+        return <AdminPaymentInvoice />;
       case 'coupons':
-        return <AdminCouponDetails {...props} />;
+        return <AdminCouponDetails />;
       case 'create-coupon':
-        return <AdminCreateCoupon {...props} />;
+        return <AdminCreateCoupon />;
       case 'transactions':
-        return <AdminTransactions {...props} />;
+        return <AdminTransactions />;
       case 'refunds':
-        return <AdminRefunds {...props} />;
+        return <AdminRefunds />;
       case 'settings':
-        return <AdminSettings {...props} />;
+        return <AdminSettings />;
       case 'roles':
-        return <AdminRolesPermissions {...props} />;
+        return <AdminRolesPermissions />;
       case 'logs':
-        return <AdminActivityLogs {...props} />;
+        return <AdminActivityLogs />;
       case 'announcements':
-        return <AdminAnnouncements {...props} />;
+        return <AdminAnnouncements />;
       default:
         return (
           <div className="flex-1 flex items-center justify-center bg-[#F8FAFC]">

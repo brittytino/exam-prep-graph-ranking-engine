@@ -7,7 +7,13 @@ export function getRedis() {
   if (!client) {
     client = new Redis(env.REDIS_URL, {
       maxRetriesPerRequest: 1,
-      enableReadyCheck: true
+      enableReadyCheck: true,
+      retryStrategy(times) {
+        return Math.min(times * 50, 2000);
+      }
+    });
+    client.on('error', () => {
+      // silently swallow connection errors
     });
   }
   return client;

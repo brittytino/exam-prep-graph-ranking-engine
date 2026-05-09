@@ -21,7 +21,7 @@ export async function syncUser(
   const emailLower = email.toLowerCase();
   
   // Upsert user
-  const [user] = await db`
+  let [user] = await db`
     INSERT INTO users (
       email,
       full_name,
@@ -40,6 +40,12 @@ export async function syncUser(
       updated_at = NOW()
     RETURNING id, email, role
   `;
+
+  if (emailLower === 'prod.ranko@gmail.com' && user.role !== 'admin') {
+    [user] = await db`
+      UPDATE users SET role = 'admin' WHERE id = ${user.id} RETURNING id, email, role
+    `;
+  }
 
   // Update target exams if provided
   if (opts?.targetExamIds && opts.targetExamIds.length > 0) {

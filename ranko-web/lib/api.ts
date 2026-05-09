@@ -1,4 +1,7 @@
-export const API_BASE_URL = typeof window !== 'undefined' ? '/api' : (process.env.INTERNAL_API_URL ? `${process.env.INTERNAL_API_URL}/api` : 'http://localhost:3001/api');
+export const API_BASE_URL =
+  typeof window !== 'undefined'
+    ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001')
+    : (process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001');
 
 export async function fetchApi(path: string, options: RequestInit = {}) {
   const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
@@ -9,6 +12,7 @@ export async function fetchApi(path: string, options: RequestInit = {}) {
 
   const response = await fetch(url, {
     ...options,
+    credentials: 'include', // Always send the ranko_session cookie
     headers: {
       ...defaultHeaders,
       ...options.headers,
@@ -27,5 +31,5 @@ export async function fetchApi(path: string, options: RequestInit = {}) {
     throw new Error(message);
   }
 
-  return data?.data !== undefined ? data : data;
+  return data?.data !== undefined ? data.data : data;
 }

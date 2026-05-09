@@ -4,19 +4,18 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const rankoSession = request.cookies.get("ranko_session")?.value;
 
-  // 1. Define paths
-  const protectedPaths = ["/dashboard", "/onboarding", "/internal"];
-  const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
-  const isAuthPage = pathname.toLowerCase() === "/login";
-
-  // Redirect /Login to /login
-  if (pathname !== "/login" && isAuthPage) {
+  // 1. Normalise /Login → /login
+  if (pathname !== "/login" && pathname.toLowerCase() === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
-  // 2. Auth checks
+  // 2. Protected routes — require any valid session cookie
+  const protectedPaths = ["/user", "/onboarding", "/internal", "/dashboard"];
+  const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
+  const isAuthPage = pathname === "/login";
+
   if (isProtected && !rankoSession) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
@@ -24,13 +23,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // 3. Redirect already-authenticated users away from /login
   if (isAuthPage && rankoSession) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/user", request.url));
   }
-
-  // 3. Optional: Deep verification for internal (admin) routes
-  // This is better done in the Server Component layout to avoid blocking every request
-  // but for high security, we could fetch /api/auth/me here.
 
   return NextResponse.next();
 }

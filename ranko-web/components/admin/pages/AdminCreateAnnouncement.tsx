@@ -8,7 +8,7 @@ import {
   Bold, Italic, Underline, List, Link, Image as ImageIcon,
   Smile, User, Users, Calendar, Clock, Bell, Mail,
   MessageSquare, Pin, AlertCircle, Laptop, Smartphone,
-  Trophy, Zap, Megaphone, Gift, Award, BookOpen
+  Trophy, Zap, Megaphone, Gift, Award, BookOpen, CheckCircle2
 } from 'lucide-react';
 
 export function AdminCreateAnnouncement() {

@@ -1,10 +1,8 @@
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
-      <Navbar />
       <main className="container" style={{ paddingTop: "120px", paddingBottom: "80px" }}>
         <h1 className="gradient-text" style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>Privacy Policy</h1>
         <p style={{ color: "var(--muted-foreground)", marginBottom: "2rem" }}>Last updated: April 2026</p>
@@ -58,7 +56,6 @@ export default function PrivacyPage() {
           </section>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

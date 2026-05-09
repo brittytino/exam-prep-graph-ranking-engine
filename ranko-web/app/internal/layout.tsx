@@ -2,14 +2,36 @@ import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 
-async function checkIsAdmin(): Promise<boolean> {
-  return true; // DEV MODE MOCK - always allow while backend is offline
+
+type SessionPayload = {
+  sub: string;
+  email: string;
+  role: string;
+};
+
+async function getAdminSession(): Promise<SessionPayload | null> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("ranko_session")?.value;
+    if (!token) return null;
+
+    const payloadBase64 = token.split('.')[1];
+    if (!payloadBase64) return null;
+
+    const payloadStr = Buffer.from(payloadBase64, 'base64').toString('utf-8');
+    const payload = JSON.parse(payloadStr) as SessionPayload;
+
+    if (payload.role !== "admin") return null;
+    return payload;
+  } catch {
+    return null;
+  }
 }
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const isAdmin = await checkIsAdmin();
+  const session = await getAdminSession();
 
-  if (!isAdmin) {
+  if (!session) {
     redirect("/login?error=access_denied");
   }
 

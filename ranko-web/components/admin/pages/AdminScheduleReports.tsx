@@ -6,7 +6,7 @@ import {
   Search, Filter, ChevronDown, Plus, FileText, 
   Users, Calendar, Clock, Edit3, MoreVertical,
   Play, Pause, ChevronLeft, ChevronRight, Download,
-  CheckCircle2, AlertCircle, XCircle, Info, Headphones
+  CheckCircle2, AlertCircle, XCircle, Info, Headphones, ArrowRight
 } from 'lucide-react';
 
 const scheduledReports = [

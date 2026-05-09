@@ -6,6 +6,9 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1).default("postgresql://ranko:ranko_secret@localhost:5432/ranko"),
   JWT_SECRET: z.string().min(32).default("change-me-change-me-change-me-change-me"),
   JWT_EXPIRES_IN: z.string().default("7d"),
+  // Admin credentials (no DB row required — validated against env)
+  ADMIN_USERNAME: z.string().min(1).default("ranko@admin"),
+  ADMIN_PASSWORD_HASH: z.string().min(1).default("$2a$12$placeholder-hash-that-never-matches"),
   SMTP_HOST: z.string().min(1).default("smtp.example.com"),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().min(1).default("smtp-user"),
@@ -17,7 +20,7 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().min(1).default("demo"),
   CLOUDINARY_API_KEY: z.string().min(1).default("cloudinary-key"),
   CLOUDINARY_API_SECRET: z.string().min(1).default("cloudinary-secret"),
-  CLOUDINARY_DELIVERY_BASE_URL: z.string().url().default("https://res.cloudinary.com/demo"),
+  CLOUDINARY_DELIVERY_BASE_URL: z.string().min(1).default("https://res.cloudinary.com/demo"),
   REDIS_URL: z.string().url().default("redis://localhost:6379"),
   RABBITMQ_URL: z.string().url().default("amqp://guest:guest@localhost:5672"),
   // Payments can be disabled in local/dev; keep these optional by accepting empty values.
