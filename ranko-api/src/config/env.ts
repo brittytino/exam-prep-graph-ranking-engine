@@ -9,6 +9,7 @@ const envSchema = z.object({
   // Admin credentials (no DB row required — validated against env)
   ADMIN_USERNAME: z.string().min(1).default("ranko@admin"),
   ADMIN_PASSWORD_HASH: z.string().min(1).default("$2a$12$placeholder-hash-that-never-matches"),
+  ADMIN_MAIL: z.string().email().default("prod.ranko@gmail.com"),
   SMTP_HOST: z.string().min(1).default("smtp.example.com"),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().min(1).default("smtp-user"),

@@ -60,9 +60,9 @@ export function AdminAnnouncementsSuccess() {
                 </div>
              </div>
 
-             {/* What's Next */}
+             {/* What&apos;s Next */}
              <div className="space-y-6">
-                <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">What's Next?</h3>
+                <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">What&apos;s Next?</h3>
                 <div className="space-y-3">
                    <NextAction icon={<BarChart2 className="text-blue-600" />} title="Track Performance" sub="Monitor views, opens, clicks, and engagement." btn="View Analytics" />
                    <NextAction icon={<History className="text-green-600" />} title="View Announcement History" sub="Check all past announcements and their performance." btn="View History" />

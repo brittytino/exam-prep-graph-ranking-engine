@@ -9,6 +9,8 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 
+import { useUser } from '@/hooks/useUser';
+
 // Mock Data for charts
 const performanceData = [
   { name: '12 May', value: 35 },
@@ -21,6 +23,10 @@ const performanceData = [
 ];
 
 export function UserDashboard() {
+  const { user } = useUser();
+  const currentStreak = user?.streak?.currentStreak || 0;
+  const bestStreak = user?.streak?.bestStreak || 0;
+
   return (
     <div className="space-y-6">
 
@@ -30,28 +36,30 @@ export function UserDashboard() {
         <div className="bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] rounded-2xl p-5 text-white shadow-lg shadow-blue-500/20 relative overflow-hidden h-[180px] flex flex-col justify-between">
           <div className="relative z-10">
             <h3 className="font-bold text-lg mb-1 flex items-center gap-2">
-              <Flame size={20} className="text-orange-400" /> 5 Day Streak
+              <Flame size={20} className="text-orange-400" /> {currentStreak} Day Streak
             </h3>
-            <p className="text-blue-100 text-sm mb-4 font-medium">You&apos;re doing great! Keep it up.</p>
+            <p className="text-blue-100 text-sm mb-4 font-medium">
+              {currentStreak > 0 ? "You're doing great! Keep it up." : "Start your streak today!"}
+            </p>
 
             <div className="flex justify-between items-center px-1">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day) => (
                 <div key={day} className="flex flex-col items-center gap-1.5">
-                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-blue-600 shadow-sm">
-                    <Check size={16} strokeWidth={3} />
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-sm ${currentStreak > 0 ? 'bg-white text-blue-600' : 'bg-blue-700/50 text-blue-100'}`}>
+                    {currentStreak > 0 ? <Check size={16} strokeWidth={3} /> : <span className="text-sm font-bold">-</span>}
                   </div>
                   <span className="text-[10px] font-bold text-blue-100 uppercase">{day}</span>
                 </div>
               ))}
               <div className="flex flex-col items-center gap-1.5">
                 <div className="w-8 h-8 rounded-lg bg-blue-700/50 flex items-center justify-center text-blue-100 font-bold text-sm">
-                  6
+                  -
                 </div>
                 <span className="text-[10px] font-bold text-blue-200 uppercase">Sat</span>
               </div>
               <div className="flex flex-col items-center gap-1.5">
                 <div className="w-8 h-8 rounded-lg bg-blue-700/50 flex items-center justify-center text-blue-100 font-bold text-sm">
-                  7
+                  -
                 </div>
                 <span className="text-[10px] font-bold text-blue-200 uppercase">Sun</span>
               </div>

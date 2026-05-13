@@ -12,10 +12,15 @@ RUN npm ci --ignore-scripts
 # Stage 2: Builder
 FROM node:20.19-alpine AS builder
 WORKDIR /app
+
+# Build-time public env vars (baked into client bundle)
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
-ARG NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_placeholder
+ARG NEXT_PUBLIC_RAZORPAY_KEY_ID=
+ARG INTERNAL_API_URL=http://ranko-api:3001
+
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_RAZORPAY_KEY_ID=$NEXT_PUBLIC_RAZORPAY_KEY_ID
+ENV INTERNAL_API_URL=$INTERNAL_API_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
@@ -28,7 +33,7 @@ FROM node:20.19-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apk add --no-cache libc6-compat dumb-init
+RUN apk add --no-cache libc6-compat dumb-init wget
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 

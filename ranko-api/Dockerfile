@@ -23,19 +23,21 @@ FROM node:20.19-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apk add --no-cache libc6-compat dumb-init
+RUN apk add --no-cache libc6-compat dumb-init wget
+
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-# Copy standalone output (includes its own node_modules)
+# Copy standalone output (Next.js standalone includes its own node_modules)
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 
-# Copy source for worker/migrations (tsx-based)
+# Copy source files needed for migrations/workers (tsx-based)
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/database ./database
 COPY --from=builder /app/package.json ./package.json
+# Also copy node_modules for non-standalone scripts (migrations)
 COPY --from=deps /app/node_modules ./node_modules
 
 RUN chown -R nextjs:nodejs /app

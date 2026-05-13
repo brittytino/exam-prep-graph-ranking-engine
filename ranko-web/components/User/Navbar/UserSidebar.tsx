@@ -36,7 +36,7 @@ export function UserSidebar({ activeTab, setActiveTab }: UserSidebarProps) {
   ];
 
   return (
-    <div className="w-[280px] bg-white h-full border-r border-gray-100 flex flex-col fixed left-0 top-0 overflow-y-auto custom-scrollbar" style={{ userSelect: 'none' }}>
+    <div className="w-[280px] bg-white h-full border-r border-gray-100 flex flex-col overflow-y-auto custom-scrollbar" style={{ userSelect: 'none' }}>
 
       {/* Logo */}
       <div className="p-6 pt-8 pb-4 mb-4 sticky top-0 bg-white flex z-10 border-b-2">

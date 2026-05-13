@@ -46,7 +46,10 @@ function Globe2({ size, className }: { size?: number, className?: string }) {
   );
 }
 
+import { useUser } from '@/hooks/useUser';
+
 export function LearnScreen() {
+  const { user } = useUser();
   return (
     <div className="flex flex-col lg:flex-row gap-6">
 
@@ -61,40 +64,36 @@ export function LearnScreen() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white border-2 border-blue-600 rounded-2xl p-4 flex items-center gap-4 shadow-sm relative">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
-                <img src="/assets/Ranko-logo.png" className="w-8 h-8 object-contain" alt="TNPSC" />
-              </div>
-              <div>
-                <h4 className="font-bold text-[#0F172A] text-sm">TNPSC Group 4</h4>
-                <p className="text-[#64748B] text-xs font-medium">Primary Focus</p>
-              </div>
-              <div className="absolute top-4 right-4">
-                <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white">
-                  <Check size={12} strokeWidth={3} />
+            {user?.targetExams && user.targetExams.length > 0 ? (
+              user.targetExams.map((exam, i) => (
+                <div key={exam.id} className={`bg-white border ${i === 0 ? 'border-blue-600 border-2' : 'border-gray-100'} rounded-2xl p-4 flex items-center gap-4 shadow-sm relative`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${i === 0 ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-100'}`}>
+                    <img src="/assets/Ranko-logo.png" className={`w-8 h-8 object-contain ${i !== 0 && 'opacity-50 grayscale'}`} alt={exam.code} />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#0F172A] text-sm">{exam.code}</h4>
+                    <p className="text-[#64748B] text-xs font-medium">{i === 0 ? 'Primary Focus' : 'Secondary Focus'}</p>
+                  </div>
+                  {i === 0 && (
+                    <div className="absolute top-4 right-4">
+                      <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white">
+                        <Check size={12} strokeWidth={3} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="col-span-2 bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+                <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center border border-gray-100">
+                  <Book size={24} className="text-gray-400" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-[#0F172A] text-sm">No Exams Selected</h4>
+                  <p className="text-[#64748B] text-xs font-medium">Add an exam to focus your learning.</p>
                 </div>
               </div>
-            </div>
-
-            <div className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
-                <img src="/assets/Ranko-logo.png" className="w-8 h-8 object-contain opacity-50 grayscale" alt="TNUSRB" />
-              </div>
-              <div>
-                <h4 className="font-bold text-[#0F172A] text-sm">TNUSRB SI</h4>
-                <p className="text-[#64748B] text-xs font-medium">Secondary Focus</p>
-              </div>
-            </div>
-
-            <div className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-              <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center border border-gray-100">
-                <img src="/assets/Ranko-logo.png" className="w-8 h-8 object-contain opacity-50 grayscale" alt="TNPSC" />
-              </div>
-              <div>
-                <h4 className="font-bold text-[#0F172A] text-sm">TNPSC Group 2</h4>
-                <p className="text-[#64748B] text-xs font-medium">Secondary Focus</p>
-              </div>
-            </div>
+            )}
 
             <button className="bg-white border-2 border-dashed border-gray-200 rounded-2xl p-4 flex items-center justify-center gap-2 text-gray-400 font-bold text-sm hover:border-blue-300 hover:text-blue-500 transition-all">
               <Plus size={18} /> Add Exam
@@ -237,14 +236,16 @@ export function LearnScreen() {
             <Flame size={20} className="text-orange-500" />
             <h3 className="font-bold text-[#0F172A] text-[17px]">Study Streak</h3>
           </div>
-          <p className="text-[#0F172A] font-bold text-sm mb-1">5 Days</p>
-          <p className="text-[#64748B] text-xs font-medium mb-4">Keep it up! You&apos;re doing great.</p>
+          <p className="text-[#0F172A] font-bold text-sm mb-1">{user?.streak?.currentStreak || 0} Days</p>
+          <p className="text-[#64748B] text-xs font-medium mb-4">
+            {(user?.streak?.currentStreak || 0) > 0 ? "Keep it up! You're doing great." : "Start learning to build a streak!"}
+          </p>
 
           <div className="flex justify-between items-center">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day) => (
               <div key={day} className="flex flex-col items-center gap-1.5">
-                <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-                  <Check size={14} strokeWidth={3} />
+                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-sm ${(user?.streak?.currentStreak || 0) > 0 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'}`}>
+                  {(user?.streak?.currentStreak || 0) > 0 ? <Check size={14} strokeWidth={3} /> : <span className="text-xs font-bold">-</span>}
                 </div>
                 <span className="text-[10px] font-bold text-gray-400 uppercase">{day}</span>
               </div>
@@ -252,7 +253,7 @@ export function LearnScreen() {
             {['Sat', 'Sun'].map((day, i) => (
               <div key={day} className="flex flex-col items-center gap-1.5 opacity-40">
                 <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
-                  {i === 0 ? '6' : '7'}
+                  -
                 </div>
                 <span className="text-[10px] font-bold text-gray-400 uppercase">{day}</span>
               </div>

@@ -41,7 +41,7 @@ export async function syncUser(
     RETURNING id, email, role
   `;
 
-  if (emailLower === 'prod.ranko@gmail.com' && user.role !== 'admin') {
+  if (emailLower === env.ADMIN_MAIL.toLowerCase() && user.role !== 'admin') {
     [user] = await db`
       UPDATE users SET role = 'admin' WHERE id = ${user.id} RETURNING id, email, role
     `;
