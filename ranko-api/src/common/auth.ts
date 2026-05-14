@@ -79,7 +79,10 @@ export async function requireSession(request: NextRequest, allowedRoles?: UserRo
 }
 
 export function setSessionCookie(response: NextResponse, token: string) {
-  const isProd = process.env.NODE_ENV === "production" && !process.env.APP_BASE_URL?.includes("localhost");
+  // Enforce secure: false on localhost even in production mode to avoid cookie blocking
+  const isLocalhost = env.APP_BASE_URL.includes("localhost") || env.WEB_BASE_URL.includes("localhost");
+  const isProd = process.env.NODE_ENV === "production" && !isLocalhost;
+  
   response.cookies.set("rk_session", token, {
     httpOnly: true,
     secure: isProd,

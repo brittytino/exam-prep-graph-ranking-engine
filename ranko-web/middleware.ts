@@ -27,6 +27,19 @@ export async function middleware(request: NextRequest) {
 
   // 3. Redirect already-authenticated users away from /login
   if (isAuthPage && rankoSession) {
+    try {
+      // Simple decode to check role without full verification in middleware
+      const payloadBase64 = rankoSession.split('.')[1];
+      const payloadStr = Buffer.from(payloadBase64, 'base64').toString('utf-8');
+      const payload = JSON.parse(payloadStr);
+      
+      if (payload.role === 'admin') {
+        return NextResponse.redirect(new URL("/internal", request.url));
+      }
+    } catch (e) {
+      console.error("[MIDDLEWARE] Error decoding session for redirect:", e);
+    }
+    
     return NextResponse.redirect(new URL("/user", request.url));
   }
 

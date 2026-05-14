@@ -47,6 +47,8 @@ export async function syncUser(
     `;
   }
 
+  console.log(`[SYNC_USER] Final user state:`, { id: user.id, email: user.email, role: user.role });
+
   // Update target exams if provided
   if (opts?.targetExamIds && opts.targetExamIds.length > 0) {
     const examRows = opts.targetExamIds.map(examId => ({

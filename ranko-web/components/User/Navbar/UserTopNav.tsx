@@ -147,7 +147,17 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
               </>
             ) : (
               <>
-                <p className="text-sm font-bold text-[#0F172A] leading-tight">{user?.fullName || "User"}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold text-[#0F172A] leading-tight">{user?.fullName || "User"}</p>
+                  {user?.role === 'admin' && (
+                    <a 
+                      href="/internal" 
+                      className="px-2 py-0.5 rounded bg-red-100 text-[10px] font-bold text-red-600 hover:bg-red-200 transition-colors uppercase tracking-wider"
+                    >
+                      Admin
+                    </a>
+                  )}
+                </div>
                 <p className="text-[12px] font-medium text-[#64748B]">{user?.targetExams?.[0]?.code || 'Aspirant'}</p>
               </>
             )}

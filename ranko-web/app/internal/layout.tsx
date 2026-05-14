@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 
 
+import { jwtVerify } from "jose";
+
 type SessionPayload = {
   sub: string;
   email: string;
@@ -13,25 +15,25 @@ async function getAdminSession(): Promise<SessionPayload | null> {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get("rk_session")?.value;
-    if (!token) return null;
-
-    const payloadBase64 = token.split('.')[1];
-    if (!payloadBase64) return null;
-
-    const payloadStr = Buffer.from(payloadBase64, 'base64').toString('utf-8');
-    const payload = JSON.parse(payloadStr) as SessionPayload;
     
-    console.log("INTERNAL LAYOUT PARSED PAYLOAD:", payload);
+    if (!token) {
+      console.log("[ADMIN_LAYOUT] No rk_session cookie found");
+      return null;
+    }
+
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "change-me-change-me-change-me-change-me");
+    const { payload } = await jwtVerify(token, secret);
+    
+    console.log("[ADMIN_LAYOUT] Decoded payload:", payload);
 
     if (payload.role !== "admin") {
-      console.log("INTERNAL LAYOUT REJECTING: Role is not admin");
+      console.log(`[ADMIN_LAYOUT] Rejecting: Role is ${payload.role}, not admin`);
       return null;
     }
     
-    console.log("INTERNAL LAYOUT ACCEPTING ADMIN");
-    return payload;
+    return payload as SessionPayload;
   } catch (error) {
-    console.error("INTERNAL LAYOUT ERROR:", error);
+    console.error("[ADMIN_LAYOUT] Session verification failed:", error);
     return null;
   }
 }
