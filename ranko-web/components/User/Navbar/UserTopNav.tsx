@@ -1,22 +1,19 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Search, Bell, ChevronDown, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-
 import { useUser } from '@/hooks/useUser';
+import { LogoutDialog } from '../../Common/LogoutDialog';
 
-export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) {
-  const router = useRouter();
+export function UserTopNav({ 
+  activeTab = 'dashboard',
+  onLogoutClick
+}: { 
+  activeTab?: string,
+  onLogoutClick?: () => void
+}) {
   const { user, isLoading } = useUser();
-
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      router.push('/login');
-    }
-  };
 
   const getPageContent = (tab: string) => {
     const firstName = user?.fullName?.split(' ')[0] || 'User';
@@ -102,9 +99,9 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
         <p className="text-[#64748B] text-sm md:text-[15px] font-medium">{content.subtitle}</p>
       </div>
 
-      <div className="flex items-center gap-3 md:gap-6 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+      <div className="flex items-center gap-3 md:gap-6 w-full md:w-auto overflow-x-auto no-scrollbar pb-2 md:pb-0">
         {/* Search Bar */}
-        <div className="relative group flex-1 md:flex-none">
+        <div className="relative group flex-1 md:flex-none min-w-[200px]">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <Search size={18} className="text-gray-400 group-focus-within:text-blue-500 transition-colors" />
           </div>
@@ -121,7 +118,7 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
         </div>
 
         {/* Notifications */}
-        <button className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-gray-50 transition-colors shadow-sm text-gray-600">
+        <button className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-gray-50 transition-colors shadow-sm text-gray-600 flex-shrink-0">
           <Bell size={20} />
           <span className="absolute top-2 right-2 w-4 h-4 bg-[#EF4444] border-2 border-white rounded-full flex items-center justify-center text-[9px] font-bold text-white">
             3
@@ -129,7 +126,10 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
         </button>
 
         {/* User Profile */}
-        <button className="flex items-center gap-3 pl-2 pr-4 py-1.5 rounded-full hover:bg-gray-100 transition-colors">
+        <button 
+          onClick={onLogoutClick}
+          className="flex items-center gap-3 pl-2 pr-4 py-1.5 rounded-full hover:bg-gray-100 transition-colors flex-shrink-0"
+        >
           {isLoading ? (
             <div className="w-10 h-10 rounded-full border-2 border-white shadow-sm bg-gray-200 animate-pulse" />
           ) : (
@@ -162,13 +162,13 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
               </>
             )}
           </div>
-          <ChevronDown size={16} className="text-gray-400 ml-1" />
+          <ChevronDown size={16} className="text-gray-400 ml-1 hidden sm:block" />
         </button>
 
         {/* Logout */}
         <button 
-          onClick={handleLogout}
-          className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors shadow-sm text-gray-600"
+          onClick={onLogoutClick}
+          className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors shadow-sm text-gray-600 flex-shrink-0"
           title="Logout"
         >
           <LogOut size={20} />
@@ -177,3 +177,4 @@ export function UserTopNav({ activeTab = 'dashboard' }: { activeTab?: string }) 
     </div>
   );
 }
+

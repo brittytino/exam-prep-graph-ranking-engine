@@ -3,30 +3,60 @@
 import { usePathname } from 'next/navigation';
 import { UserSidebar } from './UserSidebar';
 import { UserTopNav } from './UserTopNav';
+import { LogoutDialog } from '../../Common/LogoutDialog';
+import { useState } from 'react';
+import { Menu } from 'lucide-react';
 
 export function UserLayout({ 
   children,
   activeTab,
-  setActiveTab
+  setActiveTab,
+  showLogoutDialog,
+  setShowLogoutDialog
 }: { 
   children: React.ReactNode,
   activeTab?: string,
-  setActiveTab?: (tab: string) => void
+  setActiveTab?: (tab: string) => void,
+  showLogoutDialog?: boolean,
+  setShowLogoutDialog?: (show: boolean) => void
 }) {
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [internalShowLogout, setInternalShowLogout] = useState(false);
+  
+  const showLogout = showLogoutDialog ?? internalShowLogout;
+  const setShowLogout = setShowLogoutDialog ?? setInternalShowLogout;
+
   const pathname = usePathname();
   const currentActiveTab = activeTab || (pathname === '/user' ? 'dashboard' : pathname.split('/').pop() || 'dashboard');
 
   return (
-    <div className="flex h-screen bg-white overflow-hidden relative">
-      <div className="hidden lg:block w-[280px] shrink-0">
-        <UserSidebar activeTab={currentActiveTab} setActiveTab={setActiveTab} />
-      </div>
+    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden relative selection:bg-blue-100 selection:text-blue-900">
+      <UserSidebar 
+        activeTab={currentActiveTab} 
+        setActiveTab={setActiveTab} 
+        isMobileOpen={isMobileSidebarOpen}
+        onClose={() => setIsMobileSidebarOpen(false)}
+      />
+
       <div className="flex-1 flex flex-col h-full overflow-hidden pb-16 lg:pb-0">
-        <div className="bg-white shrink-0 z-10 relative shadow-sm">
-          <UserTopNav activeTab={currentActiveTab} />
-        </div>
-        <main className="flex-1 overflow-y-auto custom-scrollbar px-4 md:px-8 pb-8">
-          <div className="max-w-[1600px] bg-white mx-auto pt-4 md:pt-6">
+        <header className="bg-white shrink-0 z-10 relative border-b border-slate-100 flex items-center">
+          {/* Mobile Menu Button */}
+          <button 
+            onClick={() => setIsMobileSidebarOpen(true)}
+            className="lg:hidden ml-4 p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition-colors"
+          >
+            <Menu size={24} />
+          </button>
+          <div className="flex-1">
+            <UserTopNav 
+              activeTab={currentActiveTab} 
+              onLogoutClick={() => setShowLogout(true)}
+            />
+          </div>
+        </header>
+        
+        <main className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-4 md:px-8 pb-12 bg-[#F8FAFC]">
+          <div className="max-w-[1600px] mx-auto pt-4 md:pt-8 w-full min-w-0">
             {children}
           </div>
         </main>
@@ -55,6 +85,19 @@ export function UserLayout({
           </a>
         ))}
       </div>
+
+      <LogoutDialog 
+        isOpen={showLogout}
+        onClose={() => setShowLogout(false)}
+        onConfirm={async () => {
+          try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+          } catch (err) {
+            console.error('Logout failed:', err);
+          }
+        }}
+      />
     </div>
   );
 }

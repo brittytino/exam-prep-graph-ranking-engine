@@ -1,12 +1,45 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import { 
   Home, Users, FileText, BookOpen, Layers, FolderOpen, Bookmark,
   BarChart2, PieChart, Activity, Megaphone, Bell, Mail,
   CreditCard, Tag, DollarSign, RefreshCw, Settings, Shield, Menu,
-  ChevronRight, ExternalLink
+  ChevronRight, ExternalLink, X, ChevronLeft
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useRouter } from 'next/navigation';
+import { LogoutDialog } from '../../Common/LogoutDialog';
 
-export function AdminSidebar({ activeTab, setActiveTab }: { activeTab: string, setActiveTab: (tab: string) => void }) {
+interface AdminSidebarProps {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  isCollapsed: boolean;
+  toggleSidebar: () => void;
+  isMobileOpen: boolean;
+  closeMobileMenu: () => void;
+}
+
+export function AdminSidebar({ 
+  activeTab, 
+  setActiveTab, 
+  isCollapsed, 
+  toggleSidebar,
+  isMobileOpen,
+  closeMobileMenu 
+}: AdminSidebarProps) {
+  const router = useRouter();
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      router.push('/login');
+    } catch (err) {
+      console.error('Logout failed:', err);
+    }
+  };
+
   const sections = [
     {
       title: 'MANAGEMENT',
@@ -54,56 +87,81 @@ export function AdminSidebar({ activeTab, setActiveTab }: { activeTab: string, s
         { id: 'logs', label: 'Activity Logs', icon: <Activity size={18} /> },
       ]
     }
-
   ];
 
-  return (
-    <aside className="w-68  bg-admin-sidebar text-gray-400 flex flex-col flex-shrink-0 border-r border-gray-800 overflow-y-auto custom-scrollbar font-sans" style={{ zoom: 0.9 }}>
-      {/* Logo */}
-      <div className="px-6 py-5 flex items-center gap-3 shrink-0">
-        <img
-          src="/assets/Ranko-logo.png"
-          alt="Ranko"
-          className="h-12 w-auto object-contain"
-        />
-        <h1 className="text-3xl font-light text-white tracking-tight">Ranko</h1>
+  const sidebarContent = (
+    <div className={`h-full flex flex-col bg-[#0F172A] border-r border-gray-800 transition-all duration-300 ${isCollapsed ? 'w-20' : 'w-64'}`}>
+      {/* Header */}
+      <div className="p-4 flex items-center justify-between border-b border-gray-800/50">
+        <div className={`flex items-center gap-3 overflow-hidden ${isCollapsed ? 'justify-center w-full' : ''}`}>
+          <img src="/assets/Ranko-logo.png" alt="Ranko" className="h-8 w-auto flex-shrink-0" />
+          {!isCollapsed && (
+            <motion.h1 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              className="text-xl font-bold text-white tracking-tight"
+            >
+              Ranko
+            </motion.h1>
+          )}
+        </div>
+        {!isCollapsed && (
+          <button onClick={toggleSidebar} className="hidden lg:block p-1.5 rounded-lg hover:bg-gray-800 text-gray-400 transition-colors">
+            <ChevronLeft size={18} />
+          </button>
+        )}
       </div>
 
       {/* Main Nav */}
-      <div className="px-4 pb-4">
-        <button 
-          onClick={() => setActiveTab('dashboard')}
-          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg mb-6 transition-all ${
-            activeTab === 'dashboard' 
-            ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' 
-            : 'hover:bg-gray-800 hover:text-gray-200'
-          }`}
-        >
-          <Home size={20} />
-          <span className="font-medium">Dashboard</span>
-        </button>
+      <div className="flex-1 overflow-y-auto no-scrollbar py-4 px-3 space-y-6">
+        {/* Toggle button when collapsed */}
+        {isCollapsed && (
+          <div className="flex justify-center mb-4">
+             <button onClick={toggleSidebar} className="p-2 rounded-lg hover:bg-gray-800 text-gray-400 transition-colors">
+              <Menu size={20} />
+            </button>
+          </div>
+        )}
+
+        <div>
+          <button 
+            onClick={() => setActiveTab('dashboard')}
+            className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+              activeTab === 'dashboard' 
+              ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' 
+              : 'text-gray-400 hover:bg-gray-800/50 hover:text-gray-200'
+            }`}
+          >
+            <Home size={20} className="flex-shrink-0" />
+            {!isCollapsed && <span className="font-medium whitespace-nowrap">Dashboard</span>}
+          </button>
+        </div>
 
         {sections.map((section, idx) => (
-          <div key={idx} className="mb-6">
-            <h3 className="px-4 text-xs font-semibold text-gray-500 tracking-wider mb-2 uppercase">
-              {section.title}
-            </h3>
+          <div key={idx} className="space-y-2">
+            {!isCollapsed && (
+              <h3 className="px-3 text-[10px] font-bold text-gray-500 tracking-widest uppercase">
+                {section.title}
+              </h3>
+            )}
             <div className="space-y-1">
               {section.items.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-4 py-2 rounded-lg transition-all ${
+                  title={isCollapsed ? item.label : ''}
+                  className={`w-full flex items-center justify-between p-3 rounded-xl transition-all ${
                     activeTab === item.id || (activeTab.startsWith(item.id) && item.id !== 'dashboard')
                     ? 'bg-blue-600/10 text-blue-500' 
-                    : 'hover:bg-gray-800/50 hover:text-gray-200'
+                    : 'text-gray-400 hover:bg-gray-800/50 hover:text-gray-200'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className={activeTab === item.id ? 'text-blue-500' : 'text-gray-500'}>{item.icon}</span>
-                    <span className="font-medium text-sm">{item.label}</span>
+                    <span className={activeTab === item.id ? 'text-blue-500' : 'text-gray-400'}>
+                      {item.icon}
+                    </span>
+                    {!isCollapsed && <span className="font-medium text-sm whitespace-nowrap">{item.label}</span>}
                   </div>
-                  <ChevronRight size={14} className="text-gray-600" />
+                  {!isCollapsed && <ChevronRight size={14} className="opacity-40" />}
                 </button>
               ))}
             </div>
@@ -111,31 +169,134 @@ export function AdminSidebar({ activeTab, setActiveTab }: { activeTab: string, s
         ))}
       </div>
 
-      {/* Footer / Profile */}
-      <div className="mt-auto p-4 border-t border-gray-800/50 shrink-0">
-        <button className="w-full flex items-center justify-between px-4 py-2 rounded-lg border border-gray-800 text-xs font-medium text-gray-400 hover:bg-gray-800 transition-colors mb-4">
-          <div className="flex items-center gap-2">
-            <ExternalLink size={14} />
-            Visit Website
-          </div>
-          <ChevronRight size={12} />
-        </button>
-
-        <button className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-gray-800 transition-colors">
-          <div className="flex items-center gap-3">
-            <img 
-              src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" 
-              alt="Admin" 
-              className="w-10 h-10 rounded-full bg-gray-800 border-2 border-blue-500/20"
-            />
-            <div className="text-left">
-              <p className="text-white text-sm font-bold">Admin</p>
-              <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Super Administrator</p>
+      {/* Footer */}
+      <div className="p-4 border-t border-gray-800/50">
+        <button 
+          onClick={() => setShowLogoutDialog(true)}
+          className={`w-full flex items-center gap-3 p-3 rounded-xl hover:bg-red-500/10 transition-all group ${isCollapsed ? 'justify-center' : ''}`}
+        >
+          <img 
+            src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" 
+            alt="Admin" 
+            className="w-8 h-8 rounded-full bg-gray-800 border border-gray-700 group-hover:border-red-500/50 transition-colors"
+          />
+          {!isCollapsed && (
+            <div className="text-left overflow-hidden">
+              <p className="text-white text-sm font-bold truncate group-hover:text-red-400 transition-colors">Admin User</p>
+              <p className="text-[10px] text-gray-500 uppercase font-semibold">Logout Account</p>
             </div>
-          </div>
-          <ChevronRight size={14} className="text-gray-600" />
+          )}
         </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block flex-shrink-0 h-full overflow-hidden">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Sidebar */}
+      <AnimatePresence>
+        {isMobileOpen && (
+          <>
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeMobileMenu}
+              className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="lg:hidden fixed inset-y-0 left-0 w-72 z-[101] overflow-hidden"
+            >
+              <div className="h-full flex flex-col bg-[#0F172A]">
+                <div className="p-4 flex items-center justify-between border-b border-gray-800/50">
+                  <div className="flex items-center gap-3">
+                    <img src="/assets/Ranko-logo.png" alt="Ranko" className="h-8 w-auto" />
+                    <h1 className="text-xl font-bold text-white tracking-tight">Ranko</h1>
+                  </div>
+                  <button onClick={closeMobileMenu} className="p-2 rounded-lg hover:bg-gray-800 text-gray-400">
+                    <X size={20} />
+                  </button>
+                </div>
+                
+                <div className="flex-1 overflow-y-auto no-scrollbar py-4 px-3 space-y-6">
+                  {/* Dashboard */}
+                  <button 
+                    onClick={() => { setActiveTab('dashboard'); closeMobileMenu(); }}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                      activeTab === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-gray-800'
+                    }`}
+                  >
+                    <Home size={20} />
+                    <span className="font-medium">Dashboard</span>
+                  </button>
+
+                  {sections.map((section, idx) => (
+                    <div key={idx} className="space-y-2">
+                      <h3 className="px-3 text-[10px] font-bold text-gray-500 tracking-widest uppercase">
+                        {section.title}
+                      </h3>
+                      <div className="space-y-1">
+                        {section.items.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => { setActiveTab(item.id); closeMobileMenu(); }}
+                            className={`w-full flex items-center justify-between p-3 rounded-xl transition-all ${
+                              activeTab === item.id || (activeTab.startsWith(item.id) && item.id !== 'dashboard')
+                              ? 'bg-blue-600/10 text-blue-500' 
+                              : 'text-gray-400 hover:bg-gray-800'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className={activeTab === item.id ? 'text-blue-500' : 'text-gray-400'}>
+                                {item.icon}
+                              </span>
+                              <span className="font-medium text-sm">{item.label}</span>
+                            </div>
+                            <ChevronRight size={14} className="opacity-40" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="p-4 border-t border-gray-800/50">
+                  <button 
+                    onClick={() => setShowLogoutDialog(true)}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-red-500/10 transition-colors"
+                  >
+                    <img 
+                      src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" 
+                      alt="Admin" 
+                      className="w-10 h-10 rounded-full bg-gray-800"
+                    />
+                    <div className="text-left">
+                      <p className="text-white text-sm font-bold">Admin User</p>
+                      <p className="text-[10px] text-gray-500 uppercase font-semibold">Logout</p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      <LogoutDialog 
+        isOpen={showLogoutDialog}
+        onClose={() => setShowLogoutDialog(false)}
+        onConfirm={handleLogout}
+      />
+    </>
   );
 }
+

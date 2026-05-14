@@ -117,7 +117,7 @@ export function UserDashboard() {
         <div className="flex-1 space-y-6">
 
           {/* Stats Row */}
-          <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex items-center justify-between divide-x divide-gray-200">
+          <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
             {[
               { label: 'Accuracy', value: '78%', trend: '↑ 12%', color: 'text-emerald-500' },
               { label: 'Rank', value: '#142', trend: '↑ 32', color: 'text-emerald-500' },
@@ -125,11 +125,11 @@ export function UserDashboard() {
               { label: 'Study Time', value: '18h 42m', trend: '↑ 20%', color: 'text-emerald-500' },
               { label: 'Questions Solved', value: '1,248', trend: '↑ 15%', color: 'text-emerald-500' },
             ].map((stat, i) => (
-              <div key={i} className="px-4 first:pl-0 last:pr-0 flex-1">
-                <p className="text-[#64748B] text-[11px] font-bold mb-1 uppercase tracking-wider">{stat.label}</p>
-                <div className="flex items-end gap-2">
-                  <h4 className="text-2xl font-black text-[#0F172A]">{stat.value}</h4>
-                  <span className={`${stat.color} text-xs font-bold flex items-center mb-1`}>{stat.trend}</span>
+              <div key={i} className="flex flex-col">
+                <p className="text-slate-400 text-[10px] font-bold mb-1 uppercase tracking-widest">{stat.label}</p>
+                <div className="flex items-end gap-1.5">
+                  <h4 className="text-xl font-black text-slate-900">{stat.value}</h4>
+                  <span className={`${stat.color} text-[10px] font-bold flex items-center mb-0.5`}>{stat.trend}</span>
                 </div>
               </div>
             ))}

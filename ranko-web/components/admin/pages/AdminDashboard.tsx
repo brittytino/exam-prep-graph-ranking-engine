@@ -46,9 +46,7 @@ const sparklineData = [
 
 export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
   return (
-    <div className="flex-1 flex flex-col h-full bg-admin-bg" style={{ zoom: 0.9 }}>
-      <AdminHeader title="" />
-
+    <div className="flex-1 flex flex-col h-full bg-admin-bg" style={{ zoom: 1 }}>
       <main className="flex-1 overflow-y-auto p-6 custom-scrollbar">
         <div className="flex justify-between items-end mb-6">
           <div>
@@ -56,13 +54,13 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
             <p className="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Welcome back! Here&apos;s what&apos;s happening today.</p>
           </div>
           <div className="flex items-center gap-3">
-             <button 
-                onClick={() => setActiveTab('create-test')}
-                className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 rounded-xl text-xs font-black uppercase tracking-widest text-white hover:bg-blue-700 transition-all shadow-md shadow-blue-100"
-             >
-                <Plus className="w-4 h-4" />
-                New Test
-             </button>
+            <button
+              onClick={() => setActiveTab('create-test')}
+              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 rounded-xl text-xs font-black uppercase tracking-widest text-white hover:bg-blue-700 transition-all shadow-md shadow-blue-100"
+            >
+              <Plus className="w-4 h-4" />
+              New Test
+            </button>
             <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
               <Calendar className="w-4 h-4" />
               May 12 - Jun 11, 2024
@@ -490,7 +488,7 @@ function SystemRow({ icon, label, value, valueClass }: any) {
 
 function QuickAction({ icon, label, bg, onClick }: any) {
   return (
-    <button 
+    <button
       onClick={onClick}
       className="flex flex-col items-center justify-center gap-3 p-4 border border-gray-50 rounded-2xl hover:border-blue-200 hover:shadow-md transition-all bg-white group"
     >
@@ -503,49 +501,3 @@ function QuickAction({ icon, label, bg, onClick }: any) {
 }
 
 
-function AdminHeader({ title }: { title: string }) {
-  return (
-    <header className="h-20 bg-white border-b border-gray-100 flex items-center justify-between px-8 sticky top-0 z-50">
-      <div className="flex-1 max-w-md">
-        <div className="relative group">
-          <BarChart className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 group-focus-within:text-blue-500" />
-          <input
-            type="text"
-            placeholder="Search anything..."
-            className="w-full pl-11 pr-12 py-2.5 bg-gray-50 border border-gray-100 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-200 transition-all"
-          />
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1">
-            <span className="text-[10px] font-bold text-gray-300 border border-gray-200 px-1 rounded-md">⌘ K</span>
-          </div>
-        </div>
-      </div>
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-3 pr-6 border-r border-gray-100">
-          <button className="relative p-2.5 text-gray-400 hover:text-blue-500 bg-gray-50 rounded-full transition-all">
-            <Bell size={18} />
-            <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[9px] font-black flex items-center justify-center rounded-full border-2 border-white">8</span>
-          </button>
-          <button className="relative p-2.5 text-gray-400 hover:text-blue-500 bg-gray-50 rounded-full transition-all">
-            <Mail size={18} />
-            <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[9px] font-black flex items-center justify-center rounded-full border-2 border-white">3</span>
-          </button>
-        </div>
-
-        <button className="flex items-center gap-3 pl-2 group">
-          <div className="text-right">
-            <p className="text-xs font-black text-gray-900 uppercase tracking-tighter">Admin</p>
-            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Super Admin</p>
-          </div>
-          <div className="relative">
-            <img
-              src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin"
-              alt="Profile"
-              className="w-10 h-10 rounded-2xl border-2 border-transparent group-hover:border-blue-500 transition-all shadow-sm"
-            />
-            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
-          </div>
-        </button>
-      </div>
-    </header>
-  );
-}

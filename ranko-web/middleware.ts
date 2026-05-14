@@ -32,6 +32,7 @@ export async function middleware(request: NextRequest) {
       const payloadBase64 = rankoSession.split('.')[1];
       const payloadStr = Buffer.from(payloadBase64, 'base64').toString('utf-8');
       const payload = JSON.parse(payloadStr);
+      console.log("[MIDDLEWARE] Decoded payload:", payload);
       
       if (payload.role === 'admin') {
         return NextResponse.redirect(new URL("/internal", request.url));
