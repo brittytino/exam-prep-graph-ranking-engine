@@ -27,7 +27,7 @@ export async function verifySession(token: string) {
 }
 
 export async function getSessionFromRequest(request: NextRequest) {
-  let token = request.cookies.get("ranko_session")?.value;
+  let token = request.cookies.get("rk_session")?.value;
 
   if (!token) {
     const authHeader = request.headers.get("authorization");
@@ -79,8 +79,8 @@ export async function requireSession(request: NextRequest, allowedRoles?: UserRo
 }
 
 export function setSessionCookie(response: NextResponse, token: string) {
-  const isProd = process.env.NODE_ENV === "production";
-  response.cookies.set("ranko_session", token, {
+  const isProd = process.env.NODE_ENV === "production" && !process.env.APP_BASE_URL?.includes("localhost");
+  response.cookies.set("rk_session", token, {
     httpOnly: true,
     secure: isProd,
     sameSite: "lax",
@@ -90,7 +90,7 @@ export function setSessionCookie(response: NextResponse, token: string) {
 }
 
 export function clearSessionCookie(response: NextResponse) {
-  response.cookies.set("ranko_session", "", {
+  response.cookies.set("rk_session", "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

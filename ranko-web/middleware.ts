@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const rankoSession = request.cookies.get("ranko_session")?.value;
+  const rankoSession = request.cookies.get("rk_session")?.value;
+  
+  console.log(`[MIDDLEWARE] Path: ${pathname} | Cookie exists: ${!!rankoSession}`);
 
   // 1. Normalise /Login → /login
   if (pathname !== "/login" && pathname.toLowerCase() === "/login") {

@@ -12,7 +12,7 @@ type SessionPayload = {
 async function getAdminSession(): Promise<SessionPayload | null> {
   try {
     const cookieStore = await cookies();
-    const token = cookieStore.get("ranko_session")?.value;
+    const token = cookieStore.get("rk_session")?.value;
     if (!token) return null;
 
     const payloadBase64 = token.split('.')[1];
@@ -20,10 +20,18 @@ async function getAdminSession(): Promise<SessionPayload | null> {
 
     const payloadStr = Buffer.from(payloadBase64, 'base64').toString('utf-8');
     const payload = JSON.parse(payloadStr) as SessionPayload;
+    
+    console.log("INTERNAL LAYOUT PARSED PAYLOAD:", payload);
 
-    if (payload.role !== "admin") return null;
+    if (payload.role !== "admin") {
+      console.log("INTERNAL LAYOUT REJECTING: Role is not admin");
+      return null;
+    }
+    
+    console.log("INTERNAL LAYOUT ACCEPTING ADMIN");
     return payload;
-  } catch {
+  } catch (error) {
+    console.error("INTERNAL LAYOUT ERROR:", error);
     return null;
   }
 }

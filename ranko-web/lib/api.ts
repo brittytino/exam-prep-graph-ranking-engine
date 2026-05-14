@@ -12,7 +12,7 @@ export async function fetchApi(path: string, options: RequestInit = {}) {
 
   const response = await fetch(url, {
     ...options,
-    credentials: 'include', // Always send the ranko_session cookie
+    credentials: 'include', // Always send the rk_session cookie
     headers: {
       ...defaultHeaders,
       ...options.headers,
