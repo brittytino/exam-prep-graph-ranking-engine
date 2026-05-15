@@ -56,26 +56,22 @@ if "!STATUS!"=="healthy" (
 timeout /t 2 /nobreak >nul
 goto wait_postgres
 
-:: 4. Build Services
+:: 4. Build and Start All Services
 :build_services
 echo.
-echo [2/4] Building API and Web images...
-docker compose build ranko-api ranko-web
+echo [2/4] Building and Starting all Ranko services...
+echo [INFO] This ensures you are running the LATEST code (like npm run dev).
+docker compose up -d --build --remove-orphans
 
 :: 5. Run Migrations
 echo.
-echo [3/4] Running Database Migrations...
+echo [3/4] Ensuring Database is up to date...
 docker compose run --rm ranko-api npm run migrate
 if %ERRORLEVEL% neq 0 (
-    echo [WARNING] Migration failed or not needed.
+    echo [WARNING] Migration check skipped or not needed.
 ) else (
-    echo [OK] Migrations completed successfully!
+    echo [OK] Migrations check completed!
 )
-
-:: 6. Start All Services
-echo.
-echo [4/4] Starting All Ranko Services...
-docker compose up -d
 
 echo.
 echo ===================================================
@@ -86,4 +82,7 @@ echo   - API Backend:   http://localhost:3001/api/health
 echo   - RabbitMQ UI:   http://localhost:15673 (ranko/ranko_secret)
 echo ===================================================
 echo Use 'docker compose logs -f' to see real-time logs.
+echo If you still see old code, run: docker compose down -v
+echo ===================================================
+pause
 pause

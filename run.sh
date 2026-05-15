@@ -16,6 +16,13 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 echo -e "${BLUE}═══════════════════════════════════════════════════${NC}"
+# ── 0. Handle Arguments ──────────────────────────────────────────────────────
+if [ "$1" == "clean" ]; then
+    echo -e "${RED}🧹 Cleaning up Ranko containers and volumes...${NC}"
+    docker compose down -v --remove-orphans
+    echo -e "${GREEN}✅ Cleanup done. Starting fresh...${NC}"
+fi
+
 echo -e "${BLUE}   Ranko Production Ecosystem — Startup Script      ${NC}"
 echo -e "${BLUE}═══════════════════════════════════════════════════${NC}"
 
@@ -78,27 +85,20 @@ until [ "$(docker inspect -f '{{.State.Health.Status}}' ranko-postgres 2>/dev/nu
 done
 echo -e "\n${GREEN}✅ PostgreSQL is healthy!${NC}"
 
-# ── 5. Build API Image ────────────────────────────────────────────────────
-echo -e "\n${BLUE}🏗️  Step 2: Building API image...${NC}"
-docker compose build ranko-api
+# ── 5. Build and Start All Services ──────────────────────────────────────────
+echo -e "\n${BLUE}🏗️  Step 2: Building and Starting all Ranko services...${NC}"
+echo -e "${YELLOW}This ensures you are running the LATEST code (like npm run dev).${NC}"
+
+# Force rebuild to pick up latest frontend/api changes
+docker compose up -d --build --remove-orphans
 
 # ── 6. Run Database Migrations ────────────────────────────────────────────
-echo -e "\n${BLUE}🔄 Step 3: Running Database Migrations...${NC}"
-# Use the internal DB URL for migration run
+echo -e "\n${BLUE}🔄 Step 3: Ensuring Database is up to date...${NC}"
 docker compose run --rm ranko-api npm run migrate 2>/dev/null || {
-    echo -e "${YELLOW}⚠️  Migration command failed or no new migrations. Continuing...${NC}"
+    echo -e "${YELLOW}⚠️  Migration check skipped or not needed.${NC}"
 }
-echo -e "${GREEN}✅ Migrations check done!${NC}"
 
-# ── 7. Build Web Image ────────────────────────────────────────────────────
-echo -e "\n${BLUE}🏗️  Step 4: Building Web image...${NC}"
-docker compose build ranko-web
-
-# ── 8. Start All Services ───────────────────────────────────────────
-echo -e "\n${BLUE}🚀 Step 5: Starting all Ranko services...${NC}"
-docker compose up -d --remove-orphans
-
-# ── 9. Done ──────────────────────────────────────────────────────────────
+# ── 7. Done ──────────────────────────────────────────────────────────────
 echo -e "\n${GREEN}═══════════════════════════════════════════════════${NC}"
 echo -e "${GREEN}   ✨ Ranko Ecosystem is UP and RUNNING!            ${NC}"
 echo -e "${GREEN}═══════════════════════════════════════════════════${NC}"
@@ -106,7 +106,6 @@ echo -e "  📍 Web Dashboard: ${CYAN}http://localhost:${WEB_PORT}${NC}"
 echo -e "  📍 API Backend:   ${CYAN}http://localhost:${API_PORT}/api/health${NC}"
 echo -e "  📍 RabbitMQ UI:   ${CYAN}http://localhost:${RABBITMQ_PORT}${NC}"
 echo -e "${GREEN}═══════════════════════════════════════════════════${NC}"
-echo -e "${YELLOW}Google OAuth redirect URI must be registered as:${NC}"
-echo -e "  ${CYAN}http://localhost:${API_PORT}/api/auth/google${NC}"
+echo -e "${YELLOW}Note: If you still see old code, run: ./run.sh clean${NC}"
 echo -e "${GREEN}═══════════════════════════════════════════════════${NC}"
 echo -e "Use '${YELLOW}docker compose logs -f${NC}' to tail all logs."
