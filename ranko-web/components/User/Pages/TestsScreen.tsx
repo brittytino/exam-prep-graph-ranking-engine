@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FileText, BookOpen, Clock, Target,
   ChevronRight, Bookmark, MoreVertical,
@@ -89,6 +89,9 @@ const testList = [
 ];
 
 export function TestsScreen() {
+  const [activeTab, setActiveTab] = useState(0);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6">
 
@@ -120,10 +123,11 @@ export function TestsScreen() {
             {['All Tests', 'Full Length Tests', 'Topic Tests', 'PYQ Tests', 'Mock Tests', 'Saved Tests'].map((tab, i) => (
               <button
                 key={tab}
-                className={`pb-4 text-sm font-bold transition-all relative ${i === 0 ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                onClick={() => setActiveTab(i)}
+                className={`pb-4 text-sm font-bold transition-all relative ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
               >
                 {tab}
-                {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
               </button>
             ))}
           </div>
@@ -161,7 +165,20 @@ export function TestsScreen() {
               <div className="flex flex-col items-end gap-3">
                 <div className="flex gap-2">
                   <button className="p-1.5 text-gray-300 hover:text-blue-600"><Bookmark size={18} /></button>
-                  <button className="p-1.5 text-gray-300 hover:text-gray-600"><MoreVertical size={18} /></button>
+                  <div className="relative">
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === i ? null : i); }}
+                      className="p-1.5 text-gray-300 hover:text-gray-600 focus:outline-none"
+                    >
+                      <MoreVertical size={18} />
+                    </button>
+                    {openMenuId === i && (
+                      <div className="absolute right-0 top-8 mt-1 w-32 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
+                        <button onClick={(e) => { e.stopPropagation(); alert('Viewed details'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">View Details</button>
+                        <button onClick={(e) => { e.stopPropagation(); alert('Shared'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <button className="bg-blue-600 text-white px-6 py-2 rounded-xl text-sm font-bold shadow-sm hover:bg-blue-700 transition-all">
                   Start Test

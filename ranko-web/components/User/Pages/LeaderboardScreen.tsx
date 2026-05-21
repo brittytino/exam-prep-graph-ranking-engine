@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Trophy, TrendingUp, Users, Target,
   ChevronDown, Filter, Calendar, ChevronRight,
@@ -28,6 +28,8 @@ const leaders = [
 ];
 
 export function LeaderboardScreen() {
+  const [activeTab, setActiveTab] = useState(0);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6">
 
@@ -61,10 +63,11 @@ export function LeaderboardScreen() {
             {['Overall', 'General Studies', 'Aptitude', 'Indian Polity', 'History', 'Geography', 'Current Affairs'].map((tab, i) => (
               <button
                 key={tab}
-                className={`pb-4 text-sm font-bold transition-all relative ${i === 0 ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                onClick={() => setActiveTab(i)}
+                className={`pb-4 text-sm font-bold transition-all relative ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
               >
                 {tab}
-                {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
               </button>
             ))}
           </div>

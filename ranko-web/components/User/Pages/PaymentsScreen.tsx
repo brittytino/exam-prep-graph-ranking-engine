@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
    ShieldCheck, Wallet, Plus, CreditCard,
    ChevronDown, Download, Info, ArrowRight,
@@ -66,6 +66,9 @@ const transactions = [
 ];
 
 export function PaymentsScreen() {
+   const [activeTab, setActiveTab] = useState(0);
+   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+
    return (
       <div className="flex flex-col lg:flex-row gap-6">
 
@@ -142,14 +145,18 @@ export function PaymentsScreen() {
                </div>
 
                <div className="p-1 px-6 bg-gray-50/50">
-                  <div className="flex gap-8 border-b border-gray-100">
-                     {['All Transactions', 'Subscriptions', 'Purchases', 'Wallet'].map((tab, i) => (
-                        <button key={tab} className={`py-4 text-xs font-bold relative ${i === 0 ? 'text-blue-600' : 'text-gray-400'}`}>
-                           {tab}
-                           {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
-                        </button>
-                     ))}
-                  </div>
+                   <div className="flex gap-8 border-b border-gray-100">
+                      {['All Transactions', 'Subscriptions', 'Purchases', 'Wallet'].map((tab, i) => (
+                         <button 
+                           key={tab} 
+                           onClick={() => setActiveTab(i)}
+                           className={`py-4 text-xs font-bold relative ${activeTab === i ? 'text-blue-600' : 'text-gray-400'}`}
+                         >
+                            {tab}
+                            {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                         </button>
+                      ))}
+                   </div>
                </div>
 
                <div className="overflow-x-auto">
@@ -245,7 +252,17 @@ export function PaymentsScreen() {
                            </div>
                            <p className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">{m.sub}</p>
                         </div>
-                        <MoreVertical size={16} className="text-gray-300 group-hover:text-gray-600" />
+                         <div className="relative">
+                            <button onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === i ? null : i); }} className="text-gray-300 hover:text-gray-600 focus:outline-none">
+                               <MoreVertical size={16} />
+                            </button>
+                            {openMenuId === i && (
+                               <div className="absolute right-0 top-6 mt-1 w-40 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
+                                  <button onClick={() => { alert('Set as primary'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Set as Primary</button>
+                                  <button onClick={() => { alert('Removed'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Remove</button>
+                               </div>
+                            )}
+                         </div>
                      </div>
                   ))}
                </div>

@@ -90,7 +90,7 @@ export function UserTopNav({
   const content = getPageContent(activeTab);
 
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between py-4 md:py-6 px-4 md:px-8 bg-transparent gap-4">
+    <div className="flex flex-col md:flex-row md:items-center justify-between w-full h-full py-4 lg:py-0 px-4 md:px-8 bg-transparent gap-4">
       {/* Welcome Message */}
       <div className="animate-in fade-in slide-in-from-left duration-500">
         <h1 className="text-xl md:text-[26px] font-bold text-[#0F172A] tracking-tight mb-1 flex items-center gap-2">

@@ -55,7 +55,7 @@ export function UserSidebar({ activeTab, setActiveTab, isMobileOpen, onClose }: 
   const sidebarContent = (
     <div className="w-[280px] bg-white h-full border-r border-gray-100 flex flex-col overflow-y-auto no-scrollbar" style={{ userSelect: 'none' }}>
       {/* Logo */}
-      <div className="p-6 pt-8 pb-4 mb-4 sticky top-0 bg-white flex items-center justify-between z-10 border-b">
+      <div className="h-[88px] px-6 mb-4 sticky top-0 bg-white flex items-center justify-between z-10 border-b border-gray-100 shrink-0">
         <div className="flex items-center gap-4">
           <img src="/assets/Ranko-logo.png" alt="Ranko Logo" className="h-8 w-auto object-contain" />
           <h1 className='text-2xl font-bold'>Ranko</h1>

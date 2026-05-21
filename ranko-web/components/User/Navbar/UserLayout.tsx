@@ -39,7 +39,7 @@ export function UserLayout({
       />
 
       <div className="flex-1 flex flex-col h-full overflow-hidden pb-16 lg:pb-0">
-        <header className="bg-white shrink-0 z-10 relative border-b border-slate-100 flex items-center">
+        <header className="bg-white shrink-0 z-10 relative border-b border-slate-100 flex items-center lg:h-[88px]">
           {/* Mobile Menu Button */}
           <button 
             onClick={() => setIsMobileSidebarOpen(true)}
@@ -47,7 +47,7 @@ export function UserLayout({
           >
             <Menu size={24} />
           </button>
-          <div className="flex-1">
+          <div className="flex-1 h-full">
             <UserTopNav 
               activeTab={currentActiveTab} 
               onLogoutClick={() => setShowLogout(true)}

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 const materialCategories = [
-  { name: 'All', icon: <LayoutGrid size={24} />, color: 'text-blue-600', bg: 'bg-blue-50', active: true },
+  { name: 'All', icon: <LayoutGrid size={24} />, color: 'text-blue-600', bg: 'bg-blue-50' },
   { name: 'TNPSC', icon: <Award size={24} />, color: 'text-[#B45309]', bg: 'bg-[#FFFBEB]' },
   { name: 'TNUSRB', icon: <Shield size={24} />, color: 'text-[#1E3A8A]', bg: 'bg-[#EFF6FF]' },
   { name: 'TRB', icon: <GraduationCap size={24} />, color: 'text-[#B91C1C]', bg: 'bg-[#FEF2F2]' },
@@ -120,6 +120,8 @@ const bannerSlides = [
 
 export function MaterialsScreen() {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [activeCategory, setActiveCategory] = useState(0);
+  const [activeTab, setActiveTab] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -174,22 +176,25 @@ export function MaterialsScreen() {
 
         {/* Categories */}
         <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
-          {materialCategories.map((cat) => (
+          {materialCategories.map((cat, i) => {
+            const isActive = activeCategory === i;
+            return (
             <button
               key={cat.name}
+              onClick={() => setActiveCategory(i)}
               className={`flex flex-col items-center justify-center gap-2 aspect-square rounded-[20px] border transition-all duration-300 group
-                ${cat.active
+                ${isActive
                   ? `${cat.bg} border-blue-200 shadow-sm ring-2 ring-blue-500/10`
                   : 'bg-white border-gray-100 hover:border-gray-200 hover:bg-gray-50/50'}`}
             >
-              <div className={`p-2 rounded-xl transition-transform group-hover:scale-110 ${cat.active ? 'bg-white shadow-sm' : ''} ${cat.color}`}>
+              <div className={`p-2 rounded-xl transition-transform group-hover:scale-110 ${isActive ? 'bg-white shadow-sm' : ''} ${cat.color}`}>
                 {cat.icon}
               </div>
-              <span className={`text-[10px] font-black uppercase tracking-tight ${cat.active ? 'text-blue-600' : 'text-gray-400'}`}>
+              <span className={`text-[10px] font-black uppercase tracking-tight ${isActive ? 'text-blue-600' : 'text-gray-400'}`}>
                 {cat.name}
               </span>
             </button>
-          ))}
+          )})}
         </div>
 
         {/* Filter Tabs */}
@@ -198,10 +203,11 @@ export function MaterialsScreen() {
             {['All Materials', 'PDF Notes', 'Video Lectures', 'E-Books', 'Practice Sets'].map((tab, i) => (
               <button
                 key={tab}
-                className={`pb-4 text-sm font-bold transition-all relative ${i === 0 ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                onClick={() => setActiveTab(i)}
+                className={`pb-4 text-sm font-bold transition-all relative ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
               >
                 {tab}
-                {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
               </button>
             ))}
           </div>

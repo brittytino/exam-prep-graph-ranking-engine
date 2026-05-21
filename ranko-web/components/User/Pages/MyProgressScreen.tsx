@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Target, TrendingUp, FileText, Flame, 
   ChevronDown, Info, ArrowRight, Sparkles,
@@ -46,6 +46,8 @@ function Landmark(props: any) {
 }
 
 export function MyProgressScreen() {
+  const [activePeriod, setActivePeriod] = useState(1);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       
@@ -56,7 +58,11 @@ export function MyProgressScreen() {
         <div className="flex justify-between items-center mb-2">
           <div className="flex bg-white rounded-xl p-1 border border-gray-100">
             {['7 Days', '30 Days', 'All Time'].map((p, i) => (
-              <button key={p} className={`px-5 py-2 rounded-lg text-xs font-bold transition-all ${i === 1 ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'text-gray-400 hover:text-gray-600'}`}>
+              <button 
+                key={p} 
+                onClick={() => setActivePeriod(i)}
+                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all ${activePeriod === i ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'text-gray-400 hover:text-gray-600'}`}
+              >
                 {p}
               </button>
             ))}

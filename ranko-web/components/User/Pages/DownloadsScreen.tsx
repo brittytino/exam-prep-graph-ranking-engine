@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Download, Search, Filter, ChevronDown, 
   FileText, Play, List, BookOpen, 
@@ -18,6 +18,9 @@ const downloadList = [
 ];
 
 export function DownloadsScreen() {
+  const [activeTab, setActiveTab] = useState(0);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+
   return (
     <div className="space-y-6">
       
@@ -25,9 +28,13 @@ export function DownloadsScreen() {
       <div className="flex justify-between items-center border-b border-gray-100">
          <div className="flex gap-8 overflow-x-auto no-scrollbar">
             {['All Downloads', 'PDFs', 'Videos', 'Tests', 'Notes'].map((tab, i) => (
-              <button key={tab} className={`py-4 text-sm font-bold relative whitespace-nowrap ${i === 0 ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600 transition-colors'}`}>
+              <button 
+                key={tab} 
+                onClick={() => setActiveTab(i)}
+                className={`py-4 text-sm font-bold relative whitespace-nowrap ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600 transition-colors'}`}
+              >
                 {tab}
-                {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
               </button>
             ))}
          </div>
@@ -92,10 +99,22 @@ export function DownloadsScreen() {
                        <td className="px-6 py-4 text-center text-[11px] font-bold text-[#0F172A]">{item.size}</td>
                        <td className="px-6 py-4 text-[11px] font-bold text-gray-400">{item.date}</td>
                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-center gap-3">
-                             <button className="text-gray-300 hover:text-blue-600 transition-colors"><ExternalLink size={18} /></button>
-                             <button className="text-gray-300 hover:text-gray-600 transition-colors"><MoreVertical size={18} /></button>
-                          </div>
+                           <div className="flex items-center justify-center gap-3 relative">
+                              <button className="text-gray-300 hover:text-blue-600 transition-colors"><ExternalLink size={18} /></button>
+                              <button 
+                                onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === i ? null : i); }}
+                                className="text-gray-300 hover:text-gray-600 transition-colors"
+                              >
+                                <MoreVertical size={18} />
+                              </button>
+                              {openMenuId === i && (
+                                <div className="absolute right-0 top-6 mt-1 w-32 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
+                                  <button onClick={() => { alert('Opened!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Open</button>
+                                  <button onClick={() => { alert('Shared!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
+                                  <button onClick={() => { alert('Deleted!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Delete</button>
+                                </div>
+                              )}
+                           </div>
                        </td>
                     </tr>
                   ))}

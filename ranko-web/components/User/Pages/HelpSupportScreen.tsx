@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   HelpCircle, MessageCircle, Mail, Phone, 
   MessageSquare, ChevronRight, ArrowRight,
@@ -26,6 +26,8 @@ const articles = [
 ];
 
 export function HelpSupportScreen() {
+  const [activeCategory, setActiveCategory] = useState<number | null>(null);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       
@@ -37,13 +39,17 @@ export function HelpSupportScreen() {
            <h2 className="text-lg font-bold text-[#0F172A] mb-4">How can we help you?</h2>
            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
              {categories.map((cat, i) => (
-               <div key={i} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col items-center text-center group hover:border-blue-200 transition-all cursor-pointer">
+               <div 
+                 key={i} 
+                 onClick={() => setActiveCategory(i)}
+                 className={`bg-white rounded-2xl p-6 border shadow-sm flex flex-col items-center text-center group hover:border-blue-200 transition-all cursor-pointer ${activeCategory === i ? 'border-blue-600 ring-1 ring-blue-600' : 'border-gray-100'}`}
+               >
                   <div className={`w-12 h-12 rounded-xl ${cat.bg} ${cat.color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
                      {cat.icon}
                   </div>
                   <h4 className="text-xs font-bold text-[#0F172A] mb-2">{cat.name}</h4>
                   <p className="text-[10px] text-gray-400 font-medium leading-relaxed mb-6">{cat.sub}</p>
-                  <ArrowRight size={16} className="text-blue-600 opacity-0 group-hover:opacity-100 transition-all mt-auto" />
+                  <ArrowRight size={16} className={`text-blue-600 transition-all mt-auto ${activeCategory === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
                </div>
              ))}
            </div>

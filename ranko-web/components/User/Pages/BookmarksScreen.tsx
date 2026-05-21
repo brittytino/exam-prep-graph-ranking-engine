@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Bookmark, Search, Filter, ChevronDown, List, Plus,
   LayoutGrid, FolderPlus, ChevronRight, MoreVertical,
@@ -71,6 +71,10 @@ const bookmarkList = [
 ];
 
 export function BookmarksScreen() {
+  const [activeTab, setActiveTab] = useState(0);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+  const [activeFolder, setActiveFolder] = useState(0);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       
@@ -81,9 +85,13 @@ export function BookmarksScreen() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-gray-100">
            <div className="flex gap-8 overflow-x-auto no-scrollbar pb-px">
               {['All Bookmarks', 'Questions', 'Notes', 'Materials', 'Tests', 'Videos'].map((tab, i) => (
-                <button key={tab} className={`py-4 text-sm font-bold relative whitespace-nowrap ${i === 0 ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600 transition-colors'}`}>
+                <button 
+                  key={tab} 
+                  onClick={() => setActiveTab(i)}
+                  className={`py-4 text-sm font-bold relative whitespace-nowrap ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600 transition-colors'}`}
+                >
                   {tab}
-                  {i === 0 && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+                  {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
                 </button>
               ))}
            </div>
@@ -119,7 +127,24 @@ export function BookmarksScreen() {
                    </div>
                    <div className="flex flex-col items-end gap-2">
                       <span className="text-[10px] font-bold text-gray-400 uppercase">{item.date}</span>
-                      <button className="p-1 text-gray-300 hover:text-gray-600"><MoreVertical size={18} /></button>
+                      <div className="relative">
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuId(openMenuId === i ? null : i);
+                          }}
+                          className="p-1 text-gray-300 hover:text-gray-600"
+                        >
+                          <MoreVertical size={18} />
+                        </button>
+                        {openMenuId === i && (
+                          <div className="absolute right-0 mt-2 w-36 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
+                            <button onClick={(e) => { e.stopPropagation(); alert('Shared!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
+                            <button onClick={(e) => { e.stopPropagation(); alert('Moved to folder!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Move to Folder</button>
+                            <button onClick={(e) => { e.stopPropagation(); alert('Removed!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Remove</button>
+                          </div>
+                        )}
+                      </div>
                    </div>
                 </div>
                 <p className="text-[#64748B] text-xs font-medium mb-4">{item.sub}</p>
@@ -148,20 +173,22 @@ export function BookmarksScreen() {
            
            <div className="space-y-2 mb-6">
               {[
-                { name: 'All Bookmarks', count: 24, active: true },
+                { name: 'All Bookmarks', count: 24 },
                 { name: 'Important Questions', count: 12 },
                 { name: 'Short Notes', count: 5 },
                 { name: 'Current Affairs', count: 3 },
                 { name: 'Revision', count: 4 },
-              ].map((f, i) => (
-                <button key={i} className={`w-full flex items-center justify-between p-3 rounded-xl transition-all ${f.active ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-gray-50/50 text-[#0F172A] hover:bg-gray-50'}`}>
+              ].map((f, i) => {
+                const isActive = activeFolder === i;
+                return (
+                <button key={i} onClick={() => setActiveFolder(i)} className={`w-full flex items-center justify-between p-3 rounded-xl transition-all ${isActive ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-gray-50/50 text-[#0F172A] hover:bg-gray-50'}`}>
                    <div className="flex items-center gap-3">
-                      <div className={`w-2 h-2 rounded-full ${f.active ? 'bg-white' : i % 2 === 0 ? 'bg-orange-400' : 'bg-emerald-400'}`}></div>
+                      <div className={`w-2 h-2 rounded-full ${isActive ? 'bg-white' : i % 2 === 0 ? 'bg-orange-400' : 'bg-emerald-400'}`}></div>
                       <span className="text-xs font-bold">{f.name}</span>
                    </div>
-                   <span className={`text-[10px] font-black ${f.active ? 'text-blue-100' : 'text-gray-400'}`}>{f.count.toString().padStart(2, '0')}</span>
+                   <span className={`text-[10px] font-black ${isActive ? 'text-blue-100' : 'text-gray-400'}`}>{f.count.toString().padStart(2, '0')}</span>
                 </button>
-              ))}
+              )})}
            </div>
            
            <button className="w-full py-3 text-blue-600 text-xs font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-all border-t border-gray-50 pt-4 mt-4">
