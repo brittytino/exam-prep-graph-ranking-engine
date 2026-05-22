@@ -18,7 +18,7 @@ const initialQuestions = [
   { id: 5, text: '5. Explain the causes of the French Revolution.', type: 'Subjective', section: 'History', marks: 5, difficulty: 'Hard', status: 'Active' },
 ];
 
-import { useAdminQuestions } from '@/hooks/admin/useAdminQuestions';
+import { useAdminQuestions } from '@/features/admin/questions/useAdminQuestions';
 
 export function AdminQuestions({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
   const { questions, isLoading, error } = useAdminQuestions();

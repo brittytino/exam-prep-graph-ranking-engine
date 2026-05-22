@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AdminHeader } from '../navbar/AdminHeader';
-import { useCreatorSubmissions } from '@/hooks/admin/useCreatorSubmissions';
+import { useCreatorSubmissions } from '@/features/creator-submissions/useCreatorSubmissions';
 import { CheckCircle, XCircle } from 'lucide-react';
 
 export function AdminCreatorSubmissions() {

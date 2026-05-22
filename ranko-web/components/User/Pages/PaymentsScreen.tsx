@@ -7,7 +7,7 @@ import {
    ChevronRight, HelpCircle, FileText, PhoneCall,
    Check, X, MoreVertical, Award, Sparkles, AlertCircle
 } from 'lucide-react';
-import { usePayments } from '@/hooks/payments/usePayments';
+import { usePayments } from '@/features/payments/usePayments';
 
 const plans = [
    {

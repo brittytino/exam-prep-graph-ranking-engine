@@ -325,27 +325,29 @@ export function MaterialsScreen() {
           </div>
 
           <div className="space-y-5">
-            {[
-              { title: 'TNPSC Previous Year Questions', downloads: '12K Downloads', icon: <FileText size={16} /> },
-              { title: 'General Studies Notes Bundle', downloads: '8.7K Downloads', icon: <FileText size={16} /> },
-              { title: 'Indian Polity – Important Points', downloads: '6.2K Downloads', icon: <FileText size={16} /> },
-            ].map((item, i) => (
-              <div key={i} className="flex gap-4">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  {item.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-bold text-[#0F172A] text-xs truncate">{item.title}</h4>
-                  <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-bold uppercase mt-0.5">
-                    <Download size={10} />
-                    {item.downloads}
+            {isLoading ? (
+              <p className="text-gray-500 text-sm italic">Loading...</p>
+            ) : materialsData && materialsData.length > 0 ? (
+              materialsData.slice(0, 3).map((item, i) => (
+                <div key={item.id} className="flex gap-4">
+                  <div className={`w-8 h-8 rounded-lg ${item.kind === 'pdf' ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'} flex items-center justify-center shrink-0`}>
+                    {item.kind === 'pdf' ? <FileText size={16} /> : <Play size={16} />}
                   </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-bold text-[#0F172A] text-xs truncate">{item.titleEn || item.titleTa}</h4>
+                    <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-bold uppercase mt-0.5">
+                      <Download size={10} />
+                      {item.topicNameEn || 'General'}
+                    </div>
+                  </div>
+                  <button className="text-gray-300 hover:text-blue-600">
+                    <Bookmark size={14} />
+                  </button>
                 </div>
-                <button className="text-gray-300 hover:text-blue-600">
-                  <Bookmark size={14} />
-                </button>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="text-gray-500 text-sm italic">No materials found.</p>
+            )}
           </div>
         </div>
 

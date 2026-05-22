@@ -10,19 +10,10 @@ import {
 } from 'recharts';
 
 import { useAuth } from '@/hooks/auth/useAuth';
-import { useDashboard } from '@/hooks/dashboard/useDashboard';
-import { useRouter } from 'next/navigation';
+import { useDashboard } from '@/features/dashboard/useDashboard';
 
-// Mock Data for charts (until analytics wired)
-const performanceData = [
-  { name: '12 May', value: 35 },
-  { name: '13 May', value: 42 },
-  { name: '14 May', value: 50 },
-  { name: '15 May', value: 48 },
-  { name: '16 May', value: 65 },
-  { name: '17 May', value: 60 },
-  { name: '18 May', value: 78 },
-];
+import { useMaterials } from '@/features/materials/useMaterials';
+import { useRouter } from 'next/navigation';
 
 export function UserDashboard() {
   const { user } = useAuth();
@@ -43,6 +34,23 @@ export function UserDashboard() {
   const dailySession = data?.dailySession;
   const recentAttempts = data?.recentAttempts || [];
   const targetExams = data?.targetExams || [];
+
+  // Derive charts and stats dynamically
+  const performanceData = recentAttempts.slice().reverse().map(attempt => ({
+    name: new Date(attempt.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+    value: attempt.score
+  }));
+
+  const totalTests = recentAttempts.length;
+  const avgAccuracy = totalTests > 0 
+    ? Math.round(recentAttempts.reduce((acc, curr) => acc + curr.accuracy, 0) / totalTests)
+    : 0;
+  const avgScore = totalTests > 0
+    ? Math.round(recentAttempts.reduce((acc, curr) => acc + curr.score, 0) / totalTests)
+    : 0;
+  const { materials: recommendedMaterials, isLoading: isMaterialsLoading } = useMaterials({ limit: 2 });
+  const continueLearningMaterial = recommendedMaterials?.[0]; // Temporarily use the first recommended material
+  const upcomingTests: any[] = []; // No endpoint yet, zero mock data policy
 
   return (
     <div className="space-y-6">
@@ -139,17 +147,17 @@ export function UserDashboard() {
           {/* Stats Row */}
           <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
             {[
-              { label: 'Accuracy', value: '78%', trend: '↑ 12%', color: 'text-emerald-500' },
-              { label: 'Rank', value: '#142', trend: '↑ 32', color: 'text-emerald-500' },
-              { label: 'Tests Completed', value: '24', trend: '↑ 6', color: 'text-emerald-500' },
-              { label: 'Study Time', value: '18h 42m', trend: '↑ 20%', color: 'text-emerald-500' },
-              { label: 'Questions Solved', value: '1,248', trend: '↑ 15%', color: 'text-emerald-500' },
+              { label: 'Accuracy', value: `${avgAccuracy}%`, trend: '-', color: 'text-emerald-500' },
+              { label: 'Rank', value: 'N/A', trend: '-', color: 'text-emerald-500' },
+              { label: 'Tests Completed', value: totalTests.toString(), trend: '-', color: 'text-emerald-500' },
+              { label: 'Study Time', value: '-', trend: '-', color: 'text-emerald-500' },
+              { label: 'Questions Solved', value: '0', trend: '-', color: 'text-emerald-500' },
             ].map((stat, i) => (
               <div key={i} className="flex flex-col">
                 <p className="text-slate-400 text-[10px] font-bold mb-1 uppercase tracking-widest">{stat.label}</p>
                 <div className="flex items-end gap-1.5">
                   <h4 className="text-xl font-black text-slate-900">{stat.value}</h4>
-                  <span className={`${stat.color} text-[10px] font-bold flex items-center mb-0.5`}>{stat.trend}</span>
+                  <span className={`${stat.color} text-[10px] font-bold flex items-center mb-0.5`}>{stat.trend !== '-' ? stat.trend : ''}</span>
                 </div>
               </div>
             ))}
@@ -166,23 +174,28 @@ export function UserDashboard() {
 
               <div className="bg-[#F8FAFC] rounded-2xl p-5 flex gap-4 items-center mb-8 border border-gray-50">
                 <div className="w-16 h-16 bg-white rounded-2xl flex flex-col items-center justify-center relative shadow-sm shrink-0 border border-gray-100">
-                  <img src="/assets/pdf.png" className="w-10 h-10 object-contain" alt="PDF" />
+                  <FileText className="w-10 h-10 text-blue-500" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-bold text-[#0F172A] text-[16px] mb-0.5">Indian Constitution</h4>
-                  <p className="text-[#64748B] text-xs font-medium">Complete Study Notes</p>
+                  <h4 className="font-bold text-[#0F172A] text-[16px] mb-0.5">
+                    {continueLearningMaterial ? (continueLearningMaterial.titleEn || continueLearningMaterial.titleTa) : 'No recent material'}
+                  </h4>
+                  <p className="text-[#64748B] text-xs font-medium">Study Notes</p>
                 </div>
-                <button className="bg-white text-blue-600 font-bold text-[13px] border border-blue-100 rounded-xl px-5 py-2.5 hover:bg-blue-50 transition-all shadow-sm">
+                <button 
+                  className="bg-white text-blue-600 font-bold text-[13px] border border-blue-100 rounded-xl px-5 py-2.5 hover:bg-blue-50 transition-all shadow-sm disabled:opacity-50"
+                  disabled={!continueLearningMaterial}
+                >
                   Continue
                 </button>
               </div>
 
               <div className="mt-auto">
                 <div className="flex justify-between items-center mb-2.5">
-                  <span className="text-[#0F172A] text-[11px] font-black uppercase tracking-wider text-gray-400">65% Completed</span>
+                  <span className="text-[#0F172A] text-[11px] font-black uppercase tracking-wider text-gray-400">0% Completed</span>
                 </div>
                 <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-600 rounded-full shadow-[0_0_8px_rgba(37,99,235,0.3)]" style={{ width: '65%' }}></div>
+                  <div className="h-full bg-blue-600 rounded-full shadow-[0_0_8px_rgba(37,99,235,0.3)]" style={{ width: '0%' }}></div>
                 </div>
               </div>
             </div>
@@ -235,26 +248,28 @@ export function UserDashboard() {
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
               <h3 className="font-bold text-[#0F172A] text-[17px] mb-6">Recommended for You</h3>
               <div className="flex gap-4">
-                <div className="flex-1 bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
-                  <div className="h-24 bg-[#F8FAFC] relative flex items-center justify-center p-4">
-                    <span className="absolute top-2 left-2 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">PDF</span>
-                    <img src="/assets/pdf.png" className="h-12 object-contain" alt="" />
-                  </div>
-                  <div className="p-3">
-                    <h4 className="font-bold text-[#0F172A] text-xs mb-1 line-clamp-1">Economy Quick Notes</h4>
-                    <p className="text-gray-400 text-[10px] font-bold uppercase">85 Pages</p>
-                  </div>
-                </div>
-                <div className="flex-1 bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
-                  <div className="h-24 bg-[#F8FAFC] relative flex items-center justify-center p-4">
-                    <span className="absolute top-2 left-2 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">VIDEO</span>
-                    <img src="/assets/video.png" className="h-12 object-contain" alt="" />
-                  </div>
-                  <div className="p-3">
-                    <h4 className="font-bold text-[#0F172A] text-xs mb-1 line-clamp-1">Geography Full Course</h4>
-                    <p className="text-gray-400 text-[10px] font-bold uppercase">2h 15m</p>
-                  </div>
-                </div>
+                {isMaterialsLoading ? (
+                  <p className="text-gray-500 text-sm italic">Loading materials...</p>
+                ) : recommendedMaterials && recommendedMaterials.length > 0 ? (
+                  recommendedMaterials.map((material) => (
+                    <div key={material.id} className="flex-1 bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
+                      <div className="h-24 bg-[#F8FAFC] relative flex items-center justify-center p-4">
+                        <span className={`absolute top-2 left-2 text-white text-[9px] font-bold px-1.5 py-0.5 rounded ${material.kind === 'video' ? 'bg-blue-600' : 'bg-red-500'}`}>
+                          {material.kind.toUpperCase()}
+                        </span>
+                        <div className="w-12 h-12 flex items-center justify-center bg-white rounded-xl shadow-sm">
+                          {material.kind === 'video' ? <Play className="text-blue-500" /> : <FileText className="text-red-500" />}
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <h4 className="font-bold text-[#0F172A] text-xs mb-1 line-clamp-1">{material.titleEn || material.titleTa}</h4>
+                        <p className="text-gray-400 text-[10px] font-bold uppercase">{material.topicNameEn || 'General'}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-gray-500 text-sm italic">No recommendations yet.</p>
+                )}
               </div>
             </div>
 
@@ -265,10 +280,7 @@ export function UserDashboard() {
                 <button className="text-blue-600 font-bold text-[11px] hover:underline uppercase tracking-widest">View All</button>
               </div>
               <div className="space-y-4">
-                {[
-                  { date: '20', month: 'MAY', title: 'TNPSC Group 4', subtitle: 'Full Length Test 01' },
-                  { date: '22', month: 'MAY', title: 'TNPSC Group 2', subtitle: 'Full Length Test 02' },
-                ].map((test, i) => (
+                {upcomingTests.length > 0 ? upcomingTests.map((test, i) => (
                   <div key={i} className="flex items-center gap-4">
                     <div className="flex flex-col items-center justify-center bg-red-50 text-red-600 rounded-xl w-11 h-11 shrink-0">
                       <span className="text-[9px] font-black leading-none mb-0.5 uppercase">{test.month}</span>
@@ -280,7 +292,9 @@ export function UserDashboard() {
                     </div>
                     <button className="text-blue-600 font-bold text-[11px] border border-gray-100 rounded-lg px-3 py-1.5 hover:bg-gray-50 transition-colors">Start</button>
                   </div>
-                ))}
+                )) : (
+                  <p className="text-gray-500 text-sm italic">No upcoming tests scheduled.</p>
+                )}
               </div>
             </div>
           </div>
@@ -293,27 +307,24 @@ export function UserDashboard() {
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
             <h3 className="font-bold text-[#0F172A] text-[17px] mb-6">Recent Activity</h3>
             <div className="space-y-6">
-              {[
-                { title: 'Full Length Test 01', type: 'Completed', time: '2h ago', score: '72/100', scoreColor: 'text-emerald-600 bg-emerald-50', icon: <FileText size={18} />, iconBg: 'bg-blue-50 text-blue-600' },
-                { title: 'Indian Polity Notes', type: 'Downloaded', time: '5h ago', icon: <Download size={18} />, iconBg: 'bg-purple-50 text-purple-600' },
-                { title: 'Aptitude Practice Set', type: 'Attempted', time: '1d ago', score: '45/50', scoreColor: 'text-amber-600 bg-amber-50', icon: <Check size={18} />, iconBg: 'bg-emerald-50 text-emerald-600' },
-                { title: 'Policy Quick Revision', type: 'Bookmarked', time: '1d ago', icon: <Bookmark size={18} />, iconBg: 'bg-amber-50 text-amber-600' },
-              ].map((activity, i) => (
-                <div key={i} className="flex gap-3.5">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${activity.iconBg}`}>
-                    {activity.icon}
+              {recentAttempts.length > 0 ? recentAttempts.slice(0, 4).map((attempt, i) => (
+                <div key={attempt.id || i} className="flex gap-3.5">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-blue-50 text-blue-600`}>
+                    <FileText size={18} />
                   </div>
                   <div className="flex-1">
                     <div className="flex justify-between items-start">
-                      <h4 className="font-bold text-[#0F172A] text-[13px] leading-tight">{activity.title}</h4>
-                      {activity.score && (
-                        <span className={`${activity.scoreColor} px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ml-2`}>{activity.score}</span>
-                      )}
+                      <h4 className="font-bold text-[#0F172A] text-[13px] leading-tight">Test Attempt</h4>
+                      <span className={`text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ml-2`}>
+                        {attempt.score}/{attempt.max_score}
+                      </span>
                     </div>
-                    <p className="text-gray-400 text-[11px] font-bold mt-1 uppercase tracking-tight">{activity.type} • {activity.time}</p>
+                    <p className="text-gray-400 text-[11px] font-bold mt-1 uppercase tracking-tight">Completed • {new Date(attempt.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                   </div>
                 </div>
-              ))}
+              )) : (
+                <p className="text-gray-500 text-sm italic">No recent activity found.</p>
+              )}
             </div>
             <button className="text-blue-600 font-bold text-[11px] flex items-center gap-1 mt-8 hover:underline uppercase tracking-widest">
               View All Activity <ArrowRight size={14} />
@@ -339,12 +350,12 @@ export function UserDashboard() {
             <div className="mt-6 flex items-center justify-between">
               <div className="text-center">
                 <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Avg Score</p>
-                <p className="text-lg font-black text-[#0F172A]">72%</p>
+                <p className="text-lg font-black text-[#0F172A]">{avgScore}</p>
               </div>
               <div className="w-px h-8 bg-gray-100"></div>
               <div className="text-center">
                 <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Total Tests</p>
-                <p className="text-lg font-black text-[#0F172A]">24</p>
+                <p className="text-lg font-black text-[#0F172A]">{totalTests}</p>
               </div>
             </div>
           </div>

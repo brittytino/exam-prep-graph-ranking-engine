@@ -8,8 +8,9 @@ import {
   Search
 } from 'lucide-react';
 
-import { useLeaderboard } from '@/hooks/leaderboard/useLeaderboard';
-import { useDashboard } from '@/hooks/dashboard/useDashboard';
+import { useLeaderboard } from '@/features/leaderboard/useLeaderboard';
+import { LeaderboardPeriod } from '@/features/leaderboard/leaderboardSchema';
+import { useDashboard } from '@/features/dashboard/useDashboard';
 import { useAuth } from '@/hooks/auth/useAuth';
 
 
@@ -20,8 +21,9 @@ export function LeaderboardScreen() {
   
   const [activeTab, setActiveTab] = useState(0); // This can correspond to exams later
   const selectedExamId = targetExams[activeTab]?.id || targetExams[0]?.id;
+  const [period, setPeriod] = useState<LeaderboardPeriod>("weekly");
 
-  const { data: leaderboardData, isLoading } = useLeaderboard(selectedExamId, "weekly");
+  const { data: leaderboardData, isLoading } = useLeaderboard(selectedExamId, period);
 
   const leaders = leaderboardData?.entries || [];
   const myRank = leaderboardData?.myRank;
@@ -148,20 +150,18 @@ export function LeaderboardScreen() {
             </tbody>
           </table>
 
-          {/* Pagination */}
+          {/* Pagination - Temporarily hidden as backend doesn't support pagination yet, limit is hardcoded to 50 */}
+          {/*
           <div className="p-6 border-t border-gray-100 flex justify-center items-center gap-4">
             <button className="p-2 text-gray-400 hover:text-gray-600"><ChevronLeft size={18} /></button>
             <div className="flex gap-2">
               <button className="w-8 h-8 rounded-lg text-xs font-bold bg-gray-50 text-gray-500">1</button>
               <span className="text-gray-300">...</span>
-              <button className="w-8 h-8 rounded-lg text-xs font-bold bg-gray-50 text-gray-500">13</button>
               <button className="w-8 h-8 rounded-lg text-xs font-bold bg-blue-600 text-white">14</button>
-              <button className="w-8 h-8 rounded-lg text-xs font-bold bg-gray-50 text-gray-500">15</button>
-              <span className="text-gray-300">...</span>
-              <button className="w-8 h-8 rounded-lg text-xs font-bold bg-gray-50 text-gray-500">251</button>
             </div>
             <button className="p-2 text-gray-400 hover:text-gray-600"><ChevronRight size={18} /></button>
           </div>
+          */}
         </div>
       </div>
 
@@ -195,8 +195,15 @@ export function LeaderboardScreen() {
             <div>
               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-3">Time Period</label>
               <div className="relative">
-                <select className="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm font-bold text-gray-700 appearance-none outline-none">
-                  <option>This Week</option>
+                <select 
+                  className="w-full bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm font-bold text-gray-700 appearance-none outline-none"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value as LeaderboardPeriod)}
+                >
+                  <option value="daily">Today</option>
+                  <option value="weekly">This Week</option>
+                  <option value="monthly">This Month</option>
+                  <option value="all_time">All Time</option>
                 </select>
                 <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               </div>

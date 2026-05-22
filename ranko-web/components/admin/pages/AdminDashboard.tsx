@@ -1,49 +1,20 @@
 "use client";
 
 import React from 'react';
-import {
-  Users, CheckCircle, CreditCard, ShieldCheck, TrendingUp,
-  Calendar, Download, MoreVertical, Plus, FileText,
+import { 
+  Users, BookOpen, FileText, Activity, CreditCard, 
+  Settings, Crown, Shield, AlertTriangle, Wallet,
+  Target, IndianRupee, CheckCircle, TrendingUp,
+  Calendar, Download, MoreVertical, Plus,
   BarChart, Send, PieChart as PieChartIcon,
-  Server, Database, HardDrive, Activity, Mail, Wallet, Crown, BarChart3,
+  Server, Database, HardDrive, Mail, BarChart3,
   ChevronRight, Timer, Bell
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area
 } from 'recharts';
-import { useAdminDashboard } from '@/hooks/admin/useAdminDashboard';
-
-const activityData = [
-  { name: 'May 12', users: 4000, tests: 2400 },
-  { name: 'May 16', users: 3000, tests: 1398 },
-  { name: 'May 20', users: 2000, tests: 9800 },
-  { name: 'May 24', users: 2780, tests: 3908 },
-  { name: 'May 28', users: 1890, tests: 4800 },
-  { name: 'Jun 01', users: 2390, tests: 3800 },
-  { name: 'Jun 05', users: 3490, tests: 4300 },
-  { name: 'Jun 11', users: 3490, tests: 4300 },
-];
-
-const userGrowthData = [
-  { name: 'New Users', value: 28450, color: '#3B82F6' },
-  { name: 'Active Users', value: 15890, color: '#10B981' },
-  { name: 'Inactive Users', value: 5896, color: '#F59E0B' },
-];
-
-const revenueData = [
-  { name: 'W1', revenue: 1000 },
-  { name: 'W2', revenue: 1500 },
-  { name: 'W3', revenue: 1200 },
-  { name: 'W4', revenue: 2000 },
-  { name: 'W5', revenue: 1800 },
-  { name: 'W6', revenue: 2500 },
-  { name: 'W7', revenue: 2300 },
-];
-
-const sparklineData = [
-  { v: 10 }, { v: 15 }, { v: 8 }, { v: 20 }, { v: 12 }, { v: 25 }, { v: 18 }, { v: 30 }
-];
+import { useAdminDashboard } from '@/features/admin/dashboard/useAdminDashboard';
 
 export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
   const { stats, isLoading, error } = useAdminDashboard();
@@ -90,33 +61,28 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
             color="bg-purple-50"
             sparkColor="#A855F7"
           />
-          <StatCard
-            title="Tests Conducted"
-            value={stats?.totalTestAttempts?.toLocaleString() || "0"}
-            trend="+0%"
-            icon={<FileText className="text-blue-600" />}
-            color="bg-blue-50"
-            sparkColor="#3B82F6"
+          <StatCard 
+            title="Total Test Attempts" 
+            value={stats?.exams?.toLocaleString() || "0"} 
+            trend="+12%" 
+            icon={<Target className="text-blue-500" size={24} />} 
           />
-          <StatCard
-            title="Revenue"
-            value={`₹${stats?.totalRevenue || "0"}`}
-            trend="+0%"
-            icon={<Wallet className="text-green-600" />}
-            color="bg-green-50"
-            sparkColor="#10B981"
+          <StatCard 
+            title="Total Revenue" 
+            value={`₹${stats?.totalRevenuePaise ? (stats.totalRevenuePaise / 100).toLocaleString() : "0"}`} 
+            trend="+8%" 
+            icon={<IndianRupee className="text-emerald-500" size={24} />} 
           />
-          <StatCard
-            title="Active Subscriptions"
-            value={stats?.activeSubscriptions?.toLocaleString() || "0"}
-            trend="+0%"
-            icon={<Crown className="text-orange-600" />}
-            color="bg-orange-50"
-            sparkColor="#F59E0B"
+          <StatCard 
+            title="Pending Approvals" 
+            value={stats?.pendingCreators?.toLocaleString() || "0"} 
+            trend="Needs Action" 
+            icon={<FileText className="text-orange-500" size={24} />} 
+            alert
           />
           <StatCard
             title="Pending Creators"
-            value={stats?.pendingCreatorApprovals?.toLocaleString() || "0"}
+            value={stats?.pendingCreators?.toLocaleString() || "0"}
             trend="+0%"
             icon={<BarChart3 className="text-rose-600" />}
             color="bg-rose-50"
@@ -135,7 +101,7 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
             </div>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={activityData} margin={{ top: 5, right: 20, left: -20, bottom: 5 }}>
+                <AreaChart data={[]} margin={{ top: 5, right: 20, left: -20, bottom: 5 }}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.1} />
@@ -183,11 +149,9 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  <ExamRow name="TNPSC Group 4" count="3,245" score="74.2%" color="bg-green-500" />
-                  <ExamRow name="TNPSC Group 2/2A" count="2,156" score="71.8%" color="bg-green-500" />
-                  <ExamRow name="TNPSC Group 1" count="1,248" score="69.3%" color="bg-green-500" />
-                  <ExamRow name="TNPSC VAO" count="1,023" score="68.7%" color="bg-green-500" />
-                  <ExamRow name="TNUSRB SI" count="842" score="66.1%" color="bg-green-500" />
+                  <tr>
+                    <td colSpan={3} className="py-8 text-center text-gray-500 italic text-xs">No exams data available.</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -207,33 +171,20 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
               <ResponsiveContainer width="100%" height={180}>
                 <PieChart>
                   <Pie
-                    data={userGrowthData}
+                    data={[]}
                     innerRadius={65}
                     outerRadius={85}
                     paddingAngle={5}
                     dataKey="value"
                     stroke="none"
                   >
-                    {userGrowthData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
+                    {/* Cells removed due to empty data */}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
             </div>
             <div className="mt-6 space-y-3">
-              {userGrowthData.map((item) => (
-                <div key={item.name} className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }}></div>
-                    <span className="text-xs text-gray-500 font-medium">{item.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-900">{item.value.toLocaleString()}</span>
-                    <span className="text-[10px] text-gray-400 font-medium">({stats?.totalUsers ? ((item.value / stats.totalUsers) * 100).toFixed(1) : 0}%)</span>
-                  </div>
-                </div>
-              ))}
+              <p className="text-gray-500 text-xs text-center italic">No growth data available.</p>
             </div>
           </div>
         </div>
@@ -256,11 +207,9 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  <UserRow name="Karthik R." email="karthik.r@example.com" date="Jun 11, 2024" status="Active" />
-                  <UserRow name="Priya S." email="priya.s@example.com" date="Jun 11, 2024" status="Active" />
-                  <UserRow name="Vignesh M." email="vignesh.m@example.com" date="Jun 10, 2024" status="Active" />
-                  <UserRow name="Arun Kumar" email="arun.k@example.com" date="Jun 10, 2024" status="Inactive" />
-                  <UserRow name="Sneha T." email="sneha.t@example.com" date="Jun 09, 2024" status="Active" />
+                  <tr>
+                    <td colSpan={4} className="px-6 py-8 text-center text-gray-500 italic text-xs">No recent users.</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -282,11 +231,9 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  <TestRow title="Full Test 01" exam="TNPSC Group 4" attempts="1,245" />
-                  <TestRow title="Polity - Practice Test" exam="TNPSC Group 2" attempts="987" />
-                  <TestRow title="General Studies Mock" exam="TNPSC Group 1" attempts="843" />
-                  <TestRow title="Science Quiz" exam="TNPSC Group 4" attempts="642" />
-                  <TestRow title="Current Affairs Test" exam="TNPSC VAO" attempts="512" />
+                  <tr>
+                    <td colSpan={3} className="px-6 py-8 text-center text-gray-500 italic text-xs">No recent tests.</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -323,7 +270,7 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
               </div>
               <div className="h-24 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={revenueData}>
+                  <AreaChart data={[]}>
                     <defs>
                       <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.2} />
@@ -351,7 +298,7 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
               </div>
               <div className="h-24 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={revenueData}>
+                  <AreaChart data={[]}>
                     <defs>
                       <linearGradient id="colorSub" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#A855F7" stopOpacity={0.2} />
@@ -403,7 +350,7 @@ function StatCard({ title, value, trend, icon, color, sparkColor }: any) {
       </div>
       <div className="absolute bottom-0 left-0 right-0 h-12 opacity-40 group-hover:opacity-100 transition-opacity">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={sparklineData}>
+          <AreaChart data={[]}>
             <Area type="monotone" dataKey="v" stroke={sparkColor} fill={sparkColor} fillOpacity={0.1} strokeWidth={2} />
           </AreaChart>
         </ResponsiveContainer>

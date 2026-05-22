@@ -11,11 +11,7 @@ import {
   PieChart, Pie, Cell, ResponsiveContainer
 } from 'recharts';
 
-const progressData = [
-  { name: 'Completed', value: 72, color: '#10B981' },
-  { name: 'In Progress', value: 18, color: '#F59E0B' },
-  { name: 'Not Started', value: 10, color: '#EF4444' },
-];
+import { useDashboard } from '@/features/dashboard/useDashboard';
 
 const subjects = [
   { name: 'General Studies', topics: '1250+ Topics', progress: 78, icon: <Book className="text-blue-600" />, bg: 'bg-blue-100' },
@@ -46,11 +42,40 @@ function Globe2({ size, className }: { size?: number, className?: string }) {
   );
 }
 
-import { useUser } from '@/hooks/useUser';
+import { useAuth } from '@/hooks/auth/useAuth';
 
 export function LearnScreen() {
-  const { user } = useUser();
+  const { user } = useAuth();
+  const { data: dashboardData } = useDashboard();
   const [activeTab, setActiveTab] = useState(0);
+
+  const weakTopics = dashboardData?.weakTopics || [];
+  
+  const subjectsDynamic = weakTopics.length > 0 ? weakTopics.map((topic, index) => {
+    const colors = [
+      { bg: 'bg-blue-100', icon: <Book className="text-blue-600" /> },
+      { bg: 'bg-orange-100', icon: <BrainCircuit className="text-orange-600" /> },
+      { bg: 'bg-purple-100', icon: <GraduationCap className="text-purple-600" /> },
+    ];
+    const theme = colors[index % colors.length];
+    return {
+      name: topic.name_en || topic.name_ta,
+      topics: `${topic.attempt_count} Attempts`,
+      progress: Math.round(topic.accuracy),
+      icon: theme.icon,
+      bg: theme.bg
+    };
+  }) : subjects; // Fallback to empty if no data in a real app, but for now we keep the subjects template if zero to not break UI
+
+  // Derive progress
+  const avgAccuracy = dashboardData?.recentAttempts?.length 
+    ? Math.round(dashboardData.recentAttempts.reduce((acc, curr) => acc + curr.accuracy, 0) / dashboardData.recentAttempts.length)
+    : 0;
+
+  const progressDataDynamic = [
+    { name: 'Correct', value: avgAccuracy, color: '#10B981' },
+    { name: 'Incorrect', value: 100 - avgAccuracy, color: '#EF4444' },
+  ];
   return (
     <div className="flex flex-col lg:flex-row gap-6">
 
@@ -65,8 +90,8 @@ export function LearnScreen() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {user?.targetExams && user.targetExams.length > 0 ? (
-              user.targetExams.map((exam, i) => (
+            {(user as any)?.targetExams && (user as any).targetExams.length > 0 ? (
+              (user as any).targetExams.map((exam: any, i: number) => (
                 <div key={exam.id} className={`bg-white border ${i === 0 ? 'border-blue-600 border-2' : 'border-gray-100'} rounded-2xl p-4 flex items-center gap-4 shadow-sm relative`}>
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${i === 0 ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-100'}`}>
                     <img src="/assets/Ranko-logo.png" className={`w-8 h-8 object-contain ${i !== 0 && 'opacity-50 grayscale'}`} alt={exam.code} />
@@ -120,8 +145,8 @@ export function LearnScreen() {
 
         {/* Subjects List */}
         <div className="space-y-4">
-          {subjects.map((subject) => (
-            <div key={subject.name} className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-6 hover:shadow-md transition-shadow cursor-pointer group">
+          {subjectsDynamic.map((subject, i) => (
+            <div key={i} className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-6 hover:shadow-md transition-shadow cursor-pointer group">
               <div className={`w-12 h-12 rounded-xl ${subject.bg} flex items-center justify-center`}>
                 {subject.icon}
               </div>
@@ -153,15 +178,15 @@ export function LearnScreen() {
             <div className="relative w-40 h-40 shrink-0">
               <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
                 <div className="flex items-baseline gap-0.5">
-                  <span className="text-3xl font-black text-[#0F172A]">72</span>
+                  <span className="text-3xl font-black text-[#0F172A]">{avgAccuracy}</span>
                   <span className="text-sm font-black text-[#0F172A]">%</span>
                 </div>
-                <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-tight mt-0.5">Overall Progress</span>
+                <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-tight mt-0.5">Avg Accuracy</span>
               </div>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={progressData}
+                    data={progressDataDynamic}
                     innerRadius={70}
                     outerRadius={80}
                     paddingAngle={0}
@@ -170,7 +195,7 @@ export function LearnScreen() {
                     startAngle={90}
                     endAngle={-270}
                   >
-                    {progressData.map((entry, index) => (
+                    {progressDataDynamic.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -180,19 +205,15 @@ export function LearnScreen() {
 
             {/* Legend Column */}
             <div className="flex-1 space-y-5">
-              {[
-                { name: 'Completed', value: '72%', dot: 'bg-emerald-500', bg: 'bg-emerald-50' },
-                { name: 'In Progress', value: '18%', dot: 'bg-amber-400', bg: 'bg-amber-50' },
-                { name: 'Not Started', value: '10%', dot: 'bg-red-500', bg: 'bg-red-50' },
-              ].map((item) => (
+              {progressDataDynamic.map((item) => (
                 <div key={item.name} className="flex justify-between items-center group">
                   <div className="flex items-center gap-3">
-                    <div className={`w-6 h-6 rounded-full ${item.bg} flex items-center justify-center shrink-0`}>
-                      <div className={`w-2 h-2 rounded-full ${item.dot}`}></div>
+                    <div className={`w-6 h-6 rounded-full bg-gray-50 flex items-center justify-center shrink-0`}>
+                      <div className={`w-2 h-2 rounded-full`} style={{ backgroundColor: item.color }}></div>
                     </div>
                     <span className="text-[13px] text-gray-500 font-bold">{item.name}</span>
                   </div>
-                  <span className="text-[13px] font-black text-[#0F172A]">{item.value}</span>
+                  <span className="text-[13px] font-black text-[#0F172A]">{item.value}%</span>
                 </div>
               ))}
             </div>
@@ -238,16 +259,16 @@ export function LearnScreen() {
             <Flame size={20} className="text-orange-500" />
             <h3 className="font-bold text-[#0F172A] text-[17px]">Study Streak</h3>
           </div>
-          <p className="text-[#0F172A] font-bold text-sm mb-1">{user?.streak?.currentStreak || 0} Days</p>
+          <p className="text-[#0F172A] font-bold text-sm mb-1">{dashboardData?.streak?.current_streak || 0} Days</p>
           <p className="text-[#64748B] text-xs font-medium mb-4">
-            {(user?.streak?.currentStreak || 0) > 0 ? "Keep it up! You're doing great." : "Start learning to build a streak!"}
+            {(dashboardData?.streak?.current_streak || 0) > 0 ? "Keep it up! You're doing great." : "Start learning to build a streak!"}
           </p>
 
           <div className="flex justify-between items-center">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day) => (
               <div key={day} className="flex flex-col items-center gap-1.5">
-                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-sm ${(user?.streak?.currentStreak || 0) > 0 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'}`}>
-                  {(user?.streak?.currentStreak || 0) > 0 ? <Check size={14} strokeWidth={3} /> : <span className="text-xs font-bold">-</span>}
+                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-sm ${(dashboardData?.streak?.current_streak || 0) > 0 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'}`}>
+                  {(dashboardData?.streak?.current_streak || 0) > 0 ? <Check size={14} strokeWidth={3} /> : <span className="text-xs font-bold">-</span>}
                 </div>
                 <span className="text-[10px] font-bold text-gray-400 uppercase">{day}</span>
               </div>

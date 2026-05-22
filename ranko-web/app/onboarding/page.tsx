@@ -3,14 +3,18 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Effect } from "effect";
 
-import { Exam } from '@/lib/schemas/academic';
-import { academicApi } from '@/lib/api/academic';
-import { onboardingApi } from '@/lib/api/onboarding';
+import { academicService } from '@/features/academic/academicService';
+import { onboardingService } from '@/features/onboarding/onboardingService';
+import { Schema } from '@effect/schema';
+import { ExamSchema } from '@/features/admin/exams/adminExamsSchema';
+
+type Exam = Schema.Schema.Type<typeof ExamSchema>;
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const [exams, setExams] = useState<Exam[]>([]);
+  const [exams, setExams] = useState<any[]>([]);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -19,8 +23,8 @@ export default function OnboardingPage() {
   useEffect(() => {
     const fetchExams = async () => {
       try {
-        const res = await academicApi.listExams();
-        setExams(res.exams);
+        const res = await Effect.runPromise(academicService.listExams());
+        setExams(res.exams as any[]);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load exams');
       } finally {
@@ -43,12 +47,12 @@ export default function OnboardingPage() {
     setError('');
 
     try {
-      await onboardingApi.saveStep2({
+      await Effect.runPromise(onboardingService.saveStep2({
         locale: 'en-IN', // Defaulting for now
         targetExamIds: [selectedExamId]
-      });
+      }));
 
-      await onboardingApi.complete();
+      await Effect.runPromise(onboardingService.complete());
 
       // Redirect to dashboard
       router.replace('/user');

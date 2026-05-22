@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useLiveTest } from "@/hooks/test/useLiveTest";
+import { useLiveTest } from "@/features/test-engine/useLiveTest";
 import { 
   ChevronLeft, ChevronRight, Bookmark, AlertCircle, 
   Clock, CheckCircle, Flag, Play, LayoutGrid 
@@ -235,7 +235,7 @@ export function LiveTestScreen({ sessionId }: { sessionId: string }) {
 
           <div className="flex-1 overflow-y-auto p-5">
             <div className="grid grid-cols-5 gap-2">
-              {items.map((item, idx) => {
+              {items.map((item: any, idx: number) => {
                 const isCurrent = idx === currentIndex;
                 const statusColor = getStatusColor(item.question.id);
                 

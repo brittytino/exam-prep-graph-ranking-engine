@@ -1,9 +1,10 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { User } from "../lib/schemas/auth";
-import { authApi } from "../lib/api/auth";
-import { ApiError } from "../lib/api/client";
+import { User } from "../features/auth/authSchema";
+import { authService } from "../features/auth/authService";
+import { UnauthorizedError } from "../lib/effect/Errors";
+import { Effect } from "effect";
 
 interface AuthContextType {
   user: User | null;
@@ -26,10 +27,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      const u = await authApi.getMe();
+      const u = await Effect.runPromise(authService.getMe());
       setUser(u);
     } catch (err) {
-      if (err instanceof ApiError && err.statusCode === 401) {
+      if (err instanceof UnauthorizedError) {
         setUser(null); // Unauthenticated is an expected state
       } else {
         console.error("Auth hydration error:", err);
@@ -55,17 +56,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchUser]);
 
   const loginWithEmail = async (email: string) => {
-    await authApi.loginWithEmail(email);
+    await Effect.runPromise(authService.loginWithEmail(email));
   };
 
   const verifyOtp = async (email: string, otp: string) => {
-    await authApi.verifyOtp(email, otp);
+    await Effect.runPromise(authService.verifyOtp(email, otp));
     await fetchUser();
   };
 
   const logout = async () => {
     try {
-      await authApi.logout();
+      await Effect.runPromise(authService.logout());
     } finally {
       setUser(null);
       window.location.href = "/login"; // Force redirect on logout

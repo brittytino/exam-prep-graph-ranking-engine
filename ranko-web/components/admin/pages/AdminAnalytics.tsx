@@ -13,52 +13,16 @@ import {
   Legend
 } from 'recharts';
 
-const attemptsData = [
-  { name: 'May 12', attempts: 2100, completed: 1200, progress: 800, failed: 100 },
-  { name: 'May 16', attempts: 2500, completed: 1500, progress: 700, failed: 300 },
-  { name: 'May 20', attempts: 2200, completed: 1300, progress: 600, failed: 300 },
-  { name: 'May 24', attempts: 2800, completed: 1800, progress: 700, failed: 300 },
-  { name: 'May 28', attempts: 3200, completed: 2100, progress: 800, failed: 300 },
-  { name: 'Jun 01', attempts: 2900, completed: 1900, progress: 700, failed: 300 },
-  { name: 'Jun 05', attempts: 3500, completed: 2400, progress: 800, failed: 300 },
-  { name: 'Jun 11', attempts: 3300, completed: 2200, progress: 800, failed: 300 },
-];
-
-const scoreDistributionData = [
-  { name: '0-20%', value: 532 },
-  { name: '20-40%', value: 1235 },
-  { name: '40-60%', value: 2845 },
-  { name: '60-80%', value: 3962 },
-  { name: '80-100%', value: 4768 },
-];
-
-const engagementData = [
-  { name: 'Active', value: 4325, color: '#10B981' },
-  { name: 'Inactive', value: 2318, color: '#F59E0B' },
-  { name: 'New', value: 1245, color: '#3B82F6' },
-  { name: 'Churned', value: 654, color: '#F43F5E' },
-];
-
-const categories = [
-  { name: 'General Studies', score: '76.8%', attempts: '8,542', color: 'bg-blue-500' },
-  { name: 'Aptitude & Mental Ability', score: '71.2%', attempts: '6,231', color: 'bg-green-500' },
-  { name: 'General Tamil', score: '69.4%', attempts: '4,813', color: 'bg-orange-500' },
-  { name: 'Current Affairs', score: '74.1%', attempts: '3,982', color: 'bg-purple-500' },
-  { name: 'General Science', score: '72.6%', attempts: '1,774', color: 'bg-rose-500' },
-  { name: 'History', score: '68.3%', attempts: '1,250', color: 'bg-blue-400' },
-  { name: 'Geography', score: '70.2%', attempts: '750', color: 'bg-emerald-500' },
-  { name: 'Polity', score: '67.8%', attempts: '-', color: 'bg-gray-400' },
-];
-
-const topTests = [
-  { name: 'TNPSC Group 4 Full Test 01', attempts: '3,254', score: '72.4%', completion: '68.9%', color: 'bg-blue-600' },
-  { name: 'TNPSC Group 2 Mock Test 03', attempts: '2,145', score: '71.8%', completion: '65.3%', color: 'bg-blue-500' },
-  { name: 'Aptitude Practice Test 05', attempts: '1,987', score: '69.6%', completion: '62.1%', color: 'bg-blue-400' },
-  { name: 'Current Affairs May 2024', attempts: '1,523', score: '74.2%', completion: '70.2%', color: 'bg-blue-300' },
-  { name: 'General Science Test 02', attempts: '1,252', score: '67.5%', completion: '58.7%', color: 'bg-blue-200' },
-];
+import { useAdminAnalytics } from '@/features/admin/useAdminAnalytics';
 
 export function AdminAnalytics() {
+  const { data, isLoading } = useAdminAnalytics();
+
+  const attemptsData = data?.attemptsData || [];
+  const scoreDistributionData = data?.scoreDistributionData || [];
+  const engagementData = data?.engagementData || [];
+  const categories = data?.categories || [];
+  const topTests = data?.topTests || [];
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
       <AdminHeader title="Analytics Overview" breadcrumbs={['Dashboard', 'Analytics', 'Overview']} />
@@ -88,12 +52,12 @@ export function AdminAnalytics() {
 
         {/* Metric Cards */}
         <div className="grid grid-cols-6 gap-6 mb-8">
-          <MetricCard title="Total Tests" value="1,248" trend="+12.6%" icon={<FileText className="text-purple-600" />} color="bg-purple-50" />
-          <MetricCard title="Total Users" value="8,542" trend="+18.3%" icon={<Users className="text-blue-600" />} color="bg-blue-50" />
-          <MetricCard title="Total Attempts" value="25,342" trend="+19.7%" icon={<Zap className="text-orange-600" />} color="bg-orange-50" />
-          <MetricCard title="Average Score" value="72.4%" trend="+6.3%" icon={<CheckCircle className="text-green-600" />} color="bg-green-50" />
-          <MetricCard title="Completion Rate" value="68.9%" trend="+5.3%" icon={<BarChart3 className="text-purple-600" />} color="bg-purple-50" />
-          <MetricCard title="Top Score" value="96.5%" sub="by Karthik R." icon={<Trophy className="text-orange-600" />} color="bg-orange-50" />
+          <MetricCard title="Total Tests" value={data?.totalTests || 0} trend="+0%" icon={<FileText className="text-purple-600" />} color="bg-purple-50" />
+          <MetricCard title="Total Users" value={data?.totalUsers || 0} trend="+0%" icon={<Users className="text-blue-600" />} color="bg-blue-50" />
+          <MetricCard title="Total Attempts" value={data?.totalAttempts || 0} trend="+0%" icon={<Zap className="text-orange-600" />} color="bg-orange-50" />
+          <MetricCard title="Average Score" value={`${data?.averageScore || 0}%`} trend="+0%" icon={<CheckCircle className="text-green-600" />} color="bg-green-50" />
+          <MetricCard title="Completion Rate" value={`${data?.completionRate || 0}%`} trend="+0%" icon={<BarChart3 className="text-purple-600" />} color="bg-purple-50" />
+          <MetricCard title="Top Score" value={`${data?.topScore || 0}%`} sub="Highest Achieved" icon={<Trophy className="text-orange-600" />} color="bg-orange-50" />
         </div>
 
         <div className="flex gap-8">
@@ -109,7 +73,7 @@ export function AdminAnalytics() {
                     </div>
                     <div className="h-64 w-full">
                        <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={attemptsData}>
+                          <LineChart data={[...attemptsData]}>
                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8', fontWeight: 'bold' }} dy={10} />
                              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8', fontWeight: 'bold' }} />
@@ -170,7 +134,7 @@ export function AdminAnalytics() {
                     </div>
                     <div className="h-64 w-full">
                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={scoreDistributionData}>
+                          <BarChart data={[...scoreDistributionData]}>
                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8', fontWeight: 'bold' }} dy={10} />
                              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94A3B8', fontWeight: 'bold' }} />
@@ -240,7 +204,7 @@ export function AdminAnalytics() {
                     <ResponsiveContainer width="100%" height="100%">
                        <PieChart>
                           <Pie
-                             data={engagementData}
+                             data={[...engagementData]}
                              innerRadius={50}
                              outerRadius={70}
                              paddingAngle={5}
@@ -254,7 +218,7 @@ export function AdminAnalytics() {
                        </PieChart>
                     </ResponsiveContainer>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                       <span className="text-lg font-black text-gray-900 leading-none">8,542</span>
+                       <span className="text-lg font-black text-gray-900 leading-none">{data?.totalUsers || 0}</span>
                        <span className="text-[8px] font-black text-gray-400 uppercase tracking-tighter">Total Users</span>
                     </div>
                  </div>
@@ -267,7 +231,7 @@ export function AdminAnalytics() {
                           </div>
                           <div className="text-right">
                              <p className="text-xs font-black text-gray-900 leading-none">{item.value.toLocaleString()}</p>
-                             <p className="text-[9px] text-gray-300 font-bold uppercase">({((item.value / 8542) * 100).toFixed(1)}%)</p>
+                             <p className="text-[9px] text-gray-300 font-bold uppercase">({data?.totalUsers ? ((item.value / data.totalUsers) * 100).toFixed(1) : 0}%)</p>
                           </div>
                        </div>
                     ))}
@@ -279,13 +243,10 @@ export function AdminAnalytics() {
                     <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">Activity Feed</h3>
                     <button className="text-[10px] font-black text-blue-600 uppercase tracking-widest hover:underline">View All</button>
                  </div>
-                 <div className="space-y-6">
-                    <ActivityItem user="Priya S." action="completed" target="TNPSC Group 4 Full Test 01" time="2m ago" icon={<CheckCircle size={12} className="text-green-500" />} />
-                    <ActivityItem user="Arun Kumar" action="created a new test" target="TNPSC Group 2 Mock Test" time="15m ago" icon={<Plus size={12} className="text-blue-500" />} />
-                    <ActivityItem user="Vignesh M." action="scored 96.5% in" target="TNPSC Group 4 Full Test 01" time="1h ago" icon={<Trophy size={12} className="text-orange-500" />} />
-                    <ActivityItem user="Meena R." action="attempted" target="Aptitude Practice Test 05" time="2h ago" icon={<Clock size={12} className="text-blue-500" />} />
-                    <ActivityItem user="Suresh B." action="joined the platform" target="" time="3h ago" icon={<Users size={12} className="text-green-500" />} />
-                 </div>
+                  <div className="space-y-6">
+                     {/* Static Activity Feed since there is no endpoint for it yet */}
+                     <p className="text-gray-500 text-xs italic">No recent activity found.</p>
+                  </div>
                  <button className="w-full mt-8 py-3 bg-gray-50 border border-gray-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-blue-600 hover:bg-blue-100 transition-all">
                     View All Activity
                  </button>

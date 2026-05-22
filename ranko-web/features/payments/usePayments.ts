@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { paymentsApi } from "../../lib/api/payments";
-import { z } from "zod";
-import { CreateOrderRequestSchema } from "../../lib/schemas/payments";
+import { Effect } from "effect";
+import { paymentsService } from "./paymentsService";
+import { CreateOrderDto } from "./paymentsSchema";
 
 declare global {
   interface Window {
@@ -13,12 +13,12 @@ export function usePayments() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const checkout = async (params: z.infer<typeof CreateOrderRequestSchema>, onSuccess?: () => void) => {
+  const checkout = async (params: CreateOrderDto, onSuccess?: () => void) => {
     setIsProcessing(true);
     setError(null);
     try {
-      // 1. Create Order on backend
-      const order = await paymentsApi.createOrder(params);
+      // 1. Create Order on backend using Effect
+      const order = await Effect.runPromise(paymentsService.createOrder(params));
       
       // 2. Load Razorpay script if not loaded
       if (!window.Razorpay) {
@@ -41,12 +41,14 @@ export function usePayments() {
         order_id: order.orderId,
         handler: async function (response: any) {
           try {
-            // 4. Verify Payment on backend
-            const verifyRes = await paymentsApi.verifyPayment({
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
+            // 4. Verify Payment on backend using Effect
+            const verifyRes = await Effect.runPromise(
+              paymentsService.verifyPayment({
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              })
+            );
 
             if (verifyRes.success) {
               if (onSuccess) onSuccess();

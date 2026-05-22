@@ -21,7 +21,7 @@ const testsList = [
   { id: 'TEST-000133', title: 'Geography Mock Test 01', category: 'Geography', questions: 100, duration: '1h 45m', attempts: '5,214', status: 'Archived', date: 'May 28, 2024' },
 ];
 
-import { useAdminExams } from '@/hooks/admin/useAdminExams';
+import { useAdminExams } from '@/features/admin/exams/useAdminExams';
 
 export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
   const [activeTabLocal, setActiveTabLocal] = useState('All Tests');

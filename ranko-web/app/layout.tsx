@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '../providers/AuthProvider';
+import QueryProvider from '../providers/QueryProvider';
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -23,9 +24,11 @@ export default function RootLayout({
   return (
     <html lang="ta-IN" className={montserrat.className}>
       <body>
-        <AuthProvider>
-          <main>{children}</main>
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <main>{children}</main>
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

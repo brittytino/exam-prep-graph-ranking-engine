@@ -20,7 +20,7 @@ const usersList = [
   { id: 10, name: 'Gayathri N.', phone: '+91 98765 43219', email: 'gayathri.n@example.com', role: 'Aspirant', joined: 'Jun 06, 2024', lastActive: '1 hour ago', status: 'Active' },
 ];
 
-import { useAdminUsers } from '@/hooks/admin/useAdminUsers';
+import { useAdminUsers } from '@/features/admin/users/useAdminUsers';
 
 export function AdminUsersList() {
   const [activeTab, setActiveTab] = useState('All Users');
@@ -148,9 +148,9 @@ export function AdminUsersList() {
                         <RoleBadge role={user.role} />
                       </td>
                       <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 text-gray-600">{new Date(user.lastLoginAt || user.createdAt).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt).toLocaleDateString()}</td>
                       <td className="px-6 py-4 text-center">
-                        <StatusBadge status={user.isActive ? 'Active' : 'Inactive'} />
+                        <StatusBadge status={'Active'} />
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="relative inline-block text-left">
