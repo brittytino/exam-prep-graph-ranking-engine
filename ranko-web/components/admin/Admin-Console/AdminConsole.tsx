@@ -24,6 +24,7 @@ import { AdminReportBuilder } from '../pages/AdminReportBuilder';
 import { AdminScheduleReports } from '../pages/AdminScheduleReports';
 import { AdminReportDetail } from '../pages/AdminReportDetail';
 import { AdminAnnouncements } from '../pages/AdminAnnouncements';
+import { AdminCreatorSubmissions } from '../pages/AdminCreatorSubmissions';
 
 export function AdminConsole() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -77,6 +78,8 @@ export function AdminConsole() {
         return <AdminActivityLogs />;
       case 'announcements':
         return <AdminAnnouncements />;
+      case 'submissions':
+        return <AdminCreatorSubmissions />;
       default:
         return (
           <div className="flex-1 flex items-center justify-center bg-[#F8FAFC]">

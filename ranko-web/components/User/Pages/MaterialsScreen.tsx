@@ -7,6 +7,8 @@ import {
   ChevronRight, ArrowRight, Star, Check, Award, Shield,
   GraduationCap, BookOpen, Landmark, MoreHorizontal
 } from 'lucide-react';
+import { useMaterials } from '@/hooks/materials/useMaterials';
+import { materialsApi } from '@/lib/api/materials';
 
 const materialCategories = [
   { name: 'All', icon: <LayoutGrid size={24} />, color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -19,73 +21,6 @@ const materialCategories = [
   { name: 'More', icon: <MoreHorizontal size={24} />, color: 'text-gray-400', bg: 'bg-gray-50' },
 ];
 
-const materials = [
-  {
-    title: 'Indian Polity – Complete Study Notes',
-    subject: 'General Studies',
-    exam: 'TNPSC Group 4',
-    type: 'PDF',
-    pages: '120 Pages',
-    updated: 'Updated 2 days ago',
-    downloads: '1.2K Downloads',
-    tag: 'Free',
-    tagColor: 'text-emerald-600 bg-emerald-50',
-    icon: <FileText size={24} className="text-red-500" />,
-    iconBg: 'bg-red-50'
-  },
-  {
-    title: 'Geography of India – Video Course',
-    subject: 'General Studies',
-    exam: 'TNPSC Group 2',
-    type: 'Video',
-    pages: '8 Videos',
-    updated: '4h 32m',
-    downloads: '845 Enrolled',
-    tag: 'Premium',
-    tagColor: 'text-amber-600 bg-amber-50',
-    icon: <Play size={24} className="text-purple-500" />,
-    iconBg: 'bg-purple-50'
-  },
-  {
-    title: 'Aptitude – Quantitative Ability PDF',
-    subject: 'Aptitude',
-    exam: 'All Exams',
-    type: 'PDF',
-    pages: '85 Pages',
-    updated: 'Updated 5 days ago',
-    downloads: '2.3K Downloads',
-    tag: '₹49',
-    tagColor: 'text-blue-600 bg-blue-50',
-    icon: <FileText size={24} className="text-red-500" />,
-    iconBg: 'bg-red-50'
-  },
-  {
-    title: 'Indian Economy – Quick Revision Notes',
-    subject: 'General Studies',
-    exam: 'TNPSC Group 1',
-    type: 'PDF',
-    pages: '60 Pages',
-    updated: 'Updated 1 week ago',
-    downloads: '980 Downloads',
-    tag: 'Free',
-    tagColor: 'text-emerald-600 bg-emerald-50',
-    icon: <FileText size={24} className="text-emerald-500" />,
-    iconBg: 'bg-emerald-50'
-  },
-  {
-    title: 'Environment & Ecology – Full Course',
-    subject: 'General Studies',
-    exam: 'TNPSC Group 2',
-    type: 'Video',
-    pages: '12 Videos',
-    updated: '6h 15m',
-    downloads: '1.1K Enrolled',
-    tag: 'Premium',
-    tagColor: 'text-amber-600 bg-amber-50',
-    icon: <Play size={24} className="text-orange-500" />,
-    iconBg: 'bg-orange-50'
-  },
-];
 
 const bannerSlides = [
   {
@@ -129,6 +64,23 @@ export function MaterialsScreen() {
     }, 3000);
     return () => clearInterval(timer);
   }, []);
+
+  const { data: materialsData, isLoading } = useMaterials();
+  const [openingMaterial, setOpeningMaterial] = useState<string | null>(null);
+
+  const handleOpenMaterial = async (id: string) => {
+    try {
+      setOpeningMaterial(id);
+      const res = await materialsApi.getSignedUrl(id);
+      if (res.signedUrl) {
+        window.open(res.signedUrl, '_blank');
+      }
+    } catch (e) {
+      alert("Failed to open material");
+    } finally {
+      setOpeningMaterial(null);
+    }
+  };
 
   const slide = bannerSlides[currentSlide];
   return (
@@ -221,47 +173,61 @@ export function MaterialsScreen() {
 
         {/* Materials List */}
         <div className="space-y-4">
-          {materials.map((item, i) => (
-            <div key={i} className="bg-white border border-gray-100 rounded-2xl p-5 flex gap-6 hover:shadow-md transition-shadow group cursor-pointer">
-              <div className={`w-16 h-16 rounded-2xl ${item.iconBg} flex items-center justify-center shrink-0`}>
-                <img
-                  src={item.type === 'PDF' ? '/assets/pdf.png' : '/assets/video.png'}
-                  className="w-10 h-10 object-contain"
-                  alt={item.type}
-                />
-              </div>
-              <div className="flex-1">
-                <div className="flex justify-between items-start mb-1">
-                  <h4 className="font-bold text-[#0F172A] text-lg leading-tight group-hover:text-blue-600 transition-colors">{item.title}</h4>
-                  <span className={`px-3 py-1 rounded-lg text-xs font-bold ${item.tagColor}`}>{item.tag}</span>
-                </div>
-                <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
-                  <span className="flex items-center gap-1.5 text-gray-500">{item.subject}</span>
-                  <div className="w-1 h-1 rounded-full bg-gray-200"></div>
-                  <span>{item.exam}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-1.5 text-gray-500 text-xs font-bold">
-                      <span className="text-gray-400">{item.pages}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-gray-500 text-xs font-bold uppercase">
-                      <span className="text-gray-400">{item.updated}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-1.5 text-gray-500 text-xs font-bold">
-                      <Download size={14} className="text-gray-300" />
-                      {item.downloads}
-                    </div>
-                    <button className="p-1 text-gray-300 hover:text-blue-600">
-                      <Bookmark size={18} />
-                    </button>
-                  </div>
-                </div>
-              </div>
+          {isLoading ? (
+            <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-gray-500">
+              Loading materials...
             </div>
-          ))}
+          ) : materialsData.length === 0 ? (
+            <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-gray-500">
+              No materials found.
+            </div>
+          ) : (
+            materialsData.map((item) => (
+              <div 
+                key={item.id} 
+                onClick={() => handleOpenMaterial(item.id)}
+                className={`bg-white border border-gray-100 rounded-2xl p-5 flex gap-6 hover:shadow-md transition-shadow group cursor-pointer ${openingMaterial === item.id ? 'opacity-70' : ''}`}
+              >
+                <div className={`w-16 h-16 rounded-2xl ${item.kind === 'pdf' ? 'bg-red-50' : 'bg-purple-50'} flex items-center justify-center shrink-0`}>
+                  <img
+                    src={item.kind === 'pdf' ? '/assets/pdf.png' : '/assets/video.png'}
+                    className="w-10 h-10 object-contain"
+                    alt={item.kind}
+                  />
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-start mb-1">
+                    <h4 className="font-bold text-[#0F172A] text-lg leading-tight group-hover:text-blue-600 transition-colors">
+                      {item.titleEn || item.titleTa}
+                    </h4>
+                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${item.isPremium ? 'text-amber-600 bg-amber-50' : 'text-emerald-600 bg-emerald-50'}`}>
+                      {item.isPremium ? (item.pricePaise > 0 ? `₹${item.pricePaise / 100}` : 'Premium') : 'Free'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
+                    <span className="flex items-center gap-1.5 text-gray-500">{item.topicNameEn || item.topicNameTa || "General"}</span>
+                    <div className="w-1 h-1 rounded-full bg-gray-200"></div>
+                    <span>{item.examNameEn || "All Exams"}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-1.5 text-gray-500 text-xs font-bold">
+                        <span className="text-gray-400">{item.totalPages ? `${item.totalPages} Pages` : ''}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-1.5 text-gray-500 text-xs font-bold">
+                        {openingMaterial === item.id && <span className="text-blue-500">Opening...</span>}
+                      </div>
+                      <button className="p-1 text-gray-300 hover:text-blue-600" onClick={(e) => e.stopPropagation()}>
+                        <Bookmark size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

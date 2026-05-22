@@ -5,8 +5,9 @@ import {
    ShieldCheck, Wallet, Plus, CreditCard,
    ChevronDown, Download, Info, ArrowRight,
    ChevronRight, HelpCircle, FileText, PhoneCall,
-   Check, X, MoreVertical, Award, Sparkles
+   Check, X, MoreVertical, Award, Sparkles, AlertCircle
 } from 'lucide-react';
+import { usePayments } from '@/hooks/payments/usePayments';
 
 const plans = [
    {
@@ -68,6 +69,31 @@ const transactions = [
 export function PaymentsScreen() {
    const [activeTab, setActiveTab] = useState(0);
    const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+   const { checkout, isProcessing, error } = usePayments();
+
+   const handlePlanSelect = (amount: number, planName: string) => {
+     checkout({
+       itemType: 'plan',
+       itemId: planName.toLowerCase(), // In reality this would be an actual plan ID
+       amountPaise: amount * 100
+     }, () => {
+       alert("Subscription successful!");
+     });
+   };
+
+   const handleWalletTopup = () => {
+     const amtStr = prompt("Enter amount to add to wallet (in ₹):");
+     if (!amtStr) return;
+     const amt = parseInt(amtStr, 10);
+     if (isNaN(amt) || amt <= 0) return alert("Invalid amount");
+
+     checkout({
+       itemType: 'wallet_topup',
+       amountPaise: amt * 100
+     }, () => {
+       alert("Wallet recharge successful!");
+     });
+   };
 
    return (
       <div className="flex flex-col lg:flex-row gap-6">
@@ -109,8 +135,12 @@ export function PaymentsScreen() {
                      </div>
                      <p className="text-gray-400 text-[10px] font-bold uppercase mb-8">Billed monthly</p>
 
-                     <button className={`w-full py-4 rounded-2xl font-bold mb-8 transition-all ${plan.popular ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700' : 'bg-gray-50 text-blue-600 hover:bg-blue-100'}`}>
-                        {plan.popular ? 'Get Premium' : 'Select Plan'}
+                     <button 
+                       onClick={() => handlePlanSelect(parseInt(plan.price.replace('₹', '').replace(',', ''), 10), plan.name)}
+                       disabled={isProcessing}
+                       className={`w-full py-4 rounded-2xl font-bold mb-8 transition-all ${plan.popular ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700' : 'bg-gray-50 text-blue-600 hover:bg-blue-100'} disabled:opacity-50`}
+                     >
+                        {isProcessing ? 'Processing...' : plan.popular ? 'Get Premium' : 'Select Plan'}
                      </button>
 
                      <div className="space-y-4 flex-1">
@@ -211,7 +241,11 @@ export function PaymentsScreen() {
                      <h4 className="text-2xl font-bold text-[#0F172A]">₹250.00</h4>
                      <p className="text-[10px] text-gray-400 font-bold uppercase mt-1">Use wallet balance for faster checkout</p>
                   </div>
-                  <button className="bg-blue-50 text-blue-600 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-blue-100 transition-all">
+                  <button 
+                    onClick={handleWalletTopup}
+                    disabled={isProcessing}
+                    className="bg-blue-50 text-blue-600 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-blue-100 transition-all disabled:opacity-50"
+                  >
                      <Plus size={14} /> Add Money
                   </button>
                </div>

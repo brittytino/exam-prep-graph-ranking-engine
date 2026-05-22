@@ -12,6 +12,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area
 } from 'recharts';
+import { useAdminDashboard } from '@/hooks/admin/useAdminDashboard';
 
 const activityData = [
   { name: 'May 12', users: 4000, tests: 2400 },
@@ -45,6 +46,12 @@ const sparklineData = [
 ];
 
 export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
+  const { stats, isLoading, error } = useAdminDashboard();
+
+  if (isLoading) {
+    return <div className="flex-1 flex items-center justify-center">Loading...</div>;
+  }
+
   return (
     <div className="flex-1 flex flex-col h-full bg-admin-bg" style={{ zoom: 1 }}>
       <main className="flex-1 overflow-y-auto p-6 custom-scrollbar">
@@ -77,40 +84,40 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
           <StatCard
             title="Total Users"
-            value="50,236"
-            trend="+12.5%"
+            value={stats?.totalUsers?.toLocaleString() || "0"}
+            trend="+0%"
             icon={<Users className="text-purple-600" />}
             color="bg-purple-50"
             sparkColor="#A855F7"
           />
           <StatCard
             title="Tests Conducted"
-            value="12,842"
-            trend="+16.8%"
+            value={stats?.totalTestAttempts?.toLocaleString() || "0"}
+            trend="+0%"
             icon={<FileText className="text-blue-600" />}
             color="bg-blue-50"
             sparkColor="#3B82F6"
           />
           <StatCard
             title="Revenue"
-            value="₹18,75,320"
-            trend="+22.4%"
+            value={`₹${stats?.totalRevenue || "0"}`}
+            trend="+0%"
             icon={<Wallet className="text-green-600" />}
             color="bg-green-50"
             sparkColor="#10B981"
           />
           <StatCard
             title="Active Subscriptions"
-            value="8,923"
-            trend="+11.3%"
+            value={stats?.activeSubscriptions?.toLocaleString() || "0"}
+            trend="+0%"
             icon={<Crown className="text-orange-600" />}
             color="bg-orange-50"
             sparkColor="#F59E0B"
           />
           <StatCard
-            title="Avg. Score"
-            value="72.4%"
-            trend="+5.7%"
+            title="Pending Creators"
+            value={stats?.pendingCreatorApprovals?.toLocaleString() || "0"}
+            trend="+0%"
             icon={<BarChart3 className="text-rose-600" />}
             color="bg-rose-50"
             sparkColor="#F43F5E"
@@ -194,7 +201,7 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
             </div>
             <div className="flex-1 flex items-center justify-center relative min-h-[180px]">
               <div className="absolute inset-0 flex items-center justify-center flex-col pt-4">
-                <span className="text-2xl font-bold text-gray-900">50,236</span>
+                <span className="text-2xl font-bold text-gray-900">{stats?.totalUsers?.toLocaleString() || "0"}</span>
                 <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Total Users</span>
               </div>
               <ResponsiveContainer width="100%" height={180}>
@@ -223,7 +230,7 @@ export function AdminDashboard({ setActiveTab }: { setActiveTab: (tab: string) =
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-gray-900">{item.value.toLocaleString()}</span>
-                    <span className="text-[10px] text-gray-400 font-medium">({((item.value / 50236) * 100).toFixed(1)}%)</span>
+                    <span className="text-[10px] text-gray-400 font-medium">({stats?.totalUsers ? ((item.value / stats.totalUsers) * 100).toFixed(1) : 0}%)</span>
                   </div>
                 </div>
               ))}

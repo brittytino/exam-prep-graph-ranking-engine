@@ -4,13 +4,9 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-interface Exam {
-  id: string;
-  code: string;
-  name_ta: string;
-  name_en: string;
-  sort_order: number;
-}
+import { Exam } from '@/lib/schemas/academic';
+import { academicApi } from '@/lib/api/academic';
+import { onboardingApi } from '@/lib/api/onboarding';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -23,12 +19,8 @@ export default function OnboardingPage() {
   useEffect(() => {
     const fetchExams = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/exams`, {
-          credentials: 'include',
-        });
-        if (!res.ok) throw new Error('Failed to fetch exams');
-        const data = await res.json();
-        setExams(data.data || data.exams || []);
+        const res = await academicApi.listExams();
+        setExams(res.exams);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load exams');
       } finally {
@@ -51,22 +43,12 @@ export default function OnboardingPage() {
     setError('');
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/onboarding`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ examIds: [selectedExamId] }),
+      await onboardingApi.saveStep2({
+        locale: 'en-IN', // Defaulting for now
+        targetExamIds: [selectedExamId]
       });
 
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          result?.error || 'Failed to save exam selection'
-        );
-      }
+      await onboardingApi.complete();
 
       // Redirect to dashboard
       router.replace('/user');
@@ -228,14 +210,14 @@ export default function OnboardingPage() {
                 {/* Exam info */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: '4px', color: 'var(--text-primary)' }}>
-                    {exam.name_en}
+                    {exam.nameEn}
                   </div>
                   <div style={{
                     fontSize: '0.85rem',
                     color: 'var(--text-secondary)',
                     fontFamily: 'var(--font-noto-tamil), sans-serif',
                   }}>
-                    {exam.name_ta}
+                    {exam.nameTa}
                   </div>
                 </div>
 

@@ -9,9 +9,11 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 
-import { useUser } from '@/hooks/useUser';
+import { useAuth } from '@/hooks/auth/useAuth';
+import { useDashboard } from '@/hooks/dashboard/useDashboard';
+import { useRouter } from 'next/navigation';
 
-// Mock Data for charts
+// Mock Data for charts (until analytics wired)
 const performanceData = [
   { name: '12 May', value: 35 },
   { name: '13 May', value: 42 },
@@ -23,9 +25,24 @@ const performanceData = [
 ];
 
 export function UserDashboard() {
-  const { user } = useUser();
-  const currentStreak = user?.streak?.currentStreak || 0;
-  const bestStreak = user?.streak?.bestStreak || 0;
+  const { user } = useAuth();
+  const router = useRouter();
+  
+  // Use targetExams[0] from user or let the backend decide
+  const { data, isLoading } = useDashboard();
+  
+  React.useEffect(() => {
+    if (data?.onboardingRequired) {
+      router.push('/onboarding');
+    }
+  }, [data, router]);
+
+  const currentStreak = data?.streak?.current_streak || 0;
+  const bestStreak = data?.streak?.best_streak || 0;
+  const weakTopics = data?.weakTopics || [];
+  const dailySession = data?.dailySession;
+  const recentAttempts = data?.recentAttempts || [];
+  const targetExams = data?.targetExams || [];
 
   return (
     <div className="space-y-6">
@@ -77,8 +94,11 @@ export function UserDashboard() {
             <h3 className="font-bold text-[#1D4ED8] text-[18px] mb-1 leading-tight">Start Daily Mini Test</h3>
             <p className="text-[#64748B] text-xs font-medium mb-5">10 Questions • 10 Minutes</p>
 
-            <button className="flex items-center gap-2 text-[#1D4ED8] font-bold text-sm hover:bg-white transition-all bg-white/80 px-5 py-2.5 rounded-xl shadow-sm border border-white w-fit">
-              Start Now <ArrowRight size={14} />
+            <button 
+              className="flex items-center gap-2 text-[#1D4ED8] font-bold text-sm hover:bg-white transition-all bg-white/80 px-5 py-2.5 rounded-xl shadow-sm border border-white w-fit"
+              onClick={() => router.push(dailySession?.test_session_id ? `/test/live/${dailySession.test_session_id}` : '/daily')}
+            >
+              {dailySession?.test_session_id ? "Resume Session" : "Start Now"} <ArrowRight size={14} />
             </button>
           </div>
           <img
@@ -178,23 +198,33 @@ export function UserDashboard() {
               </div>
 
               <div className="space-y-6">
-                {[
-                  { name: 'Indian Polity', score: 42, color: 'bg-blue-600', icon: 'bg-blue-50 text-blue-600' },
-                  { name: 'Aptitude', score: 50, color: 'bg-blue-400', icon: 'bg-blue-50 text-blue-400' },
-                  { name: 'Economy', score: 55, color: 'bg-purple-500', icon: 'bg-purple-50 text-purple-500' },
-                  { name: 'History', score: 60, color: 'bg-orange-500', icon: 'bg-orange-50 text-orange-500' },
-                ].map((topic) => (
-                  <div key={topic.name} className="flex items-center gap-4">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${topic.icon}`}>
-                      <BookOpen size={14} />
-                    </div>
-                    <span className="text-[#0F172A] text-[14px] font-bold w-24">{topic.name}</span>
-                    <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className={`h-full ${topic.color} rounded-full`} style={{ width: `${topic.score}%` }}></div>
-                    </div>
-                    <span className="text-[#0F172A] text-xs font-black w-8 text-right">{topic.score}%</span>
-                  </div>
-                ))}
+                {weakTopics.length > 0 ? (
+                  weakTopics.map((topic, i) => {
+                    const colors = [
+                      { color: 'bg-blue-600', icon: 'bg-blue-50 text-blue-600' },
+                      { color: 'bg-blue-400', icon: 'bg-blue-50 text-blue-400' },
+                      { color: 'bg-purple-500', icon: 'bg-purple-50 text-purple-500' },
+                      { color: 'bg-orange-500', icon: 'bg-orange-50 text-orange-500' },
+                    ];
+                    const theme = colors[i % colors.length] || colors[0];
+                    return (
+                      <div key={topic.id} className="flex items-center gap-4">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${theme.icon}`}>
+                          <BookOpen size={14} />
+                        </div>
+                        <span className="text-[#0F172A] text-[14px] font-bold w-24 truncate" title={topic.name_en || topic.name_ta}>
+                          {topic.name_en || topic.name_ta}
+                        </span>
+                        <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div className={`h-full ${theme.color} rounded-full`} style={{ width: `${Math.round(topic.accuracy)}%` }}></div>
+                        </div>
+                        <span className="text-[#0F172A] text-xs font-black w-8 text-right">{Math.round(topic.accuracy)}%</span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-gray-500 text-sm italic">Take more tests to see your weak topics.</p>
+                )}
               </div>
             </div>
           </div>

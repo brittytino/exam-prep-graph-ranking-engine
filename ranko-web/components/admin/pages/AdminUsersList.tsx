@@ -20,8 +20,22 @@ const usersList = [
   { id: 10, name: 'Gayathri N.', phone: '+91 98765 43219', email: 'gayathri.n@example.com', role: 'Aspirant', joined: 'Jun 06, 2024', lastActive: '1 hour ago', status: 'Active' },
 ];
 
+import { useAdminUsers } from '@/hooks/admin/useAdminUsers';
+
 export function AdminUsersList() {
   const [activeTab, setActiveTab] = useState('All Users');
+  const [page, setPage] = useState(1);
+  const { users, isLoading, error, fetchUsers, changeRole } = useAdminUsers();
+
+  const handleRoleChange = (userId: string, currentRole: string) => {
+    const roles = ['user', 'creator', 'admin'];
+    const newRole = prompt(`Enter new role for user (options: ${roles.join(', ')}):`, currentRole);
+    if (newRole && roles.includes(newRole)) {
+      changeRole(userId, newRole as any);
+    } else if (newRole) {
+      alert("Invalid role.");
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]">
@@ -112,34 +126,45 @@ export function AdminUsersList() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {usersList.map(user => (
-                  <tr key={user.id} className="hover:bg-gray-50/50 transition-colors group">
-                    <td className="px-6 py-4"><input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" /></td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} className="w-9 h-9 rounded-full bg-gray-100" alt={user.name} />
-                        <div>
-                          <p className="font-medium text-gray-900">{user.name}</p>
-                          <p className="text-xs text-gray-500">{user.phone}</p>
+                {isLoading ? (
+                  <tr><td colSpan={8} className="text-center py-8">Loading users...</td></tr>
+                ) : users.length === 0 ? (
+                  <tr><td colSpan={8} className="text-center py-8">No users found.</td></tr>
+                ) : (
+                  users.map(user => (
+                    <tr key={user.id} className="hover:bg-gray-50/50 transition-colors group">
+                      <td className="px-6 py-4"><input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" /></td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.fullName || user.id}`} className="w-9 h-9 rounded-full bg-gray-100" alt={user.fullName || 'User'} />
+                          <div>
+                            <p className="font-medium text-gray-900">{user.fullName || 'No Name'}</p>
+                            <p className="text-xs text-gray-500">{user.phoneNumber}</p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-gray-600">{user.email}</td>
-                    <td className="px-6 py-4">
-                      <RoleBadge role={user.role} />
-                    </td>
-                    <td className="px-6 py-4 text-gray-600">{user.joined}</td>
-                    <td className="px-6 py-4 text-gray-600">{user.lastActive}</td>
-                    <td className="px-6 py-4 text-center">
-                      <StatusBadge status={user.status} />
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button className="text-gray-400 hover:text-gray-900">
-                        <MoreVertical className="w-5 h-5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-6 py-4 text-gray-600">{user.email || 'N/A'}</td>
+                      <td className="px-6 py-4">
+                        <RoleBadge role={user.role} />
+                      </td>
+                      <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-gray-600">{new Date(user.lastLoginAt || user.createdAt).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-center">
+                        <StatusBadge status={user.isActive ? 'Active' : 'Inactive'} />
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="relative inline-block text-left">
+                          <button onClick={() => handleRoleChange(user.id, user.role)} className="text-blue-600 hover:text-blue-800 text-xs font-bold mr-2">
+                            Change Role
+                          </button>
+                          <button className="text-gray-400 hover:text-gray-900">
+                            <MoreVertical className="w-5 h-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -200,12 +225,12 @@ function StatCard({ title, value, trend, trendUp, icon, color }: any) {
 
 function RoleBadge({ role }: { role: string }) {
   const styles: Record<string, string> = {
-    'Aspirant': 'bg-blue-50 text-blue-600',
-    'Admin': 'bg-purple-50 text-purple-600',
-    'Moderator': 'bg-green-50 text-green-600',
+    'user': 'bg-blue-50 text-blue-600',
+    'admin': 'bg-purple-50 text-purple-600',
+    'creator': 'bg-green-50 text-green-600',
   };
   return (
-    <span className={`inline-flex px-2.5 py-1 rounded text-xs font-medium ${styles[role] || 'bg-gray-50 text-gray-600'}`}>
+    <span className={`inline-flex px-2.5 py-1 rounded text-xs font-medium uppercase ${styles[role] || 'bg-gray-50 text-gray-600'}`}>
       {role}
     </span>
   );

@@ -18,8 +18,18 @@ const initialQuestions = [
   { id: 5, text: '5. Explain the causes of the French Revolution.', type: 'Subjective', section: 'History', marks: 5, difficulty: 'Hard', status: 'Active' },
 ];
 
+import { useAdminQuestions } from '@/hooks/admin/useAdminQuestions';
+
 export function AdminQuestions({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
-  const [selectedQ, setSelectedQ] = useState(initialQuestions[0]);
+  const { questions, isLoading, error } = useAdminQuestions();
+  const [selectedQ, setSelectedQ] = useState<any>(null);
+
+  // If initial questions are loaded, pick the first
+  React.useEffect(() => {
+    if (questions && questions.length > 0 && !selectedQ) {
+      setSelectedQ(questions[0]);
+    }
+  }, [questions, selectedQ]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
@@ -101,44 +111,50 @@ export function AdminQuestions({ setActiveTab }: { setActiveTab: (tab: string) =
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {initialQuestions.map((q) => (
-                          <tr 
-                             key={q.id} 
-                             onClick={() => setSelectedQ(q)}
-                             className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedQ.id === q.id ? 'bg-blue-50/30' : ''}`}
-                          >
-                             <td className="px-8 py-5">
-                                <div className={`w-4 h-4 rounded border border-gray-300 transition-colors ${selectedQ.id === q.id ? 'bg-blue-600 border-blue-600' : ''}`} />
-                             </td>
-                             <td className="px-4 py-5">
-                                <p className="text-[11px] font-black text-gray-900 uppercase tracking-tighter line-clamp-2 leading-relaxed">
-                                   {q.text}
-                                </p>
-                             </td>
-                             <td className="px-8 py-5">
-                                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest whitespace-nowrap">{q.type}</span>
-                             </td>
-                             <td className="px-8 py-5 font-bold text-gray-500 uppercase tracking-tighter text-[11px] whitespace-nowrap">{q.section}</td>
-                             <td className="px-8 py-5 text-center font-black text-gray-900">{q.marks}</td>
-                             <td className="px-8 py-5 text-center">
-                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest ${
-                                   q.difficulty === 'Easy' ? 'bg-green-50 text-green-600' :
-                                   q.difficulty === 'Medium' ? 'bg-orange-50 text-orange-600' :
-                                   'bg-rose-50 text-rose-600'
-                                }`}>{q.difficulty}</span>
-                             </td>
-                             <td className="px-8 py-5 text-center">
-                                <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-widest rounded-lg">{q.status}</span>
-                             </td>
-                             <td className="px-8 py-5 text-right whitespace-nowrap">
-                                <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                   <button className="p-2 text-gray-300 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"><Edit2 size={14} /></button>
-                                   <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all"><Copy size={14} /></button>
-                                   <button className="p-2 text-gray-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={14} /></button>
-                                </div>
-                             </td>
-                          </tr>
-                        ))}
+                        {isLoading ? (
+                          <tr><td colSpan={8} className="text-center py-8">Loading questions...</td></tr>
+                        ) : questions.length === 0 ? (
+                          <tr><td colSpan={8} className="text-center py-8">No questions available.</td></tr>
+                        ) : (
+                          questions.map((q) => (
+                            <tr 
+                              key={q.id} 
+                              onClick={() => setSelectedQ(q)}
+                              className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedQ?.id === q.id ? 'bg-blue-50/30' : ''}`}
+                            >
+                              <td className="px-8 py-5">
+                                  <div className={`w-4 h-4 rounded border border-gray-300 transition-colors ${selectedQ?.id === q.id ? 'bg-blue-600 border-blue-600' : ''}`} />
+                              </td>
+                              <td className="px-4 py-5">
+                                  <p className="text-[11px] font-black text-gray-900 uppercase tracking-tighter line-clamp-2 leading-relaxed">
+                                    {q.questionTextEn || q.text}
+                                  </p>
+                              </td>
+                              <td className="px-8 py-5">
+                                  <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest whitespace-nowrap">{q.type}</span>
+                              </td>
+                              <td className="px-8 py-5 font-bold text-gray-500 uppercase tracking-tighter text-[11px] whitespace-nowrap">{q.topic?.nameEn || 'N/A'}</td>
+                              <td className="px-8 py-5 text-center font-black text-gray-900">{q.marks}</td>
+                              <td className="px-8 py-5 text-center">
+                                  <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest ${
+                                    q.difficulty === 'EASY' ? 'bg-green-50 text-green-600' :
+                                    q.difficulty === 'MEDIUM' ? 'bg-orange-50 text-orange-600' :
+                                    'bg-rose-50 text-rose-600'
+                                  }`}>{q.difficulty}</span>
+                              </td>
+                              <td className="px-8 py-5 text-center">
+                                  <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-widest rounded-lg">{q.status || 'Active'}</span>
+                              </td>
+                              <td className="px-8 py-5 text-right whitespace-nowrap">
+                                  <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button className="p-2 text-gray-300 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"><Edit2 size={14} /></button>
+                                    <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all"><Copy size={14} /></button>
+                                    <button className="p-2 text-gray-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={14} /></button>
+                                  </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                    </table>
                 </div>
@@ -167,37 +183,40 @@ export function AdminQuestions({ setActiveTab }: { setActiveTab: (tab: string) =
                    <button className="p-1.5 text-gray-300 hover:text-gray-900 transition-colors"><X size={18} /></button>
                 </div>
 
+                {selectedQ && (
                 <div className="space-y-6">
                    <div className="p-6 bg-gray-50 rounded-2xl border border-gray-100">
                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Question Preview</p>
-                      <p className="text-[13px] font-black text-gray-900 leading-relaxed uppercase tracking-tighter mb-6">{selectedQ.text}</p>
+                      <p className="text-[13px] font-black text-gray-900 leading-relaxed uppercase tracking-tighter mb-6">{selectedQ.questionTextEn || selectedQ.text}</p>
                       
                       {selectedQ.options && (
                          <div className="space-y-3">
-                            {selectedQ.options.map((opt, i) => (
+                            {selectedQ.options.map((opt: any, i: number) => {
+                               const isCorrect = Array.isArray(selectedQ.correct) ? selectedQ.correct.includes(i) : selectedQ.correct === i;
+                               return (
                                <div key={i} className={`flex items-center gap-3 p-3 rounded-xl border transition-all ${
-                                  i === selectedQ.correct ? 'bg-green-50 border-green-200 shadow-sm' : 'bg-white border-transparent'
+                                  isCorrect ? 'bg-green-50 border-green-200 shadow-sm' : 'bg-white border-transparent'
                                }`}>
                                   <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                                     i === selectedQ.correct ? 'border-green-500 bg-green-500' : 'border-gray-200'
+                                     isCorrect ? 'border-green-500 bg-green-500' : 'border-gray-200'
                                   }`}>
-                                     {i === selectedQ.correct && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                     {isCorrect && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                                   </div>
                                   <span className={`text-[11px] font-bold uppercase tracking-tight ${
-                                     i === selectedQ.correct ? 'text-green-700' : 'text-gray-600'
-                                  }`}>{String.fromCharCode(65 + i)}. {opt}</span>
+                                     isCorrect ? 'text-green-700' : 'text-gray-600'
+                                  }`}>{String.fromCharCode(65 + i)}. {opt.textEn || opt}</span>
                                </div>
-                            ))}
+                            )})}
                          </div>
                       )}
                    </div>
 
                    <div className="space-y-4">
                       <DetailRow label="Type" value={selectedQ.type} />
-                      <DetailRow label="Section" value={selectedQ.section} />
+                      <DetailRow label="Section" value={selectedQ.topic?.nameEn || selectedQ.section || 'N/A'} />
                       <DetailRow label="Marks" value={selectedQ.marks} />
-                      <DetailRow label="Difficulty" value={selectedQ.difficulty} color={selectedQ.difficulty === 'Easy' ? 'text-green-600' : 'text-orange-600'} />
-                      <DetailRow label="Status" value={selectedQ.status} color="text-blue-600" />
+                      <DetailRow label="Difficulty" value={selectedQ.difficulty} color={selectedQ.difficulty === 'EASY' ? 'text-green-600' : 'text-orange-600'} />
+                      <DetailRow label="Status" value={selectedQ.status || 'Active'} color="text-blue-600" />
                    </div>
 
                    <div className="pt-6 border-t border-gray-50">
@@ -227,6 +246,7 @@ export function AdminQuestions({ setActiveTab }: { setActiveTab: (tab: string) =
                       Edit Question
                    </button>
                 </div>
+                )}
              </div>
           </div>
         </div>

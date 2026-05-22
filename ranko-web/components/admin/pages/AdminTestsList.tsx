@@ -21,9 +21,18 @@ const testsList = [
   { id: 'TEST-000133', title: 'Geography Mock Test 01', category: 'Geography', questions: 100, duration: '1h 45m', attempts: '5,214', status: 'Archived', date: 'May 28, 2024' },
 ];
 
+import { useAdminExams } from '@/hooks/admin/useAdminExams';
+
 export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) => void }) {
-  const [activeTab, setActiveTabLocal] = useState('All Tests');
-  const [selectedTest, setSelectedTest] = useState<any>(testsList[0]);
+  const [activeTabLocal, setActiveTabLocal] = useState('All Tests');
+  const { exams, isLoading, error } = useAdminExams();
+  const [selectedTest, setSelectedTest] = useState<any>(null);
+
+  React.useEffect(() => {
+    if (exams && exams.length > 0 && !selectedTest) {
+      setSelectedTest(exams[0]);
+    }
+  }, [exams, selectedTest]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]">
@@ -68,7 +77,7 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
                   <button
                     key={tab}
                     onClick={() => setActiveTabLocal(tab)}
-                    className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab
+                    className={`pb-3 text-sm font-medium border-b-2 transition-colors ${activeTabLocal === tab
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-gray-500 hover:text-gray-700'
                       }`}
@@ -120,42 +129,48 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {testsList.map(test => (
-                    <tr
-                      key={test.id}
-                      onClick={() => setSelectedTest(test)}
-                      className={`transition-colors cursor-pointer group ${selectedTest?.id === test.id ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}`}
-                    >
-                      <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
-                        <input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className={`p-2 rounded-lg ${test.status === 'Draft' ? 'bg-orange-50 text-orange-500' : 'bg-purple-50 text-purple-500'}`}>
-                            <FileText className="w-4 h-4" />
+                  {isLoading ? (
+                    <tr><td colSpan={8} className="text-center py-8">Loading tests...</td></tr>
+                  ) : exams.length === 0 ? (
+                    <tr><td colSpan={8} className="text-center py-8">No tests found.</td></tr>
+                  ) : (
+                    exams.map(test => (
+                      <tr
+                        key={test.id}
+                        onClick={() => setSelectedTest(test)}
+                        className={`transition-colors cursor-pointer group ${selectedTest?.id === test.id ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}`}
+                      >
+                        <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
+                          <input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${!test.isActive ? 'bg-orange-50 text-orange-500' : 'bg-purple-50 text-purple-500'}`}>
+                              <FileText className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-gray-900">{test.nameEn}</p>
+                              <p className="text-xs text-gray-500">{!test.isActive ? 'Draft saved on' : 'Published on'} {new Date(test.createdAt).toLocaleDateString()}</p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-medium text-gray-900">{test.title}</p>
-                            <p className="text-xs text-gray-500">{test.status === 'Draft' ? 'Draft saved on' : 'Published on'} {test.date}</p>
+                        </td>
+                        <td className="px-6 py-4 text-gray-600">Exam Category</td>
+                        <td className="px-6 py-4 text-center text-gray-600">N/A</td>
+                        <td className="px-6 py-4 text-center text-gray-600">N/A</td>
+                        <td className="px-6 py-4 text-center text-gray-900 font-medium">N/A</td>
+                        <td className="px-6 py-4 text-center">
+                          <StatusBadge status={test.isActive ? 'Published' : 'Draft'} />
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
+                            <button className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"><Eye className="w-4 h-4" /></button>
+                            <button className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"><Edit className="w-4 h-4" /></button>
+                            <button className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"><MoreVertical className="w-4 h-4" /></button>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-gray-600">{test.category}</td>
-                      <td className="px-6 py-4 text-center text-gray-600">{test.questions}</td>
-                      <td className="px-6 py-4 text-center text-gray-600">{test.duration}</td>
-                      <td className="px-6 py-4 text-center text-gray-900 font-medium">{test.attempts}</td>
-                      <td className="px-6 py-4 text-center">
-                        <StatusBadge status={test.status} />
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
-                          <button className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"><Eye className="w-4 h-4" /></button>
-                          <button className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"><Edit className="w-4 h-4" /></button>
-                          <button className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"><MoreVertical className="w-4 h-4" /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -190,9 +205,9 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
           <div className="w-1/3 min-w-[350px] bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col h-[calc(100vh-140px)] sticky top-0 overflow-y-auto custom-scrollbar">
             <div className="p-6 border-b border-gray-100 flex justify-between items-start">
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2 pr-8">{selectedTest.title}</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2 pr-8">{selectedTest.nameEn}</h3>
                 <div className="flex items-center gap-3">
-                  <StatusBadge status={selectedTest.status} />
+                  <StatusBadge status={selectedTest.isActive ? 'Published' : 'Draft'} />
                   <span className="text-xs text-gray-500 font-medium">ID: {selectedTest.id}</span>
                 </div>
               </div>
@@ -219,17 +234,17 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
               <div className="bg-gray-50 p-5 rounded-xl border border-gray-100">
                 <h4 className="text-sm font-bold text-gray-900 mb-4">Test Information</h4>
                 <div className="space-y-4">
-                  <InfoRow label="Category" value={selectedTest.category} />
+                  <InfoRow label="Category" value="Exam Category" />
                   <div className="flex justify-between items-start gap-4">
                     <span className="text-sm text-gray-500 min-w-[100px]">Description</span>
-                    <span className="text-sm text-gray-900 text-right">Full length test covering all sections as per the latest pattern.</span>
+                    <span className="text-sm text-gray-900 text-right">{selectedTest.descriptionEn || 'No description available.'}</span>
                   </div>
-                  <InfoRow label="Total Questions" value={selectedTest.questions} />
-                  <InfoRow label="Total Marks" value="300" />
-                  <InfoRow label="Duration" value={selectedTest.duration} />
-                  <InfoRow label="Negative Marking" value="0.25" />
+                  <InfoRow label="Total Questions" value="N/A" />
+                  <InfoRow label="Total Marks" value="N/A" />
+                  <InfoRow label="Duration" value="N/A" />
+                  <InfoRow label="Negative Marking" value="N/A" />
                   <InfoRow label="Language" value="English, Tamil" />
-                  <InfoRow label="Published On" value={`${selectedTest.date} at 10:30 AM`} />
+                  <InfoRow label="Published On" value={`${new Date(selectedTest.createdAt).toLocaleDateString()} at 10:30 AM`} />
                   <div className="flex justify-between items-center py-2 border-t border-gray-200 mt-2">
                     <span className="text-sm text-gray-500">Created By</span>
                     <div className="flex items-center gap-2">

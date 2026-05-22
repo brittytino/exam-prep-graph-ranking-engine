@@ -8,27 +8,30 @@ import {
   Search
 } from 'lucide-react';
 
-const leaderStats = [
-  { label: 'My Rank', value: '#142', sub: 'of 12,530', trend: '↑ 32', icon: <Trophy size={18} />, color: 'text-purple-600', bg: 'bg-purple-50' },
-  { label: 'Percentile', value: 'Top 81.24%', sub: 'better than last week', trend: '↑ 5.32%', icon: <Target size={18} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-  { label: 'Score', value: '8124', sub: 'this week', trend: '↑ 428', icon: <Star size={18} />, color: 'text-orange-600', bg: 'bg-orange-50' },
-  { label: 'Total Participants', value: '12,530', sub: 'this week', trend: '↑ 1,250', icon: <Users size={18} />, color: 'text-blue-600', bg: 'bg-blue-50' },
-];
+import { useLeaderboard } from '@/hooks/leaderboard/useLeaderboard';
+import { useDashboard } from '@/hooks/dashboard/useDashboard';
+import { useAuth } from '@/hooks/auth/useAuth';
 
-const leaders = [
-  { rank: 1, name: 'Arun Prakash', score: 9524, accuracy: '96%', tests: 28, trend: '↑ 12', trendColor: 'text-emerald-500', isTop: true, medal: <Trophy size={20} className="text-amber-500" /> },
-  { rank: 2, name: 'Priya Natarajan', score: 9187, accuracy: '94%', tests: 26, trend: '↑ 8', trendColor: 'text-emerald-500', isTop: true, medal: <Trophy size={20} className="text-slate-400" /> },
-  { rank: 3, name: 'Vigneshwaran S', score: 8891, accuracy: '93%', tests: 24, trend: '↑ 5', trendColor: 'text-emerald-500', isTop: true, medal: <Trophy size={20} className="text-orange-600" /> },
-  { rank: 4, name: 'Karthik M', score: 8723, accuracy: '92%', tests: 23, trend: '↓ 1', trendColor: 'text-rose-500' },
-  { rank: 5, name: 'Sneha R', score: 8456, accuracy: '90%', tests: 25, trend: '↑ 3', trendColor: 'text-emerald-500' },
-  { rank: 142, name: 'Satish Kumar (You)', score: 8124, accuracy: '88%', tests: 24, trend: '↑ 32', trendColor: 'text-emerald-500', isUser: true },
-  { rank: 143, name: 'Dinesh Kumar', score: 8102, accuracy: '87%', tests: 21, trend: '↓ 4', trendColor: 'text-rose-500' },
-  { rank: 144, name: 'Monisha A', score: 8088, accuracy: '87%', tests: 22, trend: '–', trendColor: 'text-gray-400' },
-  { rank: 145, name: 'Gokul S', score: 8051, accuracy: '86%', tests: 20, trend: '↑ 2', trendColor: 'text-emerald-500' },
-];
 
 export function LeaderboardScreen() {
-  const [activeTab, setActiveTab] = useState(0);
+  const { user } = useAuth();
+  const { data: dashboardData } = useDashboard();
+  const targetExams = dashboardData?.targetExams || [];
+  
+  const [activeTab, setActiveTab] = useState(0); // This can correspond to exams later
+  const selectedExamId = targetExams[activeTab]?.id || targetExams[0]?.id;
+
+  const { data: leaderboardData, isLoading } = useLeaderboard(selectedExamId, "weekly");
+
+  const leaders = leaderboardData?.entries || [];
+  const myRank = leaderboardData?.myRank;
+  const totalParticipants = leaderboardData?.total || 0;
+
+  const leaderStats = [
+    { label: 'My Rank', value: myRank ? `#${myRank}` : 'Unranked', sub: `of ${totalParticipants}`, trend: '-', icon: <Trophy size={18} />, color: 'text-purple-600', bg: 'bg-purple-50' },
+    { label: 'Percentile', value: myRank ? `Top ${((myRank / totalParticipants) * 100).toFixed(1)}%` : 'N/A', sub: 'overall', trend: '-', icon: <Target size={18} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { label: 'Total Participants', value: totalParticipants.toLocaleString(), sub: 'this week', trend: '-', icon: <Users size={18} />, color: 'text-blue-600', bg: 'bg-blue-50' },
+  ];
 
   return (
     <div className="flex flex-col lg:flex-row gap-6">
@@ -59,17 +62,20 @@ export function LeaderboardScreen() {
 
         {/* Categories Tab */}
         <div className="flex justify-between items-center border-b border-gray-100">
-          <div className="flex gap-8">
-            {['Overall', 'General Studies', 'Aptitude', 'Indian Polity', 'History', 'Geography', 'Current Affairs'].map((tab, i) => (
+          <div className="flex gap-8 overflow-x-auto pb-1">
+            {targetExams.map((exam, i) => (
               <button
-                key={tab}
+                key={exam.id}
                 onClick={() => setActiveTab(i)}
-                className={`pb-4 text-sm font-bold transition-all relative ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+                className={`pb-4 text-sm font-bold transition-all relative whitespace-nowrap ${activeTab === i ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
               >
-                {tab}
+                {exam.nameTa || exam.nameEn || exam.code}
                 {activeTab === i && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
               </button>
             ))}
+            {targetExams.length === 0 && (
+              <span className="pb-4 text-sm font-bold text-gray-400">Loading exams...</span>
+            )}
           </div>
         </div>
 
@@ -87,35 +93,58 @@ export function LeaderboardScreen() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {leaders.map((leader, i) => (
-                <tr key={i} className={`group transition-colors ${leader.isUser ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}`}>
-                  <td className="px-6 py-4">
-                    {leader.medal ? (
-                      <div className="flex items-center justify-center">{leader.medal}</div>
-                    ) : (
-                      <span className={`text-xs font-bold ${leader.isUser ? 'text-blue-600' : 'text-gray-400'}`}>{leader.rank}</span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${leader.name}`}
-                        className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200"
-                        alt={leader.name}
-                      />
-                      <span className={`text-xs font-bold ${leader.isUser ? 'text-blue-600' : 'text-[#0F172A]'}`}>{leader.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs font-black ${leader.isTop ? 'text-blue-600' : leader.isUser ? 'text-blue-600' : 'text-[#0F172A]'}`}>{leader.score}</span>
-                  </td>
-                  <td className="px-6 py-4 text-xs font-bold text-emerald-500">{leader.accuracy}</td>
-                  <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{leader.tests}</td>
-                  <td className="px-6 py-4 text-xs font-bold">
-                    <span className={leader.trendColor}>{leader.trend}</span>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-gray-500 font-medium">
+                    Loading leaderboard...
                   </td>
                 </tr>
-              ))}
+              ) : leaders.length > 0 ? (
+                leaders.map((leader, i) => {
+                  const isUser = leader.userId === user?.id;
+                  const isTop = leader.rank <= 3;
+                  let medal = null;
+                  if (leader.rank === 1) medal = <Trophy size={20} className="text-amber-500" />;
+                  else if (leader.rank === 2) medal = <Trophy size={20} className="text-slate-400" />;
+                  else if (leader.rank === 3) medal = <Trophy size={20} className="text-orange-600" />;
+
+                  return (
+                    <tr key={leader.userId} className={`group transition-colors ${isUser ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}`}>
+                      <td className="px-6 py-4">
+                        {medal ? (
+                          <div className="flex items-center justify-center">{medal}</div>
+                        ) : (
+                          <span className={`text-xs font-bold ${isUser ? 'text-blue-600' : 'text-gray-400'}`}>{leader.rank}</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={leader.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${leader.displayName}`}
+                            className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200"
+                            alt={leader.displayName || "User"}
+                          />
+                          <span className={`text-xs font-bold ${isUser ? 'text-blue-600' : 'text-[#0F172A]'}`}>{leader.displayName || "Anonymous User"}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`text-xs font-black ${isTop ? 'text-blue-600' : isUser ? 'text-blue-600' : 'text-[#0F172A]'}`}>{leader.score}</span>
+                      </td>
+                      <td className="px-6 py-4 text-xs font-bold text-emerald-500">-</td>
+                      <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">-</td>
+                      <td className="px-6 py-4 text-xs font-bold">
+                        <span className="text-gray-400">-</span>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-gray-500 font-medium">
+                    No leaderboard data available for this exam.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
 
@@ -203,20 +232,26 @@ export function LeaderboardScreen() {
         <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
           <h3 className="font-bold text-[#0F172A] text-[17px] mb-6">Top 3 This Week</h3>
           <div className="space-y-5 mb-6">
-            {leaders.slice(0, 3).map((leader, i) => (
-              <div key={i} className="flex items-center justify-between">
+            {leaders.slice(0, 3).map((leader, i) => {
+              let medal = null;
+              if (leader.rank === 1) medal = <Trophy size={20} className="text-amber-500" />;
+              else if (leader.rank === 2) medal = <Trophy size={20} className="text-slate-400" />;
+              else if (leader.rank === 3) medal = <Trophy size={20} className="text-orange-600" />;
+              
+              return (
+              <div key={leader.userId} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  {leader.medal ? leader.medal : <span className="text-xs font-bold text-gray-400">{leader.rank}</span>}
+                  {medal ? medal : <span className="text-xs font-bold text-gray-400">{leader.rank}</span>}
                   <img
-                    src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${leader.name}`}
+                    src={leader.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${leader.displayName}`}
                     className="w-8 h-8 rounded-full bg-gray-100"
                     alt=""
                   />
-                  <span className="text-xs font-bold text-[#0F172A] truncate w-24">{leader.name}</span>
+                  <span className="text-xs font-bold text-[#0F172A] truncate w-24">{leader.displayName || "Anonymous"}</span>
                 </div>
                 <span className="text-xs font-black text-blue-600">{leader.score}</span>
               </div>
-            ))}
+            )})}
           </div>
           <button className="w-full py-3 rounded-xl border border-gray-100 text-blue-600 text-xs font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-all">
             View All Leaders <ArrowRight size={14} />

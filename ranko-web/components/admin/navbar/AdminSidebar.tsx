@@ -5,7 +5,7 @@ import {
   Home, Users, FileText, BookOpen, Layers, FolderOpen, Bookmark,
   BarChart2, PieChart, Activity, Megaphone, Bell, Mail,
   CreditCard, Tag, DollarSign, RefreshCw, Settings, Shield, Menu,
-  ChevronRight, ExternalLink, X, ChevronLeft
+  ChevronRight, ExternalLink, X, ChevronLeft, CheckCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -50,6 +50,7 @@ export function AdminSidebar({
         { id: 'courses', label: 'Courses', icon: <Layers size={18} /> },
         { id: 'content', label: 'Content', icon: <FolderOpen size={18} /> },
         { id: 'materials', label: 'Materials', icon: <Menu size={18} /> },
+        { id: 'submissions', label: 'Submissions', icon: <CheckCircle size={18} /> },
         { id: 'categories', label: 'Categories', icon: <Bookmark size={18} /> },
       ]
     },
