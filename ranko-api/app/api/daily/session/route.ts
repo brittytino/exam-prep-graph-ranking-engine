@@ -32,7 +32,19 @@ export async function GET(request: NextRequest) {
       const testProgram = getTestSessionEffect(dailySession.test_session_id, session.sub);
       const testSession = await TestsRuntime.runPromise(testProgram).catch(() => null);
       if (testSession) {
-        const questions = (testSession.items || []).map((item: any, idx: number) => {
+        interface QItem {
+          question: {
+            id: string;
+            questionTa: string | null;
+            questionEn: string | null;
+            optionsTa: string[] | null;
+            optionsEn: string[] | null;
+            marks: number | null;
+            negativeMarks: number | null;
+          };
+        }
+        const sessionWithItems = testSession as unknown as { items?: QItem[] };
+        const questions = (sessionWithItems.items || []).map((item, idx: number) => {
           const q = item.question;
           return {
             questionId: q.id,
