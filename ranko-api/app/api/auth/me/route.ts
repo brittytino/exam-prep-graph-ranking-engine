@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
             lastActiveDate: streak.lastActiveDate,
           }
         : null,
-      targetExams: targetExams.map((ute) => ute.exam),
+      targetExams: targetExams.map((ute: { exam: { id: string; code: string; nameTa: string; nameEn: string | null; examDate: Date | null } }) => ute.exam),
       walletBalance: wallet?.balancePaise ?? 0,
       unreadNotificationCount: unreadCount,
     });
