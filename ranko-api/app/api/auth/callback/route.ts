@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/src/config/env";
-import { syncUser } from "@/src/modules/auth/service";
+import { syncUserTx } from "@/src/modules/auth/authRepository.server";
+import { AuthRuntime } from "@/src/modules/auth/authController";
+import { Redacted } from "effect";
 import { signSession, setSessionCookie, type UserRole } from "@/src/common/auth";
 
 export async function GET(request: NextRequest) {
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
       body: new URLSearchParams({
         code,
         client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
+        client_secret: Redacted.value(env.GOOGLE_CLIENT_SECRET),
         redirect_uri: `${env.APP_BASE_URL}/api/auth/callback`,
         grant_type: 'authorization_code',
       }),
@@ -44,11 +46,12 @@ export async function GET(request: NextRequest) {
     const payload = await verifyResponse.json();
 
     // Sync user to our DB
-    const user = await syncUser(payload.email, {
+    const program = syncUserTx(payload.email, env.ADMIN_MAIL || "prod.ranko@gmail.com", {
       fullName: payload.name,
       googleSub: payload.sub,
       profilePictureUrl: payload.picture
     });
+    const user = await AuthRuntime.runPromise(program);
 
     // Sign our session token
     const sessionToken = await signSession({

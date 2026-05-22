@@ -28,6 +28,26 @@ const approveSchema = z.object({
   reason: z.string().optional(),
 });
 
+interface CreatorSubmissionRow {
+  id: string;
+  creator_id: string;
+  topic_id: string;
+  title_ta: string;
+  title_en: string | null;
+  kind: string;
+  cloudinary_public_id: string;
+  file_hash: string | null;
+  language_mode: string;
+  price_paise: number;
+  is_premium: boolean;
+  status: string;
+  review_notes: string | null;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  material_id?: string | null;
+  published_material_id?: string | null;
+}
+
 export async function PATCH(request: NextRequest) {
   try {
     const session = await requireSession(request, ["admin"]);
@@ -35,9 +55,9 @@ export async function PATCH(request: NextRequest) {
     const { submissionId, action, reason } = approveSchema.parse(body);
 
     const result = await db.begin(async sql => {
-      const [submission] = await sql`
+      const [submission] = await (sql`
         SELECT * FROM creator_submissions WHERE id = ${submissionId}
-      `;
+      ` as Promise<CreatorSubmissionRow[]>);
       if (!submission) throw new Error("Submission not found");
 
       const newStatus = action === "approve" ? "published" : "rejected";
@@ -47,11 +67,12 @@ export async function PATCH(request: NextRequest) {
         WHERE id = ${submissionId}
       `;
 
-      if (action === "approve" && submission.material_id) {
+      const materialId = submission.material_id || submission.published_material_id;
+      if (action === "approve" && materialId) {
         await sql`
-          UPDATE materials SET status = 'published' WHERE id = ${submission.material_id}
+          UPDATE materials SET status = 'published' WHERE id = ${materialId}
         `;
-        await queueSearchReindex("material", submission.material_id);
+        await queueSearchReindex("material", materialId);
       }
 
       return { submissionId, action, status: newStatus };

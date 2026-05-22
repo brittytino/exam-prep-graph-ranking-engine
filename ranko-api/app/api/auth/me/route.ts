@@ -1,43 +1,79 @@
-import { NextRequest } from "next/server";
-import { requireSession, getProfileFromSession } from "@/src/common/auth";
-import { db } from "@/src/common/db";
-import { fail, handleError, ok } from "@/src/common/http";
+import { NextRequest } from 'next/server';
+import { ok, handleError } from '@/src/common/http';
+import { requireSession } from '@/src/common/auth';
+import prisma from '@/src/common/prisma';
+import { getRedis } from '@/src/common/redis';
+
 export async function GET(request: NextRequest) {
   try {
     const session = await requireSession(request);
-    const profile = await getProfileFromSession(session.sub);
 
-    if (!profile) {
-      return fail("User not found", 404);
+    const [user, streak, targetExams, wallet, unreadCount] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.sub },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          username: true,
+          phone: true,
+          role: true,
+          locale: true,
+          profilePictureUrl: true,
+          onboardingCompleted: true,
+          dailyGoalMinutes: true,
+          createdAt: true,
+        },
+      }),
+      prisma.userStreak.findUnique({
+        where: { userId: session.sub },
+        select: { currentStreak: true, bestStreak: true, lastActiveDate: true },
+      }),
+      prisma.userTargetExam.findMany({
+        where: { userId: session.sub },
+        include: {
+          exam: {
+            select: { id: true, code: true, nameTa: true, nameEn: true, examDate: true },
+          },
+        },
+      }),
+      prisma.wallet.findUnique({
+        where: { userId: session.sub },
+        select: { balancePaise: true },
+      }),
+      prisma.notification.count({
+        where: { userId: session.sub, isRead: false },
+      }),
+    ]);
+
+    if (!user) {
+      return handleError(new Error('User not found'));
     }
 
-    const [streak] = await db`
-      SELECT current_streak, best_streak, last_active_date
-      FROM user_streaks
-      WHERE user_id = ${session.sub}
-      LIMIT 1
-    `;
-
-    const [targetExams] = await db`
-      SELECT e.id, e.code, e.name_ta, e.name_en
-      FROM user_target_exams ute
-      JOIN exams e ON e.id = ute.exam_id
-      WHERE ute.user_id = ${session.sub}
-    `;
-
     return ok({
-      id: profile.id,
-      email: session.email,
-      fullName: profile.full_name,
-      role: profile.role,
-      locale: profile.locale,
-      profilePictureUrl: profile.profile_picture_url,
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      username: user.username,
+      phone: user.phone,
+      role: user.role,
+      locale: user.locale,
+      profilePictureUrl: user.profilePictureUrl,
+      onboardingCompleted: user.onboardingCompleted,
+      dailyGoalMinutes: user.dailyGoalMinutes,
+      createdAt: user.createdAt,
       streak: streak
-        ? { currentStreak: streak.current_streak, bestStreak: streak.best_streak, lastActiveDate: streak.last_active_date }
+        ? {
+            currentStreak: streak.currentStreak,
+            bestStreak: streak.bestStreak,
+            lastActiveDate: streak.lastActiveDate,
+          }
         : null,
-      targetExams: targetExams || [],
+      targetExams: targetExams.map((ute) => ute.exam),
+      walletBalance: wallet?.balancePaise ?? 0,
+      unreadNotificationCount: unreadCount,
     });
   } catch (error) {
-    return handleError(error, "Unauthorized");
+    return handleError(error, 'Failed to fetch profile');
   }
 }

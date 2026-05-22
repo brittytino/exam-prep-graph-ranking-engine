@@ -41,13 +41,32 @@ const createSchema = z.object({
   pyqYear: z.number().int().optional(),
 });
 
+interface AdminQuestionRow {
+  id: string;
+  exam_id: string;
+  topic_id: string;
+  question_ta: string;
+  question_en: string | null;
+  options_ta: string[];
+  options_en: string[] | null;
+  answer_index: number;
+  explanation_ta: string | null;
+  explanation_en: string | null;
+  difficulty: string;
+  language_mode: string;
+  marks: number;
+  negative_marks: number;
+  is_pyq: boolean;
+  pyq_year: number | null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     await requireSession(request, ["admin"]);
     const body = await request.json();
     const { examId, topicId, questionTa, questionEn, optionsTa, optionsEn, answerIndex, explanationTa, explanationEn, difficulty, languageMode, marks, negativeMarks, isPyq, pyqYear } = createSchema.parse(body);
 
-    const [question] = await db`
+    const [question] = await (db`
       INSERT INTO questions (
         exam_id, topic_id, question_ta, question_en,
         options_ta, options_en, answer_index,
@@ -59,7 +78,11 @@ export async function POST(request: NextRequest) {
         ${explanationTa || null}, ${explanationEn || null}, ${difficulty},
         ${languageMode}, ${marks}, ${negativeMarks}, ${isPyq}, ${pyqYear || null}
       ) RETURNING *
-    `;
+    ` as Promise<AdminQuestionRow[]>);
+
+    if (!question) {
+      return fail("Failed to create question");
+    }
 
     await queueSearchReindex("question", question.id);
     return ok(question);

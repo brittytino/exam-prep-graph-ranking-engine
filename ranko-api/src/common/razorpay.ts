@@ -1,5 +1,6 @@
 import Razorpay from "razorpay";
 import crypto from "crypto";
+import { Redacted } from "effect";
 import { env } from "@/src/config/env";
 
 let razorpayClient: Razorpay | null = null;
@@ -12,7 +13,7 @@ export function getRazorpayClient() {
   if (!razorpayClient) {
     razorpayClient = new Razorpay({
       key_id: env.RAZORPAY_KEY_ID,
-      key_secret: env.RAZORPAY_KEY_SECRET
+      key_secret: Redacted.value(env.RAZORPAY_KEY_SECRET)
     });
   }
 
@@ -25,7 +26,7 @@ export function verifyRazorpayWebhook(body: string, signature: string | null) {
   }
 
   const digest = crypto
-    .createHmac("sha256", env.RAZORPAY_WEBHOOK_SECRET)
+    .createHmac("sha256", Redacted.value(env.RAZORPAY_WEBHOOK_SECRET))
     .update(body)
     .digest("hex");
 

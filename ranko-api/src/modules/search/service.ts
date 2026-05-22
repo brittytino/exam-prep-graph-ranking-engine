@@ -28,8 +28,6 @@ export async function indexMaterialDocument(input: {
   summaryEn?: string | null;
   languageMode: string;
 }) {
-  // search_vector is a GENERATED ALWAYS AS column, so it auto-updates.
-  // Just invalidate any cached search results that might include this material.
   await invalidateSearchCache(input.examId);
 }
 
@@ -42,19 +40,37 @@ export async function indexQuestionDocument(input: {
   languageMode: string;
   difficulty: string;
 }) {
-  // search_vector auto-updates via generated column.
   await invalidateSearchCache(input.examId);
 }
 
 // ── Search Content via PostgreSQL Full-Text Search ─────────────────
 
+export interface SearchResultRaw {
+  id: string;
+  entity_type: 'material' | 'question';
+  title_en?: string | null;
+  title_ta: string;
+  summary_en?: string | null;
+  summary_ta?: string | null;
+  kind: string;
+  language_mode: string;
+  is_premium: boolean;
+  price_paise: number;
+  status: string;
+  topic_name_en?: string | null;
+  topic_name_ta?: string | null;
+  subject_name_en?: string | null;
+  subject_name_ta?: string | null;
+  rank?: string | number;
+}
+
 export async function searchContent(input: {
   query: string;
   language: "ta" | "en" | "bilingual";
-  examId?: string;
-  scope?: "materials" | "questions" | "all";
-  page?: number;
-  pageSize?: number;
+  examId?: string | undefined;
+  scope?: "materials" | "questions" | "all" | undefined;
+  page?: number | undefined;
+  pageSize?: number | undefined;
 }) {
   const page = input.page ?? 1;
   const pageSize = Math.min(input.pageSize ?? 20, 50);
@@ -72,13 +88,13 @@ export async function searchContent(input: {
     // Redis unavailable, proceed with DB query
   }
 
-  const results: any[] = [];
+  const results: SearchResultRaw[] = [];
   let total = 0;
 
   if (tsq) {
     // Full-text search for materials
     if (scope === "materials" || scope === "all") {
-      const materialRows = await db`
+      const materialRows = (await db`
         SELECT
           m.id AS id,
           'material' AS entity_type,
@@ -105,7 +121,7 @@ export async function searchContent(input: {
           ${input.language !== "bilingual" ? db`AND m.language_mode IN (${input.language}, 'bilingual')` : db``}
         ORDER BY rank DESC, m.created_at DESC
         LIMIT ${pageSize} OFFSET ${offset}
-      `;
+      `) as unknown as SearchResultRaw[];
 
       const countRows = await db`
         SELECT COUNT(*) AS total
@@ -118,13 +134,14 @@ export async function searchContent(input: {
           ${input.language !== "bilingual" ? db`AND m.language_mode IN (${input.language}, 'bilingual')` : db``}
       `;
 
-      total = Number(countRows[0]?.total ?? 0);
+      const countRow = countRows[0] as { total: string | number } | undefined;
+      total = Number(countRow?.total ?? 0);
       results.push(...materialRows);
     }
 
     // Full-text search for questions
     if ((scope === "questions" || scope === "all") && (results.length === 0 || scope === "all")) {
-      const questionRows = await db`
+      const questionRows = (await db`
         SELECT
           q.id AS id,
           'question' AS entity_type,
@@ -151,7 +168,7 @@ export async function searchContent(input: {
           ${input.language !== "bilingual" ? db`AND q.language_mode IN (${input.language}, 'bilingual')` : db``}
         ORDER BY rank DESC, q.created_at DESC
         ${scope === "all" ? db`LIMIT ${pageSize} OFFSET ${offset}` : db`LIMIT ${pageSize - results.length} OFFSET ${offset}`}
-      `;
+      `) as unknown as SearchResultRaw[];
 
       if (scope === "questions") {
         const qCountRows = await db`
@@ -164,7 +181,8 @@ export async function searchContent(input: {
             ${input.examId ? db`AND q.exam_id = ${input.examId}` : db``}
             ${input.language !== "bilingual" ? db`AND q.language_mode IN (${input.language}, 'bilingual')` : db``}
         `;
-        total = Number(qCountRows[0]?.total ?? 0);
+        const qCountRow = qCountRows[0] as { total: string | number } | undefined;
+        total = Number(qCountRow?.total ?? 0);
       }
 
       if (scope === "all") {
@@ -176,7 +194,8 @@ export async function searchContent(input: {
             ${input.examId ? db`AND q.exam_id = ${input.examId}` : db``}
             ${input.language !== "bilingual" ? db`AND q.language_mode IN (${input.language}, 'bilingual')` : db``}
         `;
-        total = total + Number(qCountRows[0]?.total ?? 0);
+        const qCountRow = qCountRows[0] as { total: string | number } | undefined;
+        total = total + Number(qCountRow?.total ?? 0);
       }
 
       results.push(...questionRows);
@@ -184,7 +203,7 @@ export async function searchContent(input: {
 
     // Sort by rank when scope is 'all'
     if (scope === "all") {
-      results.sort((a, b) => Number(b.rank) - Number(a.rank));
+      results.sort((a, b) => Number(b.rank ?? 0) - Number(a.rank ?? 0));
     }
   }
 
@@ -193,7 +212,7 @@ export async function searchContent(input: {
     const likePattern = `%${input.query.toLowerCase()}%`;
 
     if (scope === "materials" || scope === "all") {
-      const fuzzyMaterials = await db`
+      const fuzzyMaterials = (await db`
         SELECT
           m.id AS id,
           'material' AS entity_type,
@@ -228,7 +247,7 @@ export async function searchContent(input: {
           ${input.language !== "bilingual" ? db`AND m.language_mode IN (${input.language}, 'bilingual')` : db``}
         ORDER BY rank DESC, m.created_at DESC
         LIMIT ${pageSize} OFFSET ${offset}
-      `;
+      `) as unknown as SearchResultRaw[];
 
       if (results.length === 0) {
         const fuzzyCountRows = await db`
@@ -245,13 +264,14 @@ export async function searchContent(input: {
             ${input.examId ? db`AND t.subject_id IN (SELECT id FROM subjects WHERE exam_id = ${input.examId})` : db``}
             ${input.language !== "bilingual" ? db`AND m.language_mode IN (${input.language}, 'bilingual')` : db``}
         `;
-        total = Number(fuzzyCountRows[0]?.total ?? 0);
+        const fuzzyCountRow = fuzzyCountRows[0] as { total: string | number } | undefined;
+        total = Number(fuzzyCountRow?.total ?? 0);
       }
       results.push(...fuzzyMaterials);
     }
 
     if ((scope === "questions" || scope === "all") && results.length === 0) {
-      const fuzzyQuestions = await db`
+      const fuzzyQuestions = (await db`
         SELECT
           q.id AS id,
           'question' AS entity_type,
@@ -286,7 +306,7 @@ export async function searchContent(input: {
           ${input.language !== "bilingual" ? db`AND q.language_mode IN (${input.language}, 'bilingual')` : db``}
         ORDER BY rank DESC, q.created_at DESC
         LIMIT ${pageSize} OFFSET ${offset}
-      `;
+      `) as unknown as SearchResultRaw[];
 
       if (scope === "questions") {
         const fuzzyQCountRows = await db`
@@ -299,7 +319,8 @@ export async function searchContent(input: {
             )
             ${input.examId ? db`AND q.exam_id = ${input.examId}` : db``}
         `;
-        total = Number(fuzzyQCountRows[0]?.total ?? 0);
+        const fuzzyQCountRow = fuzzyQCountRows[0] as { total: string | number } | undefined;
+        total = Number(fuzzyQCountRow?.total ?? 0);
       }
 
       results.push(...fuzzyQuestions);
@@ -355,7 +376,7 @@ export async function getAutocompleteSuggestions(query: string, examId?: string)
   const suggestions: string[] = [];
 
   // Get suggestions from material titles
-  const materialSuggestions = await db`
+  const materialSuggestions = (await db`
     SELECT DISTINCT ON (title) title
     FROM (
       SELECT title_ta AS title, similarity(title_ta, ${query}) AS sim
@@ -367,12 +388,12 @@ export async function getAutocompleteSuggestions(query: string, examId?: string)
     WHERE title IS NOT NULL
     ORDER BY title, sim DESC
     LIMIT 5
-  `;
+  `) as unknown as Array<{ title: string }>;
 
-  suggestions.push(...materialSuggestions.map((r: any) => r.title).filter(Boolean));
+  suggestions.push(...materialSuggestions.map((r) => r.title).filter(Boolean));
 
   // Get suggestions from topic names
-  const topicSuggestions = await db`
+  const topicSuggestions = (await db`
     SELECT DISTINCT ON (name) name
     FROM (
       SELECT name_ta AS name, similarity(name_ta, ${query}) AS sim
@@ -384,12 +405,12 @@ export async function getAutocompleteSuggestions(query: string, examId?: string)
     WHERE name IS NOT NULL
     ORDER BY name, sim DESC
     LIMIT 5
-  `;
+  `) as unknown as Array<{ name: string }>;
 
-  suggestions.push(...topicSuggestions.map((r: any) => r.name).filter(Boolean));
+  suggestions.push(...topicSuggestions.map((r) => r.name).filter(Boolean));
 
   // Get suggestions from question text (first 20 chars)
-  const questionSuggestions = await db`
+  const questionSuggestions = (await db`
     SELECT DISTINCT ON (qtext) qtext
     FROM (
       SELECT LEFT(question_ta, 80) AS qtext, similarity(question_ta, ${query}) AS sim
@@ -401,9 +422,9 @@ export async function getAutocompleteSuggestions(query: string, examId?: string)
     WHERE qtext IS NOT NULL
     ORDER BY qtext, sim DESC
     LIMIT 5
-  `;
+  `) as unknown as Array<{ qtext: string }>;
 
-  suggestions.push(...questionSuggestions.map((r: any) => r.qtext).filter(Boolean));
+  suggestions.push(...questionSuggestions.map((r) => r.qtext).filter(Boolean));
 
   const unique = Array.from(new Set(suggestions)).slice(0, 10);
 

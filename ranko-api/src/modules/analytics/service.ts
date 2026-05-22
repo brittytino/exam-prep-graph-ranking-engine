@@ -3,6 +3,27 @@ import { db } from "@/src/common/db";
 
 const DASHBOARD_TTL_SECONDS = 300;
 
+export interface StreakRow {
+  current_streak: number;
+  best_streak: number;
+  last_active_date: Date | string | null;
+}
+
+export interface WeakTopicRow {
+  topic_id: string;
+  accuracy: number;
+  attempt_count: number;
+  name_ta: string;
+  name_en: string | null;
+}
+
+export interface TestAttemptAnalyticsRow {
+  score: number;
+  max_score: number;
+  accuracy: number;
+  created_at: Date;
+}
+
 function dashboardCacheKey(userId: string, examId: string) {
   return `dashboard:${userId}:${examId}`;
 }
@@ -29,7 +50,7 @@ export async function getUserDashboard(userId: string, examId: string) {
       FROM user_streaks 
       WHERE user_id = ${userId} 
       LIMIT 1
-    `,
+    ` as Promise<StreakRow[]>,
     db`
       SELECT uts.topic_id, uts.accuracy, uts.attempt_count, t.name_ta, t.name_en 
       FROM user_topic_stats uts
@@ -38,7 +59,7 @@ export async function getUserDashboard(userId: string, examId: string) {
       AND uts.exam_id = ${examId} 
       ORDER BY uts.accuracy ASC 
       LIMIT 5
-    `,
+    ` as Promise<WeakTopicRow[]>,
     db`
       SELECT score, max_score, accuracy, created_at 
       FROM test_attempts 
@@ -46,10 +67,10 @@ export async function getUserDashboard(userId: string, examId: string) {
       AND exam_id = ${examId} 
       ORDER BY created_at DESC 
       LIMIT 30
-    `
+    ` as Promise<TestAttemptAnalyticsRow[]>
   ]);
 
-  const streakRes = streakRows[0] || { current_streak: 0, best_streak: 0 };
+  const streakRes = streakRows[0] || { current_streak: 0, best_streak: 0, last_active_date: null };
   const attempts = attemptsRows || [];
   const overallAccuracy = attempts.length
     ? attempts.reduce((sum, item) => sum + Number(item.accuracy ?? 0), 0) / attempts.length
@@ -94,3 +115,4 @@ export async function invalidateDashboardCache(userId: string, examId: string) {
     });
   }
 }
+

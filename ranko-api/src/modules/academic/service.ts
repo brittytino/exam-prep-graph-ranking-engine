@@ -10,12 +10,20 @@ export async function listExams() {
 }
 
 export async function getExamHierarchy(examId: string) {
-  const subjects = await db`
+  interface SubjectRow {
+    id: string;
+    code: string;
+    name_ta: string;
+    name_en: string;
+    topics?: any[];
+  }
+
+  const subjects = (await db`
     SELECT id, code, name_ta, name_en
     FROM subjects
     WHERE exam_id = ${examId} AND is_active = TRUE
     ORDER BY sort_order ASC
-  `;
+  `) as unknown as SubjectRow[];
 
   for (const subject of subjects) {
     subject.topics = await db`
@@ -29,14 +37,14 @@ export async function getExamHierarchy(examId: string) {
   return subjects;
 }
 
-export async function getUserTargetExams(userId: string) {
+export async function getUserTargetExams(userId: string): Promise<ExamRow[]> {
   return db`
     SELECT e.id, e.code, e.name_ta, e.name_en
     FROM exams e
     JOIN user_target_exams ute ON ute.exam_id = e.id
     WHERE ute.user_id = ${userId}
     ORDER BY e.sort_order ASC
-  `;
+  ` as Promise<ExamRow[]>;
 }
 export async function createSubject(data: any) {
   return db`
@@ -102,15 +110,29 @@ export async function createExam(data: any) {
   `;
 }
 
+export interface ExamRow {
+  id: string;
+  code: string;
+  name_ta: string;
+  name_en: string;
+  exam_date?: Date | null;
+  is_active?: boolean;
+  sort_order?: number;
+  created_at?: Date;
+  updated_at?: Date;
+  subjects?: any[];
+}
+
 export async function listAcademicGraph(examId?: string) {
-  let exams;
+  let exams: ExamRow[];
   if (examId) {
-    exams = await db`SELECT * FROM exams WHERE id = ${examId}`;
+    exams = await (db`SELECT * FROM exams WHERE id = ${examId}` as Promise<ExamRow[]>);
   } else {
-    exams = await db`SELECT * FROM exams ORDER BY sort_order ASC`;
+    exams = await (db`SELECT * FROM exams ORDER BY sort_order ASC` as Promise<ExamRow[]>);
   }
   for (const exam of exams) {
     exam.subjects = await getExamHierarchy(exam.id);
   }
   return exams;
 }
+

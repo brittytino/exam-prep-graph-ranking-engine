@@ -1,12 +1,13 @@
 import amqp, { Channel, ChannelModel } from "amqplib";
 import { env } from "@/src/config/env";
+import { Redacted } from "effect";
 
 let connection: ChannelModel | null = null;
 let channel: Channel | null = null;
 let reconnecting = false;
 
 async function createConnection(): Promise<ChannelModel> {
-  const conn = await amqp.connect(env.RABBITMQ_URL);
+  const conn = await amqp.connect(Redacted.value(env.RABBITMQ_URL));
 
   conn.on("error", (err) => {
     console.error("RabbitMQ connection error:", err.message);

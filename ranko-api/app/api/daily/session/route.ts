@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/src/common/auth";
 import { getOrCreateDailySession } from "@/src/modules/daily-engine/service";
 import { getUserTargetExams } from "@/src/modules/academic/service";
-import { getTestSession } from "@/src/modules/tests/service";
+import { TestsRuntime } from "@/src/modules/tests/testsController";
+import { getTestSessionEffect } from "@/src/modules/tests/testsService.server";
 import { db } from "@/src/common/db";
 import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(request: NextRequest) {
@@ -18,22 +19,30 @@ export async function GET(request: NextRequest) {
 
     const dailySession = await getOrCreateDailySession(session.sub, examId);
 
-    const [streakRow] = await db`
+    interface StreakRow {
+      current_streak: number;
+    }
+
+    const [streakRow] = await (db`
       SELECT current_streak FROM user_streaks WHERE user_id = ${session.sub} LIMIT 1
-    `;
+    ` as Promise<StreakRow[]>);
 
     let miniTest = null;
     if (dailySession.test_session_id) {
-      const testSession = await getTestSession(dailySession.test_session_id, session.sub);
+      const testProgram = getTestSessionEffect(dailySession.test_session_id, session.sub);
+      const testSession = await TestsRuntime.runPromise(testProgram).catch(() => null);
       if (testSession) {
-        const questions = (testSession.questions || []).map((q: any, idx: number) => ({
-          questionId: q.id,
-          order: idx + 1,
-          question: q.question_ta || q.question_en || "",
-          options: q.options_ta || q.options_en || ["", "", "", ""],
-          marks: Number(q.marks || 1),
-          negativeMarks: Number(q.negative_marks || 0.25),
-        }));
+        const questions = (testSession.items || []).map((item: any, idx: number) => {
+          const q = item.question;
+          return {
+            questionId: q.id,
+            order: idx + 1,
+            question: q.questionTa || q.questionEn || "",
+            options: q.optionsTa || q.optionsEn || ["", "", "", ""],
+            marks: Number(q.marks || 1),
+            negativeMarks: Number(q.negativeMarks || 0.25),
+          };
+        });
 
         miniTest = {
           sessionId: dailySession.test_session_id,
@@ -42,11 +51,20 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    interface DailyConceptMaterialRow {
+      id: string;
+      title_ta: string;
+      title_en: string | null;
+      summary_ta: string | null;
+      summary_en: string | null;
+      kind: string;
+    }
+
     let concept = null;
     if (dailySession.concept_material_id) {
-      const [material] = await db`
+      const [material] = await (db`
         SELECT id, title_ta, title_en, summary_ta, summary_en, kind FROM materials WHERE id = ${dailySession.concept_material_id}
-      `;
+      ` as Promise<DailyConceptMaterialRow[]>);
       if (material) {
         concept = {
           id: material.id,

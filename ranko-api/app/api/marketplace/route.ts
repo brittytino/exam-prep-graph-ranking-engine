@@ -21,13 +21,18 @@ export async function GET(request: NextRequest) {
       LIMIT ${limit} OFFSET ${offset}
     `;
 
-    const [countRow] = await db`
+    interface TotalCountRow {
+      total: string | number;
+    }
+    const [countRow] = await (db`
       SELECT COUNT(*) as total FROM materials WHERE status = 'published'
-    `;
+    ` as Promise<TotalCountRow[]>);
+
+    const totalCount = Number(countRow?.total ?? 0);
 
     return ok({
       materials,
-      pagination: { page, limit, total: Number(countRow.total), pages: Math.ceil(Number(countRow.total) / limit) }
+      pagination: { page, limit, total: totalCount, pages: Math.ceil(totalCount / limit) }
     });
   } catch (error) {
     return handleError(error, "Unauthorized");

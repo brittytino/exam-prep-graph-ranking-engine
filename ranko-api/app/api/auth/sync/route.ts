@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { syncUser } from "@/src/modules/auth/service";
+import { syncUserTx } from "@/src/modules/auth/authRepository.server";
+import { AuthRuntime } from "@/src/modules/auth/authController";
+import { SyncUserOpts } from "@/src/modules/auth/authTypes";
+import { env } from "@/src/config/env";
 import { z } from "zod";
 import { handleError, ok } from "@/src/common/http";
 
@@ -14,9 +17,15 @@ export async function POST(request: NextRequest) {
   try {
     const session = await requireSession(request);
     const body = await request.json();
-    const opts = schema.parse(body);
+    const parsed = schema.parse(body);
 
-    const user = await syncUser(session.email, opts);
+    const opts: SyncUserOpts = {};
+    if (parsed.fullName !== undefined) opts.fullName = parsed.fullName;
+    if (parsed.profilePictureUrl !== undefined) opts.profilePictureUrl = parsed.profilePictureUrl;
+    if (parsed.targetExamIds !== undefined) opts.targetExamIds = parsed.targetExamIds;
+
+    const program = syncUserTx(session.email, env.ADMIN_MAIL || "prod.ranko@gmail.com", opts);
+    const user = await AuthRuntime.runPromise(program);
 
     return ok({ user });
   } catch (error) {

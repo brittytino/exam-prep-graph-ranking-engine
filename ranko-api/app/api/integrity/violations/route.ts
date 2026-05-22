@@ -15,9 +15,9 @@ export async function POST(request: NextRequest) {
     const body = schema.parse(await request.json());
     const row = await logIntegrityViolation({
       userId: session.sub,
-      materialId: body.materialId,
+      materialId: body.materialId ?? null,
       type: body.type,
-      metadata: body.metadata
+      ...(body.metadata !== undefined ? { metadata: body.metadata } : {})
     });
     return ok(row, 201);
   } catch (error) {

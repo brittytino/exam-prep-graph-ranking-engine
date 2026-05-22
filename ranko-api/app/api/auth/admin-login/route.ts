@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { env } from "@/src/config/env";
+import { Redacted } from "effect";
 import { signSession } from "@/src/common/auth";
 import { setSessionCookie } from "@/src/common/auth";
 import { ok, fail, handleError } from "@/src/common/http";
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
     const usernameMatch = username.toLowerCase() === env.ADMIN_USERNAME.toLowerCase();
 
     // Always run bcrypt compare to prevent timing attacks
-    const passwordMatch = await bcrypt.compare(password, env.ADMIN_PASSWORD_HASH);
+    const passwordMatch = await bcrypt.compare(password, Redacted.value(env.ADMIN_PASSWORD_HASH));
 
     if (!usernameMatch || !passwordMatch) {
       return fail("Invalid admin credentials", 401);

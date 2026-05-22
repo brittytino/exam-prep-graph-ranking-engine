@@ -1,22 +1,12 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { applyAsCreator, getCreatorStatus } from "@/src/modules/creator-economy/service";
-import { z } from "zod";
-import { handleError, ok } from "@/src/common/http";
-
-const schema = z.object({
-  bio: z.string().min(20).max(1000),
-});
+import { CreatorController } from "@/src/modules/creator-economy/creatorController";
+import { handleError } from "@/src/common/http";
 
 export async function POST(request: NextRequest) {
   try {
     const session = await requireSession(request);
-    const body = await request.json();
-    const { bio } = schema.parse(body);
-
-    const creator = await applyAsCreator(session.sub, bio);
-
-    return ok({ creator }, 201);
+    return await CreatorController.apply(request, session.sub);
   } catch (error) {
     return handleError(error, "Failed to apply as creator");
   }
@@ -25,8 +15,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const session = await requireSession(request);
-    const creator = await getCreatorStatus(session.sub);
-    return ok({ creator });
+    return await CreatorController.getStatus(session.sub);
   } catch (error) {
     return handleError(error, "Failed to fetch creator status");
   }

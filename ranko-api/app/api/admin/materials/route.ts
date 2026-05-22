@@ -38,13 +38,31 @@ const createSchema = z.object({
   isPremium: z.boolean().default(false),
 });
 
+interface AdminMaterialRow {
+  id: string;
+  exam_id: string;
+  subject_id: string;
+  topic_id: string;
+  title_ta: string;
+  title_en: string | null;
+  summary_ta: string | null;
+  summary_en: string | null;
+  kind: string;
+  language_mode: string;
+  cloudinary_public_id: string | null;
+  cloudinary_url: string | null;
+  price_paise: number;
+  is_premium: boolean;
+  status: string;
+}
+
 export async function POST(request: NextRequest) {
   try {
     await requireSession(request, ["admin"]);
     const body = await request.json();
     const { examId, subjectId, topicId, titleTa, titleEn, summaryTa, summaryEn, kind, languageMode, cloudinaryPublicId, cloudinaryUrl, pricePaise, isPremium } = createSchema.parse(body);
 
-    const [material] = await db`
+    const [material] = await (db`
       INSERT INTO materials (
         exam_id, subject_id, topic_id, title_ta, title_en,
         summary_ta, summary_en, kind, language_mode,
@@ -56,7 +74,11 @@ export async function POST(request: NextRequest) {
         ${cloudinaryPublicId || null}, ${cloudinaryUrl || null},
         ${pricePaise}, ${isPremium}, 'published'
       ) RETURNING *
-    `;
+    ` as Promise<AdminMaterialRow[]>);
+
+    if (!material) {
+      return fail("Failed to create material");
+    }
 
     await queueSearchReindex("material", material.id);
     return ok(material);

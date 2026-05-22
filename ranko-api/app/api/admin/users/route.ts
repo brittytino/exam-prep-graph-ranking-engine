@@ -11,8 +11,11 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20")));
     const offset = (page - 1) * limit;
 
-    const [countRow] = await db`SELECT COUNT(*) as total FROM users`;
-    const total = Number(countRow.total);
+    interface TotalCountRow {
+      total: string | number;
+    }
+    const [countRow] = await (db`SELECT COUNT(*) as total FROM users` as Promise<TotalCountRow[]>);
+    const total = Number(countRow?.total ?? 0);
 
     const users = await db`
       SELECT id, email, full_name, role, locale, profile_picture_url, created_at

@@ -1,22 +1,13 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { db } from "@/src/common/db";
-import { fail, handleError, ok } from "@/src/common/http";
+import { TestsController } from "@/src/modules/tests/testsController";
+import { handleError } from "@/src/common/http";
+
 export async function POST(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   try {
     const session = await requireSession(request);
     const { sessionId } = await params;
-
-    const [testSession] = await db`
-      SELECT * FROM test_sessions WHERE id = ${sessionId} AND user_id = ${session.sub}
-    `;
-    if (!testSession) return fail("Session not found", 404);
-
-    await db`
-      UPDATE test_sessions SET last_heartbeat = NOW() WHERE id = ${sessionId}
-    `;
-
-    return ok({ alive: true });
+    return await TestsController.heartbeat(sessionId, session.sub);
   } catch (error) {
     return handleError(error, "Unauthorized");
   }

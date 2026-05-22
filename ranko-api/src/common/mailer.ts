@@ -1,13 +1,14 @@
 import nodemailer from 'nodemailer';
 import { env } from '@/src/config/env';
+import { Redacted } from "effect";
 
 export const transporter = nodemailer.createTransport({
   host: env.SMTP_HOST,
   port: env.SMTP_PORT,
-  secure: env.SMTP_PORT === 465,
+  secure: false, // use STARTTLS
   auth: {
     user: env.SMTP_USER,
-    pass: env.SMTP_PASS,
+    pass: Redacted.value(env.SMTP_PASS),
   },
 });
 

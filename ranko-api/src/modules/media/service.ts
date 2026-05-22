@@ -2,10 +2,29 @@ import { getSignedMediaUrl } from "@/src/common/cloudinary";
 import { db } from "@/src/common/db";
 import { buildWatermarkText } from "@/src/modules/integrity/service";
 
+interface MinimalMaterialRow {
+  id: string;
+  is_premium: boolean;
+}
+
+interface MediaMaterialRow {
+  id: string;
+  title_ta: string;
+  creator_id: string;
+  cloudinary_public_id: string;
+  is_premium: boolean;
+  status: string;
+}
+
+interface MediaUserRow {
+  full_name: string | null;
+  email: string;
+}
+
 async function hasMaterialAccess(userId: string, materialId: string) {
-  const [material] = await db`
+  const [material] = await (db`
     SELECT id, is_premium FROM materials WHERE id = ${materialId} LIMIT 1
-  `;
+  ` as Promise<MinimalMaterialRow[]>);
   if (!material) return false;
   if (!material.is_premium) return true;
 
@@ -36,12 +55,12 @@ async function hasMaterialAccess(userId: string, materialId: string) {
 }
 
 export async function getMaterialAccessLink(input: { userId: string; materialId: string }) {
-  const materialRows = await db`
+  const materialRows = await (db`
     SELECT id, title_ta, creator_id, cloudinary_public_id, is_premium, status
     FROM materials
     WHERE id = ${input.materialId}
     LIMIT 1
-  `;
+  ` as Promise<MediaMaterialRow[]>);
   const material = materialRows[0];
 
   if (!material || material.status !== "published") {
@@ -55,16 +74,16 @@ export async function getMaterialAccessLink(input: { userId: string; materialId:
     }
   }
 
-  const userRows = await db`
+  const userRows = await (db`
     SELECT full_name, email FROM users WHERE id = ${input.userId} LIMIT 1
-  `;
+  ` as Promise<MediaUserRow[]>);
   const user = userRows[0];
 
   const expiresAtSeconds = Math.floor(Date.now() / 1000) + 10 * 60;
   const signedUrl = getSignedMediaUrl(material.cloudinary_public_id, expiresAtSeconds);
 
   const watermarkText = buildWatermarkText({
-    userName: user?.full_name,
+    ...(user?.full_name ? { userName: user.full_name } : {}),
     email: user?.email ?? "unknown@ranko.app",
     materialId: material.id
   });
@@ -80,3 +99,4 @@ export async function getMaterialAccessLink(input: { userId: string; materialId:
     expiresAt: new Date(expiresAtSeconds * 1000).toISOString()
   };
 }
+

@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loginWithGoogle } from "@/src/modules/auth/service";
-import { setSessionCookie } from "@/src/common/auth";
+import { setSessionCookie, signSession, type UserRole } from "@/src/common/auth";
 import { assertRateLimit } from "@/src/common/rate-limit";
-import { z } from "zod";
-import { fail, handleError, ok } from "@/src/common/http";
+import { Redacted } from "effect";
+import { handleError } from "@/src/common/http";
 import { env } from "@/src/config/env";
-import { syncUser } from "@/src/modules/auth/service";
-import { signSession, type UserRole } from "@/src/common/auth";
+import { syncUserTx } from "@/src/modules/auth/authRepository.server";
+import { AuthRuntime } from "@/src/modules/auth/authController";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -28,7 +27,7 @@ export async function GET(request: NextRequest) {
         body: new URLSearchParams({
           code,
           client_id: env.GOOGLE_CLIENT_ID,
-          client_secret: env.GOOGLE_CLIENT_SECRET,
+          client_secret: Redacted.value(env.GOOGLE_CLIENT_SECRET),
           redirect_uri: redirectUri,
           grant_type: 'authorization_code',
         }),
@@ -46,11 +45,12 @@ export async function GET(request: NextRequest) {
 
       const payload = await verifyResponse.json();
 
-      const user = await syncUser(payload.email, {
+      const program = syncUserTx(payload.email, env.ADMIN_MAIL || "prod.ranko@gmail.com", {
         fullName: payload.name,
         googleSub: payload.sub,
         profilePictureUrl: payload.picture
       });
+      const user = await AuthRuntime.runPromise(program);
 
       const sessionToken = await signSession({
         sub: user.id,
@@ -79,27 +79,15 @@ export async function GET(request: NextRequest) {
   return NextResponse.redirect(authUrl);
 }
 
-const schema = z.object({
-  idToken: z.string().min(1, "Google ID token is required"),
-  targetExamIds: z.array(z.string().uuid()).optional().default([]),
-});
+import { AuthController } from "@/src/modules/auth/authController";
 
 export async function POST(request: NextRequest) {
   try {
     const ip = request.headers.get("x-forwarded-for") || "unknown";
     await assertRateLimit(`google:${ip}`, 10, 300);
 
-    const body = await request.json();
-    const { idToken, targetExamIds } = schema.parse(body);
-
-    const { token, user } = await loginWithGoogle(idToken, targetExamIds);
-
-    const response = ok({
-      user: { id: user.id, email: user.email, role: user.role },
-    });
-    setSessionCookie(response, token);
-    return response;
+    return await AuthController.googleLogin(request);
   } catch (error) {
-    return handleError(error, "Validation error");
+    return handleError(error, "Google login failed");
   }
 }

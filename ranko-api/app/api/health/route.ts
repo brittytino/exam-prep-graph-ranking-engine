@@ -8,24 +8,24 @@ export async function GET(request: NextRequest) {
 
   try {
     await db`SELECT 1`;
-    services.database = "up";
+    services['database'] = "up";
   } catch {
-    services.database = "down";
+    services['database'] = "down";
   }
 
   try {
     const redis = getRedis();
     await redis.ping();
-    services.redis = "up";
+    services['redis'] = "up";
   } catch {
-    services.redis = "down";
+    services['redis'] = "down";
   }
 
   try {
     await getQueueChannel();
-    services.rabbitmq = "up";
+    services['rabbitmq'] = "up";
   } catch {
-    services.rabbitmq = "down";
+    services['rabbitmq'] = "down";
   }
 
   const isHealthy = Object.values(services).every((s) => s === "up");

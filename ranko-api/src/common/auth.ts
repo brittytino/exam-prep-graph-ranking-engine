@@ -11,10 +11,11 @@ export interface SessionPayload extends JWTPayload {
   role: UserRole;
 }
 
-const secret = new TextEncoder().encode(env.JWT_SECRET);
+import { Redacted } from "effect";
+const secret = new TextEncoder().encode(Redacted.value(env.JWT_SECRET));
 
 export async function signSession(payload: SessionPayload) {
-  return new SignJWT(payload)
+  return new SignJWT(payload as any)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(env.JWT_EXPIRES_IN)
@@ -22,8 +23,8 @@ export async function signSession(payload: SessionPayload) {
 }
 
 export async function verifySession(token: string) {
-  const verified = await jwtVerify<SessionPayload>(token, secret);
-  return verified.payload;
+  const verified = await jwtVerify(token, secret);
+  return verified.payload as unknown as SessionPayload;
 }
 
 export async function getSessionFromRequest(request: NextRequest) {
@@ -39,9 +40,23 @@ export async function getSessionFromRequest(request: NextRequest) {
   if (!token) return null;
 
   try {
-    return await verifySession(token);
+    const session = await verifySession(token);
+    // Check revocation
+    if (session.jti) {
+      const { getRedis } = await import("@/src/common/redis");
+      const revoked = await getRedis().get(`revoked_token:${session.jti}`);
+      if (revoked) return null;
+    }
+    return session;
   } catch {
     return null;
+  }
+}
+
+export async function revokeSession(jti: string, ttlSeconds: number) {
+  const { getRedis } = await import("@/src/common/redis");
+  if (ttlSeconds > 0) {
+    await getRedis().set(`revoked_token:${jti}`, "1", "EX", ttlSeconds);
   }
 }
 
@@ -58,7 +73,7 @@ export async function getProfileFromSession(userId: string) {
   `;
 
   if (!user) return null;
-  return user;
+  return user as unknown as { id: string; full_name: string; role: UserRole; locale: string; profile_picture_url: string };
 }
 
 export async function requireSession(request: NextRequest, allowedRoles?: UserRole[]) {

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getLeaderboard } from "@/src/modules/tests/service";
+import prisma from "@/src/common/prisma";
 import { fail, handleError, ok } from "@/src/common/http";
 export async function GET(
   request: NextRequest,
@@ -8,8 +8,15 @@ export async function GET(
   try {
     const params = await context.params;
     const limit = Number(request.nextUrl.searchParams.get("limit") ?? "50");
-    const rows = await getLeaderboard(params.examId, limit);
-    return ok(rows);
+    const leaderboard = await prisma.leaderboardProfile.findMany({
+      where: { examId: params.examId, isVisible: true },
+      orderBy: { weeklyScore: "desc" },
+      take: Math.min(limit, 100),
+      include: {
+        user: { select: { fullName: true, profilePictureUrl: true } },
+      },
+    });
+    return ok(leaderboard);
   } catch (error) {
     return handleError(error, "An unexpected error occurred");
   }

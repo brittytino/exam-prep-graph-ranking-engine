@@ -1,24 +1,16 @@
-import { NextRequest } from "next/server";
-import { requireSession } from "@/src/common/auth";
-import { createOrder } from "@/src/modules/payments/service";
-import { z } from "zod";
-import { handleError, ok } from "@/src/common/http";
-
-const schema = z.object({
-  itemType: z.enum(["material", "plan"]),
-  itemId: z.string().uuid(),
-});
+import { NextRequest } from 'next/server';
+import { handleError } from '@/src/common/http';
+import { assertRateLimit, RATE_LIMITS } from '@/src/common/rate-limit';
+import { requireSession } from '@/src/common/auth';
+import { PaymentsController } from '@/src/modules/payments/paymentsController';
 
 export async function POST(request: NextRequest) {
   try {
     const session = await requireSession(request);
-    const body = await request.json();
-    const { itemType, itemId } = schema.parse(body);
+    await assertRateLimit(`payment:${session.sub}`, RATE_LIMITS.PAYMENT.limit, RATE_LIMITS.PAYMENT.window);
 
-    const order = await createOrder(session.sub, itemType, itemId);
-
-    return ok({ order });
+    return await PaymentsController.createOrder(request, session.sub);
   } catch (error) {
-    return handleError(error, "Failed to create order");
+    return handleError(error, 'Failed to create payment order');
   }
 }

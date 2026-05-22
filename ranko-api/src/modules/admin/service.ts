@@ -1,5 +1,13 @@
 import { db } from "@/src/common/db";
 
+interface CountRow {
+  count: string | number;
+}
+
+interface SumRow {
+  sum: string | number | null;
+}
+
 export async function createExam(data: { code: string, nameTa: string, nameEn: string, sortOrder: number }) {
   return db`
     INSERT INTO exams (code, name_ta, name_en, sort_order)
@@ -28,15 +36,16 @@ export async function verifyCreator(creatorId: string, status: 'verified' | 'rej
 }
 
 export async function getSystemStats() {
-  const [userCount] = await db`SELECT COUNT(*) FROM users`;
-  const [examCount] = await db`SELECT COUNT(*) FROM exams`;
-  const [materialCount] = await db`SELECT COUNT(*) FROM materials`;
-  const [revenue] = await db`SELECT SUM(amount_paise) FROM transactions WHERE status = 'paid'`;
+  const [userCount] = await (db`SELECT COUNT(*) FROM users` as Promise<CountRow[]>);
+  const [examCount] = await (db`SELECT COUNT(*) FROM exams` as Promise<CountRow[]>);
+  const [materialCount] = await (db`SELECT COUNT(*) FROM materials` as Promise<CountRow[]>);
+  const [revenue] = await (db`SELECT SUM(amount_paise) FROM transactions WHERE status = 'paid'` as Promise<SumRow[]>);
 
   return {
-    users: Number(userCount.count),
-    exams: Number(examCount.count),
-    materials: Number(materialCount.count),
-    totalRevenuePaise: Number(revenue.sum || 0)
+    users: Number(userCount?.count ?? 0),
+    exams: Number(examCount?.count ?? 0),
+    materials: Number(materialCount?.count ?? 0),
+    totalRevenuePaise: Number(revenue?.sum || 0)
   };
 }
+

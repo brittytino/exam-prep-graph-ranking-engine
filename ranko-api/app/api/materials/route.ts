@@ -12,7 +12,12 @@ export async function GET(request: NextRequest) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "20")));
 
-    const result = await listMaterials({ examId, topicId, kind, page, limit });
+    const opts: { examId?: string; topicId?: string; kind?: string; page?: number; limit?: number } = { page, limit };
+    if (examId !== undefined) opts.examId = examId;
+    if (topicId !== undefined) opts.topicId = topicId;
+    if (kind !== undefined) opts.kind = kind;
+
+    const result = await listMaterials(opts);
     return ok(result);
   } catch (error) {
     return handleError(error, "Unauthorized");

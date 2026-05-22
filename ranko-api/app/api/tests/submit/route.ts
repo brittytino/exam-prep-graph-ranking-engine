@@ -1,26 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { submitTest } from "@/src/modules/tests/service";
-import { z } from "zod";
-import { fail, handleError, ok } from "@/src/common/http";
-const schema = z.object({
-  sessionId: z.string().uuid(),
-  answers: z.array(z.object({
-    questionId: z.string().uuid(),
-    selectedIndex: z.number().nullable(),
-  })),
-  elapsedSeconds: z.number().int().min(0).optional(),
-});
+import { TestsController } from "@/src/modules/tests/testsController";
+import { handleError } from "@/src/common/http";
 
 export async function POST(request: NextRequest) {
   try {
     const session = await requireSession(request);
-    const body = await request.json();
-    const { sessionId, answers, elapsedSeconds } = schema.parse(body);
-
-    const attemptId = await submitTest(session.sub, sessionId, answers, elapsedSeconds ?? 0);
-
-    return ok({ attemptId });
+    return await TestsController.submitTest(request, session.sub);
   } catch (error) {
     return handleError(error, "Validation error");
   }

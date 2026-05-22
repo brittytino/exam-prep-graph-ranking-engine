@@ -1,25 +1,16 @@
-import { NextRequest } from "next/server";
-import { requireSession } from "@/src/common/auth";
-import { verifyPayment } from "@/src/modules/payments/service";
-import { z } from "zod";
-import { handleError, ok } from "@/src/common/http";
-
-const schema = z.object({
-  razorpayOrderId: z.string(),
-  razorpayPaymentId: z.string(),
-  razorpaySignature: z.string(),
-});
+import { NextRequest } from 'next/server';
+import { handleError } from '@/src/common/http';
+import { assertRateLimit, RATE_LIMITS } from '@/src/common/rate-limit';
+import { requireSession } from '@/src/common/auth';
+import { PaymentsController } from '@/src/modules/payments/paymentsController';
 
 export async function POST(request: NextRequest) {
   try {
     const session = await requireSession(request);
-    const body = await request.json();
-    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = schema.parse(body);
+    await assertRateLimit(`verify:${session.sub}`, RATE_LIMITS.PAYMENT.limit, RATE_LIMITS.PAYMENT.window);
 
-    const tx = await verifyPayment(session.sub, razorpayOrderId, razorpayPaymentId, razorpaySignature);
-
-    return ok({ transaction: tx });
+    return await PaymentsController.verifyPayment(request, session.sub);
   } catch (error) {
-    return handleError(error, "Failed to verify payment");
+    return handleError(error, 'Payment verification failed');
   }
 }

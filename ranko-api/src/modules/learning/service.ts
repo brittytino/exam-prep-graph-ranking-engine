@@ -1,6 +1,34 @@
 import { db } from "@/src/common/db";
 import { getSignedMediaUrl } from "@/src/common/cloudinary";
 
+export interface LearningMaterialRow {
+  id: string;
+  topic_id: string;
+  creator_id: string;
+  title_ta: string;
+  title_en: string | null;
+  summary_ta?: string | null;
+  summary_en?: string | null;
+  kind: string;
+  language_mode: string;
+  cloudinary_public_id: string;
+  price_paise: number;
+  is_premium: boolean;
+  status: string;
+  created_at: Date;
+  updated_at: Date;
+  exam_name?: string | null;
+  topic_name?: string | null;
+}
+
+export interface LearningCountRow {
+  total: string | number;
+}
+
+export interface LearningUserEmailRow {
+  email: string;
+}
+
 export async function listMaterials(options?: { examId?: string; topicId?: string; kind?: string; page?: number; limit?: number }) {
   const page = options?.page ?? 1;
   const limit = options?.limit ?? 20;
@@ -29,30 +57,32 @@ export async function listMaterials(options?: { examId?: string; topicId?: strin
   const materials = await db`
     SELECT m.*, e.name_en as exam_name, t.name_en as topic_name
     FROM materials m
-    LEFT JOIN exams e ON e.id = m.exam_id
     LEFT JOIN topics t ON t.id = m.topic_id
     LEFT JOIN subjects s ON s.id = t.subject_id
+    LEFT JOIN exams e ON e.id = s.exam_id
     WHERE ${db.unsafe(whereClause)}
     ORDER BY m.created_at DESC
     LIMIT ${limit} OFFSET ${offset}
   `;
 
-  const [countRow] = await db`
+  const [countRow] = await (db`
     SELECT COUNT(*) as total
     FROM materials m
     LEFT JOIN topics t ON t.id = m.topic_id
     LEFT JOIN subjects s ON s.id = t.subject_id
     WHERE ${db.unsafe(whereClause)}
-  `;
+  ` as Promise<LearningCountRow[]>);
+
+  const totalCount = Number(countRow?.total ?? 0);
 
   return {
-    materials,
-    pagination: { page, limit, total: Number(countRow.total), pages: Math.ceil(Number(countRow.total) / limit) }
+    materials: materials as unknown as LearningMaterialRow[],
+    pagination: { page, limit, total: totalCount, pages: Math.ceil(totalCount / limit) }
   };
 }
 
-export async function getMaterialAccess(userId: string, materialId: string) {
-  const [material] = await db`SELECT * FROM materials WHERE id = ${materialId}`;
+export async function getMaterialAccess(userId: string, materialId: string): Promise<{ allowed: boolean; material?: LearningMaterialRow; error?: string }> {
+  const [material] = await (db`SELECT * FROM materials WHERE id = ${materialId}` as Promise<LearningMaterialRow[]>);
   if (!material) return { allowed: false, error: "Material not found" };
 
   if (!material.is_premium) return { allowed: true, material };
@@ -82,12 +112,15 @@ export async function generateMaterialSignedUrl(userId: string, materialId: stri
   const access = await getMaterialAccess(userId, materialId);
   if (!access.allowed || !access.material) throw new Error(access.error || "Access denied");
 
+  const [userRow] = await (db`SELECT email FROM users WHERE id = ${userId} LIMIT 1` as Promise<LearningUserEmailRow[]>);
+  const watermarkText = userRow?.email || userId;
+
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
-  const signedUrl = getSignedMediaUrl(access.material.cloudinary_public_id, expiresAt);
+  const signedUrl = getSignedMediaUrl(access.material.cloudinary_public_id, expiresAt, watermarkText);
 
   await db`
     INSERT INTO material_access_logs (user_id, material_id, signed_url_expires_at, watermark_text)
-    VALUES (${userId}, ${materialId}, ${new Date(expiresAt * 1000).toISOString()}, ${userId})
+    VALUES (${userId}, ${materialId}, ${new Date(expiresAt * 1000).toISOString()}, ${watermarkText})
   `;
 
   return { signedUrl, expiresAt: new Date(expiresAt * 1000).toISOString() };
@@ -106,3 +139,4 @@ export async function getTopicLearningBundle(input: {
     ...result,
   };
 }
+

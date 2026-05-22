@@ -1,37 +1,22 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, handleError, ok } from "@/src/common/http";import { listCreatorSubmissions, submitCreatorMaterial } from "@/src/modules/creator-economy/service";
-
-const schema = z.object({
-  topicId: z.string().uuid(),
-  titleTa: z.string().min(2),
-  titleEn: z.string().optional(),
-  kind: z.enum(["pdf", "note", "video", "concept"]),
-  cloudinaryPublicId: z.string().min(3),
-  languageMode: z.enum(["ta", "en", "bilingual"]),
-  pricePaise: z.number().int().nonnegative(),
-  isPremium: z.boolean(),
-  metadataJson: z.record(z.string(), z.unknown()).optional()
-});
+import { CreatorController } from "@/src/modules/creator-economy/creatorController";
+import { handleError } from "@/src/common/http";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await requireSession(request, ["creator", "admin"]);
-    const rows = await listCreatorSubmissions(session.sub);
-    return ok(rows);
+    return await CreatorController.getSubmissions(session.sub);
   } catch (error) {
-    return handleError(error, "An unexpected error occurred");
+    return handleError(error, "Failed to list submissions");
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const session = await requireSession(request, ["creator", "admin"]);
-    const body = schema.parse(await request.json());
-    const submission = await submitCreatorMaterial({ userId: session.sub, ...body });
-    return ok(submission, 201);
+    return await CreatorController.submitMaterial(request, session.sub);
   } catch (error) {
-    return handleError(error, "An unexpected error occurred");
+    return handleError(error, "Failed to submit material");
   }
 }
