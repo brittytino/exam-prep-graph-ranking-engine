@@ -1,6 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { createRedisConnection, QUEUE_NAMES, EmailJobData, PaymentJobData, LeaderboardJobData, StreakJobData, ReferralJobData, SubscriptionJobData, enqueueEmail } from '@/src/jobs/queues';
 import prisma from '@/src/common/prisma';
+import { Prisma } from '@prisma/client';
 import { transporter } from '@/src/common/mailer';
 import { env } from '@/src/config/env';
 import { createLogger } from '@/src/common/logger';
@@ -124,7 +125,7 @@ const emailWorker = new Worker(
           userId,
           channel: 'email',
           template,
-          payloadJson: variables as any,
+          payloadJson: variables as Prisma.InputJsonValue,
           status: 'sent',
         },
       }).catch((err) => {
@@ -398,7 +399,7 @@ const paymentWorker = new Worker(
             currency: 'INR',
             status: 'paid',
             paidAt: new Date(),
-            metadataJson: rawPayload as any,
+            metadataJson: rawPayload as Prisma.InputJsonValue,
           },
         });
       } else {
@@ -408,7 +409,7 @@ const paymentWorker = new Worker(
             status: 'paid',
             providerPaymentId: paymentId,
             paidAt: new Date(),
-            metadataJson: rawPayload as any,
+            metadataJson: rawPayload as Prisma.InputJsonValue,
           },
         });
       }

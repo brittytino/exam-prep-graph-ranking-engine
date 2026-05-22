@@ -1,23 +1,13 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
 import { requireSession } from "@/src/common/auth";
-import { fail, handleError, ok } from "@/src/common/http";import { createTopic } from "@/src/modules/academic/service";
-
-const schema = z.object({
-  subjectId: z.string().uuid(),
-  code: z.string().min(2).max(30),
-  nameTa: z.string().min(2),
-  nameEn: z.string().min(2),
-  sortOrder: z.number().int().optional()
-});
+import { fail } from "@/src/common/http";
+import { AdminController } from "@/src/modules/admin/adminController";
 
 export async function POST(request: NextRequest) {
   try {
     await requireSession(request, ["admin"]);
-    const body = schema.parse(await request.json());
-    const topic = await createTopic(body);
-    return ok(topic, 201);
-  } catch (error) {
-    return handleError(error, "An unexpected error occurred");
+    return AdminController.createTopic(request);
+  } catch {
+    return fail("Unauthorized", 401, "UNAUTHORIZED");
   }
 }

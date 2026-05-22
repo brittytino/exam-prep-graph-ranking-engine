@@ -1,12 +1,6 @@
 import { NextRequest } from "next/server";
-import { listExams } from "@/src/modules/academic/service";
-import { handleError, ok } from "@/src/common/http";
+import { AcademicController } from "@/src/modules/academic/academicController";
 
-export async function GET(request: NextRequest) {
-  try {
-    const exams = await listExams();
-    return ok({ exams });
-  } catch (error) {
-    return handleError(error, "Failed to list exams");
-  }
+export async function GET(_request: NextRequest) {
+  return AcademicController.listExams();
 }

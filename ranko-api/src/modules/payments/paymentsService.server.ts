@@ -125,7 +125,7 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
       const result = yield* withTransaction<any, ItemNotFoundError>(async (tx) => {
         const rows = await Repo.getTransactionForUpdateTx(tx, razorpayOrderId, userId);
         if (!rows.length) throw new ItemNotFoundError({ message: "Transaction not found" });
-        const txRow = rows[0];
+        const txRow = rows[0]!;
 
         if (txRow.status === "paid") {
           return { alreadyProcessed: true, transactionId: txRow.id, itemType: txRow.item_type };
@@ -152,7 +152,7 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
           yield* creditWalletEffect({
             userId,
             amountPaise: result.amountPaise,
-            type: "top_up" as any,
+            type: "top_up",
             idempotencyKey: `topup_${razorpayPaymentId}`,
             referenceId: result.transactionId,
             referenceType: "transaction",

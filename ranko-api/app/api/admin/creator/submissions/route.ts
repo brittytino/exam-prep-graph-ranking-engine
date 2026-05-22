@@ -1,14 +1,14 @@
 import { NextRequest } from "next/server";
 import { requireSession } from "@/src/common/auth";
-import { fail, handleError, ok } from "@/src/common/http";
-import { db } from "@/src/common/db";
+import { fail } from "@/src/common/http";
+import { AdminController } from "@/src/modules/admin/adminController";
 
 export async function GET(request: NextRequest) {
   try {
     await requireSession(request, ["admin"]);
-    const rows = await db`SELECT * FROM creator_submissions WHERE status = 'review' ORDER BY created_at DESC`;
-    return ok(rows);
-  } catch (error) {
-    return handleError(error, "An unexpected error occurred");
+    const status = request.nextUrl.searchParams.get("status") ?? "review";
+    return AdminController.listCreatorSubmissions(status);
+  } catch {
+    return fail("Unauthorized", 401, "UNAUTHORIZED");
   }
 }

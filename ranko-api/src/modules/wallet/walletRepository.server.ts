@@ -1,6 +1,17 @@
 import { withDb } from "@/src/common/prisma.server";
 import { WalletTxType, Prisma } from "@prisma/client";
 
+export interface WalletTxCreateData {
+  readonly userId: string;
+  readonly amountPaise: number;
+  readonly balanceAfterPaise: number;
+  readonly type: WalletTxType;
+  readonly idempotencyKey: string;
+  readonly referenceId: string | null;
+  readonly referenceType: string | null;
+  readonly metadata: Prisma.InputJsonValue;
+}
+
 export const ensureWallet = (userId: string) =>
   withDb((db) =>
     db.$executeRaw`
@@ -36,7 +47,7 @@ export const updateBalanceTx = (tx: Prisma.TransactionClient, userId: string, ne
     WHERE user_id = ${userId}::UUID
   `;
 
-export const createWalletTxRecordTx = (tx: Prisma.TransactionClient, data: any) =>
+export const createWalletTxRecordTx = (tx: Prisma.TransactionClient, data: WalletTxCreateData) =>
   tx.walletTransaction.create({ data });
 
 export const getHistory = (userId: string, limit: number, cursor?: string, type?: WalletTxType) =>

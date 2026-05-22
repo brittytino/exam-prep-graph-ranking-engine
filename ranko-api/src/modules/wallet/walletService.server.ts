@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { Prisma } from "@prisma/client";
 import { getCache, setCache, delCache } from "@/src/common/redis.server";
 import { withTransaction } from "@/src/common/prisma.server";
 import { WalletNotFoundError, InsufficientBalanceError, InvalidAmountError } from "./walletErrors";
@@ -62,7 +63,7 @@ export const creditWalletEffect = (opts: WalletOpOptionsDto) =>
         idempotencyKey: opts.idempotencyKey,
         referenceId: opts.referenceId ?? null,
         referenceType: opts.referenceType ?? null,
-        metadata: opts.metadata ?? {},
+        metadata: (opts.metadata ?? {}) as Prisma.InputJsonValue,
       });
     });
 
@@ -105,7 +106,7 @@ export const debitWalletEffect = (opts: WalletOpOptionsDto) =>
         idempotencyKey: opts.idempotencyKey,
         referenceId: opts.referenceId ?? null,
         referenceType: opts.referenceType ?? null,
-        metadata: opts.metadata ?? {},
+        metadata: (opts.metadata ?? {}) as Prisma.InputJsonValue,
       });
     });
 

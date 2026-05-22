@@ -1,27 +1,10 @@
 import { NextRequest } from "next/server";
-import { db } from "@/src/common/db";
-import { fail, handleError, ok } from "@/src/common/http";
+import { MaterialsController } from "@/src/modules/materials/materialsController";
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const params = await context.params;
-    const [material] = await db`
-      SELECT m.*, t.name_ta as topic_name_ta, t.name_en as topic_name_en
-      FROM materials m
-      JOIN topics t ON t.id = m.topic_id
-      WHERE m.id = ${params.id} AND m.status = 'published'
-      LIMIT 1
-    `;
-
-    if (!material) {
-      return fail("Material not found", 404);
-    }
-
-    return ok({ material });
-  } catch (error) {
-    return handleError(error, "Failed to fetch material");
-  }
+  const params = await context.params;
+  return MaterialsController.getMaterialById(params.id);
 }

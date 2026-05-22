@@ -1,23 +1,21 @@
 import { NextRequest } from "next/server";
-import prisma from "@/src/common/prisma";
-import { fail, handleError, ok } from "@/src/common/http";
+import { requireSession } from "@/src/common/auth";
+import { fail } from "@/src/common/http";
+import { LeaderboardController } from "@/src/modules/leaderboard/leaderboardController";
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ examId: string }> }
 ) {
   try {
+    const session = await requireSession(request);
     const params = await context.params;
-    const limit = Number(request.nextUrl.searchParams.get("limit") ?? "50");
-    const leaderboard = await prisma.leaderboardProfile.findMany({
-      where: { examId: params.examId, isVisible: true },
-      orderBy: { weeklyScore: "desc" },
-      take: Math.min(limit, 100),
-      include: {
-        user: { select: { fullName: true, profilePictureUrl: true } },
-      },
-    });
-    return ok(leaderboard);
-  } catch (error) {
-    return handleError(error, "An unexpected error occurred");
+    // Inject examId from path param into query string, userId from session
+    const url = new URL(request.url);
+    url.searchParams.set("examId", params.examId);
+    url.searchParams.set("userId", session.sub);
+    return LeaderboardController.getLeaderboard(new NextRequest(url.toString(), { headers: request.headers }));
+  } catch {
+    return fail("Unauthorized", 401, "UNAUTHORIZED");
   }
 }
