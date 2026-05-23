@@ -22,7 +22,7 @@ export const applyAsCreatorTx = (tx: Prisma.TransactionClient, userId: string, b
 export const getCreatorStatusTx = (tx: Prisma.TransactionClient, userId: string) =>
   Effect.tryPromise({
     try: async () => {
-      const rows = await tx.$queryRaw<any[]>`SELECT * FROM creators WHERE user_id = ${userId}::UUID`;
+      const rows = await tx.$queryRaw<{ id: string, status: string }[]>`SELECT id, status FROM creators WHERE user_id = ${userId}::UUID`;
       return rows[0] || null;
     },
     catch: (e) => new DatabaseError({ message: "Failed to fetch creator status", details: e }),
@@ -40,7 +40,9 @@ export const listCreatorSubmissionsTx = (tx: Prisma.TransactionClient, creatorId
     catch: (e) => new DatabaseError({ message: "Failed to list submissions", details: e }),
   });
 
-export const submitCreatorMaterialTx = (tx: Prisma.TransactionClient, creatorId: string, data: any) =>
+import { SubmitMaterialType } from "./creatorSchema";
+
+export const submitCreatorMaterialTx = (tx: Prisma.TransactionClient, creatorId: string, data: SubmitMaterialType) =>
   Effect.tryPromise({
     try: async () => {
       const rows = await tx.$queryRaw<any[]>`
@@ -93,7 +95,7 @@ export const getRecentSalesTx = (tx: Prisma.TransactionClient, userId: string) =
 export const getTotalWithdrawnTx = (tx: Prisma.TransactionClient, userId: string) =>
   Effect.tryPromise({
     try: async () => {
-      const rows = await tx.$queryRaw<any[]>`
+      const rows = await tx.$queryRaw<{ total: bigint | number | null }[]>`
         SELECT SUM(amount_paise) as total 
         FROM creator_withdrawals 
         WHERE creator_user_id = ${userId}::UUID AND status IN ('requested', 'approved', 'processing', 'paid')
@@ -114,4 +116,15 @@ export const requestWithdrawalTx = (tx: Prisma.TransactionClient, userId: string
       return rows[0];
     },
     catch: (e) => new DatabaseError({ message: "Failed to request withdrawal", details: e }),
+  });
+
+export const getWithdrawalsTx = (tx: Prisma.TransactionClient, userId: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      const rows = await tx.$queryRaw<any[]>`
+        SELECT * FROM creator_withdrawals WHERE creator_user_id = ${userId}::UUID ORDER BY created_at DESC
+      `;
+      return rows;
+    },
+    catch: (e) => new DatabaseError({ message: "Failed to fetch withdrawals", details: e }),
   });

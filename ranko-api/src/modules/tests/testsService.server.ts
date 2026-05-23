@@ -1,14 +1,17 @@
 import { Effect } from "effect";
+import { Prisma } from "@prisma/client";
 import { getRedis } from "@/src/common/redis";
 import { withTransaction, withDb } from "@/src/common/prisma.server";
 import { enqueueLeaderboardUpdate, enqueueStreakUpdate, enqueueReferralCredit } from "@/src/jobs/queues";
 import * as Repo from "./testsRepository.server";
-import { TargetExamRequiredError, NoQuestionsAvailableError, TestExpiredError, TestAlreadySubmittedError, TestSessionNotFoundError, TestAttemptNotFoundError } from "./testsErrors";
+import { TargetExamRequiredError, NoQuestionsAvailableError, TestExpiredError, TestAlreadySubmittedError, TestSessionNotFoundError, TestAttemptNotFoundError, PaymentRequiredError } from "./testsErrors";
 
 const ANSWER_CACHE_TTL_BUFFER = 1800; // 30 min after deadline
 const SUBMISSION_GRACE_SECONDS = 30;
 
-export const generateTestSessionEffect = (userId: string, config: any, meta: any) =>
+import { GenerateTestSessionType } from "./testsSchema";
+
+export const generateTestSessionEffect = (userId: string, config: GenerateTestSessionType, meta: { ipAddress?: string; tabFingerprint?: string }) =>
   Effect.gen(function* () {
     const durationMinutes = config.durationMinutes ?? (config.mode === "daily" ? 10 : config.mode === "mock" ? 120 : 30);
     
@@ -16,6 +19,22 @@ export const generateTestSessionEffect = (userId: string, config: any, meta: any
       const targetExam = yield* withDb(db => Effect.runPromise(Repo.getUserTargetExamTx(db, userId, config.examId)));
       if (!targetExam) {
         return yield* Effect.fail(new TargetExamRequiredError({ message: "Exam not in your target list. Add it in settings first." }));
+      }
+    }
+
+    if (config.mode === "mock") {
+      const user = yield* withDb(async (db) => {
+        const u = await db.user.findUnique({ where: { id: userId }, select: { createdAt: true } });
+        const sub = await db.subscription.findFirst({
+          where: { userId, status: "active", expiresAt: { gt: new Date() } }
+        });
+        return { u, sub };
+      });
+      
+      const isDay1 = user.u && (new Date().getTime() - new Date(user.u.createdAt).getTime() < 24 * 60 * 60 * 1000);
+      
+      if (!isDay1 && !user.sub) {
+        return yield* Effect.fail(new PaymentRequiredError({ message: "This is a premium test. Please upgrade to unlock." }));
       }
     }
 
@@ -33,15 +52,15 @@ export const generateTestSessionEffect = (userId: string, config: any, meta: any
     }
 
     const questionIds = yield* withDb(async (db) => {
-      let rows: any[] = [];
+      let rows: { id: string }[] = [];
       if (config.mode === "daily") {
         rows = await Effect.runPromise(Repo.getQuestionsForDailyTx(db, userId, config.examId, config.count));
-      } else if (config.topicIds?.length) {
-        rows = await Effect.runPromise(Repo.getQuestionsByTopicsTx(db, config.examId, config.topicIds, config.count));
+      } else if (config.topicIds && config.topicIds.length > 0) {
+        rows = await Effect.runPromise(Repo.getQuestionsByTopicsTx(db, config.examId, [...config.topicIds], config.count));
       } else {
         rows = await Effect.runPromise(Repo.getQuestionsRandomTx(db, config.examId, config.count));
       }
-      return rows.map((r: any) => r.id);
+      return rows.map(r => r.id);
     });
 
     if (questionIds.length === 0) {
@@ -62,7 +81,7 @@ export const generateTestSessionEffect = (userId: string, config: any, meta: any
         tabFingerprint: meta.tabFingerprint ?? null,
         ipAddress: meta.ipAddress ?? null,
         status: "active",
-        configJson: config as any,
+        configJson: config as unknown as Prisma.InputJsonValue,
       }));
 
       const qRecords = await Effect.runPromise(Repo.fetchQuestionsTopicIdsTx(tx, questionIds));
@@ -81,8 +100,7 @@ export const generateTestSessionEffect = (userId: string, config: any, meta: any
       return sess;
     });
 
-    const ttl = durationMinutes * 60 + ANSWER_CACHE_TTL_BUFFER;
-    yield* Effect.tryPromise(() => redis.setex(activeKey, ttl, session.id));
+    yield* Effect.tryPromise(() => redis.set(activeKey, session.id, "EX", durationMinutes * 60 + ANSWER_CACHE_TTL_BUFFER));
 
     return session.id;
   });
@@ -91,12 +109,6 @@ export const getTestSessionEffect = (sessionId: string, userId: string) =>
   Effect.gen(function* () {
     const session = yield* withDb(db => Effect.runPromise(Repo.getTestSession(db, sessionId, userId)));
     if (!session) return null;
-
-    if (session.status === "active" && session.serverDeadline && new Date(session.serverDeadline) <= new Date()) {
-      yield* withDb(db => Effect.runPromise(Repo.markSessionExpiredTx(db, sessionId)));
-      return { ...session, status: "expired", remainingSeconds: 0, savedAnswers: {} };
-    }
-
     const remainingSeconds = session.serverDeadline
       ? Math.max(0, Math.floor((new Date(session.serverDeadline).getTime() - Date.now()) / 1000))
       : null;
@@ -154,6 +166,7 @@ export const submitTestEffect = (userId: string, sessionId: string, clientAnswer
 
       if (!sessionRow) throw new TestSessionNotFoundError({ message: "Test session not found" });
       if (sessionRow.status === "submitted") throw new TestAlreadySubmittedError({ message: "Test already submitted" });
+      if (sessionRow.status === "terminated") throw new TestAlreadySubmittedError({ message: "Test was terminated due to integrity violations" });
 
       if (sessionRow.server_deadline) {
         const graceDeadline = new Date(sessionRow.server_deadline.getTime() + SUBMISSION_GRACE_SECONDS * 1000);
@@ -170,7 +183,14 @@ export const submitTestEffect = (userId: string, sessionId: string, clientAnswer
       let wrongCount = 0;
       let attemptedCount = 0;
 
-      const answerDetails: any[] = [];
+      const answerDetails: {
+        questionId: string;
+        topicId: string;
+        selectedIndex: number | null;
+        correctIndex: number;
+        isCorrect: boolean;
+        marksAwarded: number;
+      }[] = [];
 
       for (const item of items) {
         const q = item.question;
@@ -197,7 +217,7 @@ export const submitTestEffect = (userId: string, sessionId: string, clientAnswer
 
         answerDetails.push({
           questionId: q.id,
-          topicId: q.topicId,
+          topicId: q.topicId ?? "",
           selectedIndex: selected,
           correctIndex: q.answerIndex,
           isCorrect,
@@ -232,6 +252,7 @@ export const submitTestEffect = (userId: string, sessionId: string, clientAnswer
 
       const topicGroups = new Map<string, { attempts: number; correct: number }>();
       for (const a of answerDetails) {
+        if (!a.topicId) continue;
         const existing = topicGroups.get(a.topicId) ?? { attempts: 0, correct: 0 };
         existing.attempts++;
         if (a.isCorrect) existing.correct++;
@@ -302,4 +323,10 @@ export const heartbeatEffect = (sessionId: string, userId: string) =>
     const session = yield* withDb(db => Effect.runPromise(Repo.updateHeartbeatTx(db, sessionId, userId)));
     if (!session) return yield* Effect.fail(new TestSessionNotFoundError({ message: "Test session not found" }));
     return true;
+  });
+
+export const getAvailableTestsEffect = (userId: string) =>
+  Effect.gen(function* () {
+    const data = yield* withDb(db => Effect.runPromise(Repo.getAvailableTestsDataTx(db, userId)));
+    return data;
   });

@@ -15,7 +15,7 @@ import { Redacted } from "effect";
 const secret = new TextEncoder().encode(Redacted.value(env.JWT_SECRET));
 
 export async function signSession(payload: SessionPayload) {
-  return new SignJWT(payload as any)
+  return new SignJWT(payload as import("jose").JWTPayload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(env.JWT_EXPIRES_IN)

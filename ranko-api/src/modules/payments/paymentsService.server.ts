@@ -111,8 +111,8 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
         const { getRedis } = await import("@/src/common/redis"); // use raw redis for NX
         return await getRedis().set(lockKey, "1", "EX", IDEMPOTENCY_LOCK_TTL, "NX");
       },
-      catch: () => false
-    });
+      catch: (e) => e
+    }).pipe(Effect.catchAll(() => Effect.succeed(false)));
 
     if (!acquired) {
       const existingTx = yield* Repo.getTransactionByPaymentId(razorpayPaymentId, userId);
@@ -122,13 +122,13 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
     }
 
     try {
-      const result = yield* withTransaction<any, ItemNotFoundError>(async (tx) => {
+      const result = yield* withTransaction<{ alreadyProcessed: boolean; transactionId: string; itemType: string; itemId?: string; amountPaise: number; }, ItemNotFoundError>(async (tx) => {
         const rows = await Repo.getTransactionForUpdateTx(tx, razorpayOrderId, userId);
         if (!rows.length) throw new ItemNotFoundError({ message: "Transaction not found" });
         const txRow = rows[0]!;
 
         if (txRow.status === "paid") {
-          return { alreadyProcessed: true, transactionId: txRow.id, itemType: txRow.item_type };
+          return { alreadyProcessed: true as const, transactionId: txRow.id, itemType: txRow.item_type, amountPaise: 0 };
         }
 
         await Repo.markTransactionPaidTx(tx, txRow.id, razorpayPaymentId);
@@ -159,7 +159,7 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
             metadata: { orderId: razorpayOrderId, paymentId: razorpayPaymentId },
           });
         } else if (result.itemType === "plan") {
-          const plan = yield* Repo.getPlan(result.itemId);
+          const plan = yield* Repo.getPlan(result.itemId as string);
           if (plan) {
             const now = new Date();
             const expiresAt = new Date(now.getTime() + (plan.durationDays * 86400000));

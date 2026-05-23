@@ -87,6 +87,8 @@ export async function getMaterialAccess(userId: string, materialId: string): Pro
 
   if (!material.is_premium) return { allowed: true, material };
 
+  if (material.creator_id === userId) return { allowed: true, material };
+
   const [purchase] = await db`
     SELECT id FROM purchases
     WHERE user_id = ${userId} AND item_type = 'material' AND item_id = ${materialId} AND status = 'paid'
@@ -137,6 +139,62 @@ export async function getTopicLearningBundle(input: {
   return {
     topicId: input.topicId,
     ...result,
+  };
+}
+
+export async function toggleMaterialBookmark(userId: string, materialId: string) {
+  const [existing] = await db`
+    SELECT id FROM "MaterialBookmark" 
+    WHERE user_id = ${userId} AND material_id = ${materialId} 
+    LIMIT 1
+  `;
+
+  if (existing) {
+    await db`DELETE FROM "MaterialBookmark" WHERE id = ${existing['id']}`;
+    return { bookmarked: false };
+  } else {
+    await db`
+      INSERT INTO "MaterialBookmark" (user_id, material_id)
+      VALUES (${userId}, ${materialId})
+    `;
+    return { bookmarked: true };
+  }
+}
+
+export async function updateMaterialProgress(userId: string, materialId: string, lastPageRead: number, totalPages?: number, completed: boolean = false) {
+  await db`
+    INSERT INTO material_reading_progress (user_id, material_id, last_page_read, total_pages, completed, updated_at)
+    VALUES (${userId}, ${materialId}, ${lastPageRead}, ${totalPages || null}, ${completed}, NOW())
+    ON CONFLICT (user_id, material_id)
+    DO UPDATE SET 
+      last_page_read = ${lastPageRead},
+      total_pages = COALESCE(${totalPages || null}, EXCLUDED.total_pages),
+      completed = ${completed},
+      updated_at = NOW()
+  `;
+  return { success: true };
+}
+
+export async function getMaterialInteractions(userId: string, materialId: string) {
+  const [bookmark] = await db`
+    SELECT id FROM "MaterialBookmark" 
+    WHERE user_id = ${userId} AND material_id = ${materialId} 
+    LIMIT 1
+  `;
+  const [progress] = await db`
+    SELECT last_page_read, total_pages, completed 
+    FROM material_reading_progress 
+    WHERE user_id = ${userId} AND material_id = ${materialId} 
+    LIMIT 1
+  `;
+  
+  return {
+    isBookmarked: !!bookmark,
+    progress: progress ? {
+      lastPageRead: Number(progress['last_page_read']),
+      totalPages: progress['total_pages'] ? Number(progress['total_pages']) : null,
+      completed: progress['completed'],
+    } : null
   };
 }
 

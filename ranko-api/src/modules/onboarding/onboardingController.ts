@@ -11,7 +11,7 @@ export class OnboardingController {
   static async getProgress(userId: string) {
     const program = OnboardingService.getOnboardingProgressEffect(userId).pipe(
       Effect.map((res) => ok(res)),
-      Effect.catchAll((e: any) => Effect.succeed(fail("Failed to fetch onboarding progress", 500, "INTERNAL_ERROR", e)))
+      Effect.catchAll((e) => Effect.succeed(fail("Failed to fetch onboarding progress", 500, "INTERNAL_ERROR", e)))
     );
     return await OnboardingRuntime.runPromise(program);
   }
@@ -21,7 +21,7 @@ export class OnboardingController {
       const body = await request.json();
       const program = OnboardingService.saveOnboardingStepEffect(userId, step, body).pipe(
         Effect.map(() => ok({ success: true })),
-        Effect.catchAll((e: any) => {
+        Effect.catchAll((e) => {
           switch (e._tag) {
             case "OnboardingValidationError": return Effect.succeed(fail(e.message, 400, "VALIDATION_ERROR", e.details));
             case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
@@ -35,16 +35,17 @@ export class OnboardingController {
     }
   }
 
-  static async complete(userId: string) {
-    const program = OnboardingService.completeOnboardingEffect(userId).pipe(
+  static async complete(userId: string, idempotencyKey?: string) {
+    const program = OnboardingService.completeOnboardingEffect(userId, idempotencyKey).pipe(
       Effect.map((res) => ok(res)),
-      Effect.catchAll((e: any) => {
-        switch (e._tag) {
-          case "OnboardingValidationError": return Effect.succeed(fail(e.message, 400, "VALIDATION_ERROR", e.details));
-          case "OnboardingConflictError": return Effect.succeed(fail(e.message, 409, "CONFLICT", e.details));
-          case "OnboardingLockError": return Effect.succeed(fail(e.message, 409, "LOCKED", e.details));
-          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
-          default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
+      Effect.catchAll((e) => {
+        const err = e as { _tag?: string; message?: string; details?: unknown };
+        switch (err._tag) {
+          case "OnboardingValidationError": return Effect.succeed(fail(err.message || "Validation error", 400, "VALIDATION_ERROR", err.details));
+          case "OnboardingConflictError": return Effect.succeed(fail(err.message || "Conflict", 409, "CONFLICT", err.details));
+          case "OnboardingLockError": return Effect.succeed(fail(err.message || "Locked", 409, "LOCKED", err.details));
+          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+          default: return Effect.succeed(fail(`Internal error`, 500, "INTERNAL_ERROR", e));
         }
       })
     );

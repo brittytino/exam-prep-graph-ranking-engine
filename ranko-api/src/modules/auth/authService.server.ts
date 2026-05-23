@@ -186,7 +186,7 @@ export const loginWithGoogleEffect = (idToken: string, targetExamIds: readonly s
       return yield* Effect.fail(new GoogleOAuthError({ message: "Google token has expired" }));
     }
 
-    const user = yield* Repo.syncUserTx(payload.email, env.ADMIN_MAIL, {
+    const user = yield* Repo.syncUserTx(payload.email.toLowerCase(), env.ADMIN_MAIL, {
       fullName: payload.name ?? null,
       googleSub: payload.sub ?? null,
       profilePictureUrl: payload.picture ?? null,

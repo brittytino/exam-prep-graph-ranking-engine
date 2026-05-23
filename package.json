@@ -1,0 +1,23 @@
+{
+  "name": "ranko-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "ranko-api",
+    "ranko-web"
+  ],
+  "scripts": {
+    "dev": "docker compose -f docker-compose.dev.yml up",
+    "dev:build": "docker compose -f docker-compose.dev.yml up --build",
+    "prod": "docker compose -f docker-compose.prod.yml up -d",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "clean": "docker compose down -v --remove-orphans && npm run clean --workspaces --if-present",
+    "migrate": "npm run migrate --workspace=@ranko/api",
+    "worker": "npm run worker --workspace=@ranko/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -16,9 +16,10 @@ export async function POST(request: NextRequest) {
     const updated = await completeDailySession(session.sub, sessionId);
 
     return NextResponse.json({ success: true, session: updated });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Daily Completion Error:", error);
-    const status = error.message === "Unauthorized" ? 401 : 400;
-    return NextResponse.json({ success: false, error: error.message }, { status });
+    const msg = error instanceof Error ? error.message : "Unknown error";
+    const status = msg === "Unauthorized" ? 401 : 400;
+    return NextResponse.json({ success: false, error: msg }, { status });
   }
 }

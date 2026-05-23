@@ -1,11 +1,11 @@
 import { Schema } from "@effect/schema";
 
 export const RequestOtpSchema = Schema.Struct({
-  email: Schema.String
+  email: Schema.String.pipe(Schema.lowercased())
 });
 
 export const VerifyOtpSchema = Schema.Struct({
-  email: Schema.String,
+  email: Schema.String.pipe(Schema.lowercased()),
   otp: Schema.String,
   targetExamIds: Schema.optional(Schema.Array(Schema.String)),
   fingerprint: Schema.optional(Schema.String)

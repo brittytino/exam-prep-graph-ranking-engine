@@ -20,7 +20,9 @@ export const listCreatorSubmissionsEffect = (userId: string) =>
     return yield* withDb(db => Effect.runPromise(Repo.listCreatorSubmissionsTx(db, creator.id)));
   });
 
-export const submitCreatorMaterialEffect = (userId: string, data: any) =>
+import { SubmitMaterialType } from "./creatorSchema";
+
+export const submitCreatorMaterialEffect = (userId: string, data: SubmitMaterialType) =>
   Effect.gen(function* () {
     const creator = yield* withDb(db => Effect.runPromise(Repo.getCreatorStatusTx(db, userId)));
     if (!creator || creator.status !== "verified") {
@@ -34,10 +36,26 @@ export const getCreatorEarningsEffect = (userId: string) =>
   Effect.gen(function* () {
     const summary = yield* withDb(db => Effect.runPromise(Repo.getCreatorEarningsSummaryTx(db, userId)));
     const recentSales = yield* withDb(db => Effect.runPromise(Repo.getRecentSalesTx(db, userId)));
+    const totalWithdrawn = yield* withDb(db => Effect.runPromise(Repo.getTotalWithdrawnTx(db, userId)));
+    const withdrawals = yield* withDb(db => Effect.runPromise(Repo.getWithdrawalsTx(db, userId)));
+
+    const totalEarningsPaise = Number((summary as any)?.total_earnings || 0);
+    const pendingBalancePaise = totalEarningsPaise - totalWithdrawn;
 
     return {
-      summary,
-      recentSales,
+      totalEarningsPaise,
+      pendingBalancePaise,
+      recentEarnings: (recentSales as any[]).map(s => ({
+        materialTitle: s.material_title,
+        amountPaise: s.creator_amount_paise,
+        date: s.created_at,
+      })),
+      withdrawals: (withdrawals as any[]).map(w => ({
+        id: w.id,
+        amountPaise: w.amount_paise,
+        status: w.status,
+        createdAt: w.created_at,
+      })),
     };
   });
 
@@ -49,7 +67,7 @@ export const requestWithdrawalEffect = (userId: string, amountPaise: number) =>
 
     return yield* withTransaction(async (tx) => {
       const summary = await Effect.runPromise(Repo.getCreatorEarningsSummaryTx(tx, userId));
-      const totalEarned = Number(summary?.total_earnings || 0);
+      const totalEarned = Number((summary as any)?.total_earnings || 0);
       const totalWithdrawn = await Effect.runPromise(Repo.getTotalWithdrawnTx(tx, userId));
       
       const balance = totalEarned - totalWithdrawn;

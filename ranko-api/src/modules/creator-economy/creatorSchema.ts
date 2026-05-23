@@ -15,6 +15,8 @@ export const SubmitMaterialSchema = Schema.Struct({
   isPremium: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 
+export type SubmitMaterialType = Schema.Schema.Type<typeof SubmitMaterialSchema>;
+
 export const RequestWithdrawalSchema = Schema.Struct({
   amountPaise: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(10000)),
 });

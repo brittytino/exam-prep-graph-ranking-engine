@@ -38,7 +38,7 @@ export const processWebhookEffect = (rawBody: string, signature: string | null) 
 
     const existingEvent = yield* Effect.tryPromise(() => {
       const { db } = require("@/src/common/db");
-      return db`SELECT id FROM transactions WHERE provider_payment_id = ${paymentId} AND status = 'paid'` as Promise<any[]>;
+      return db`SELECT id FROM transactions WHERE provider_payment_id = ${paymentId} AND status = 'paid'` as Promise<unknown[]>;
     });
 
     if (existingEvent.length > 0 && (event === "payment.captured" || event === "payment.authorized")) {
@@ -48,14 +48,14 @@ export const processWebhookEffect = (rawBody: string, signature: string | null) 
 
     const txRecord = yield* Effect.tryPromise(() => {
       const { db } = require("@/src/common/db");
-      return db`SELECT user_id as "userId", item_type as "itemType", item_id as "itemId", amount_paise as "amountPaise" FROM transactions WHERE provider_order_id = ${orderId} LIMIT 1` as Promise<any[]>;
+      return db`SELECT user_id as "userId", item_type as "itemType", item_id as "itemId", amount_paise as "amountPaise" FROM transactions WHERE provider_order_id = ${orderId} LIMIT 1` as Promise<unknown[]>;
     });
 
     if (!txRecord.length && event === "payment.captured") {
       return { received: true };
     }
 
-    const tx = txRecord[0] || {};
+    const tx = (txRecord[0] as { userId?: string; itemType?: string; itemId?: string; }) || {};
 
     yield* Effect.tryPromise(() =>
       enqueuePaymentProcessing({

@@ -17,9 +17,10 @@ export class CreatorController {
 
       const program = CreatorService.applyAsCreatorEffect(userId, parsed.bio).pipe(
         Effect.map((creator) => ok({ creator })),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }
         })
@@ -34,9 +35,10 @@ export class CreatorController {
   static async getStatus(userId: string) {
     const program = CreatorService.getCreatorStatusEffect(userId).pipe(
       Effect.map((creator) => ok({ creator })),
-      Effect.catchAll((e: any) => {
-        switch (e._tag) {
-          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
+      Effect.catchAll((e) => {
+        const err = e as { _tag?: string; message?: string; details?: unknown };
+        switch (err._tag) {
+          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
           default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
         }
       })
@@ -48,9 +50,10 @@ export class CreatorController {
   static async getSubmissions(userId: string) {
     const program = CreatorService.listCreatorSubmissionsEffect(userId).pipe(
       Effect.map((submissions) => ok({ submissions })),
-      Effect.catchAll((e: any) => {
-        switch (e._tag) {
-          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
+      Effect.catchAll((e) => {
+        const err = e as { _tag?: string; message?: string; details?: unknown };
+        switch (err._tag) {
+          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
           default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
         }
       })
@@ -66,10 +69,11 @@ export class CreatorController {
 
       const program = CreatorService.submitCreatorMaterialEffect(userId, parsed).pipe(
         Effect.map((submission) => ok({ submission })),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "NotVerifiedCreatorError": return Effect.succeed(fail(e.message, 403, "FORBIDDEN", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "NotVerifiedCreatorError": return Effect.succeed(fail(err.message || "Forbidden", 403, "FORBIDDEN"));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }
         })
@@ -84,9 +88,10 @@ export class CreatorController {
   static async getEarnings(userId: string) {
     const program = CreatorService.getCreatorEarningsEffect(userId).pipe(
       Effect.map((data) => ok(data)),
-      Effect.catchAll((e: any) => {
-        switch (e._tag) {
-          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
+      Effect.catchAll((e) => {
+        const err = e as { _tag?: string; message?: string; details?: unknown };
+        switch (err._tag) {
+          case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
           default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
         }
       })
@@ -102,11 +107,12 @@ export class CreatorController {
 
       const program = CreatorService.requestWithdrawalEffect(userId, parsed.amountPaise).pipe(
         Effect.map((withdrawal) => ok({ withdrawal })),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "MinimumWithdrawalError": return Effect.succeed(fail(e.message, 400, "VALIDATION_ERROR", e.details));
-            case "InsufficientCreatorBalanceError": return Effect.succeed(fail(e.message, 400, "INSUFFICIENT_BALANCE", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "MinimumWithdrawalError": return Effect.succeed(fail(err.message || "Invalid amount", 400, "VALIDATION_ERROR"));
+            case "InsufficientCreatorBalanceError": return Effect.succeed(fail(err.message || "Insufficient balance", 400, "INSUFFICIENT_BALANCE"));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }
         })

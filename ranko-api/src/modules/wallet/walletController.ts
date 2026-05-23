@@ -33,7 +33,7 @@ export class WalletController {
             pagination: history.pagination,
           })
         ),
-        Effect.catchAll((e: any) => {
+        Effect.catchAll((e: { _tag: string; message: string; details?: unknown }) => {
           switch (e._tag) {
             case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
             case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", e.details));

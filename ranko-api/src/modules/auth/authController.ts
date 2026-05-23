@@ -41,11 +41,12 @@ export class AuthController {
 
       const program = AuthService.requestOtpLoginEffect(parsed.email).pipe(
         Effect.map(() => ok({ message: "If an account exists, an OTP has been sent." })),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "AccountLockedError": return Effect.succeed(fail(e.message, 429, "RATE_LIMIT_EXCEEDED", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
-            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", e.details));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "AccountLockedError": return Effect.succeed(fail(err.message || "Locked", 429, "RATE_LIMIT_EXCEEDED", err.details));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }
         })
@@ -80,12 +81,13 @@ export class AuthController {
           setSessionCookie(response, res.token);
           return response;
         }),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "AccountLockedError": return Effect.succeed(fail(e.message, 429, "RATE_LIMIT_EXCEEDED", e.details));
-            case "InvalidOtpError": return Effect.succeed(fail(e.message, 401, "UNAUTHORIZED", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
-            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", e.details));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "AccountLockedError": return Effect.succeed(fail(err.message || "Locked", 429, "RATE_LIMIT_EXCEEDED", err.details));
+            case "InvalidOtpError": return Effect.succeed(fail(err.message || "Invalid OTP", 401, "UNAUTHORIZED", err.details));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }
         })
@@ -108,11 +110,12 @@ export class AuthController {
           setSessionCookie(response, res.token);
           return response;
         }),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "GoogleOAuthError": return Effect.succeed(fail(e.message, 401, "UNAUTHORIZED", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
-            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", e.details));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "GoogleOAuthError": return Effect.succeed(fail(err.message || "OAuth Error", 401, "UNAUTHORIZED", err.details));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }
         })

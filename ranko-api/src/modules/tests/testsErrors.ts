@@ -16,6 +16,14 @@ export class TestAlreadySubmittedError extends Data.TaggedError("TestAlreadySubm
   readonly message: string;
 }> {}
 
+export class PaymentRequiredError extends Data.TaggedError("PaymentRequiredError")<{
+  readonly message: string;
+}> {}
+
+export class IntegrityViolationError extends Data.TaggedError("IntegrityViolationError")<{
+  readonly message: string;
+}> {}
+
 export class TestSessionNotFoundError extends Data.TaggedError("TestSessionNotFoundError")<{
   readonly message: string;
 }> {}

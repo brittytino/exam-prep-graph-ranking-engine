@@ -16,6 +16,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+ENV SKIP_ENV_VALIDATION=1
 RUN npx prisma generate
 RUN npm run build
 
@@ -37,13 +38,16 @@ COPY --chown=nextjs:nodejs --from=builder /app/public ./public
 # Copy source files needed for migrations/workers (tsx-based)
 COPY --chown=nextjs:nodejs --from=builder /app/src ./src
 COPY --chown=nextjs:nodejs --from=builder /app/database ./database
+COPY --chown=nextjs:nodejs --from=builder /app/prisma ./prisma
 COPY --chown=nextjs:nodejs --from=builder /app/package.json ./package.json
 # Also copy node_modules for non-standalone scripts (migrations)
 COPY --chown=nextjs:nodejs --from=deps /app/node_modules ./node_modules
+
+COPY --chown=nextjs:nodejs --from=builder /app/docker-entrypoint.prod.sh ./docker-entrypoint.prod.sh
 
 USER nextjs
 EXPOSE 3001
 ENV PORT=3001
 ENV HOSTNAME="0.0.0.0"
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "server.js"]
+CMD ["sh", "./docker-entrypoint.prod.sh"]

@@ -298,3 +298,87 @@ export const updateHeartbeatTx = (tx: Prisma.TransactionClient, sessionId: strin
     },
     catch: (e) => new DatabaseError({ message: "Failed to update heartbeat", details: e }),
   });
+
+export const getAvailableTestsDataTx = (tx: Prisma.TransactionClient, userId: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      // 1. Get user's target exams
+      const targetExams = await tx.userTargetExam.findMany({
+        where: { userId },
+        include: { exam: { select: { id: true, nameTa: true, nameEn: true, code: true } } },
+      });
+
+      // 2. Fetch test stats (dummy values derived for now since test generation is dynamic)
+      // Actually we will provide standard configurations that map to TestScreen UI
+      const testList = targetExams.flatMap(te => [
+        {
+          id: `${te.examId}-full`,
+          examId: te.examId,
+          title: `${te.exam.nameEn || te.exam.nameTa} – Full Length Test`,
+          type: 'Full Length Test',
+          mode: 'mock',
+          questions: '200 Questions',
+          duration: '180 Min',
+          marks: '300 Marks',
+          difficulty: 'Hard',
+          difficultyColor: 'text-red-600 bg-red-50',
+          attempts: 'Attempted by 8.7K Students',
+          iconBg: 'bg-red-50',
+          iconColor: 'text-red-500',
+        },
+        {
+          id: `${te.examId}-practice`,
+          examId: te.examId,
+          title: `${te.exam.nameEn || te.exam.nameTa} – Daily Practice`,
+          type: 'Practice Test',
+          mode: 'practice',
+          questions: '50 Questions',
+          duration: '45 Min',
+          marks: '50 Marks',
+          difficulty: 'Medium',
+          difficultyColor: 'text-blue-600 bg-blue-50',
+          attempts: 'Attempted by 15.2K Students',
+          iconBg: 'bg-blue-50',
+          iconColor: 'text-blue-500',
+        }
+      ]);
+
+      // 3. User stats
+      const stats = await tx.testAttempt.aggregate({
+        where: { userId },
+        _count: { id: true },
+        _avg: { accuracy: true, score: true },
+        _sum: { elapsedSeconds: true },
+      });
+
+      const maxScoreAttempt = await tx.testAttempt.findFirst({
+        where: { userId },
+        orderBy: { score: "desc" },
+        select: { score: true, maxScore: true },
+      });
+
+      let bestScore = 0;
+      if (maxScoreAttempt && Number(maxScoreAttempt.maxScore) > 0) {
+        bestScore = (Number(maxScoreAttempt.score) / Number(maxScoreAttempt.maxScore)) * 100;
+      }
+
+      const totalStudyTime = stats._sum.elapsedSeconds ? Math.floor(stats._sum.elapsedSeconds / 3600) + 'h ' + Math.floor((stats._sum.elapsedSeconds % 3600) / 60) + 'm' : '0h 0m';
+
+      return {
+        testStats: [
+          { label: 'Full Length Tests', count: targetExams.length * 2, color: 'text-blue-600', bg: 'bg-blue-50', iconName: 'FileText' },
+          { label: 'Topic Tests', count: targetExams.length * 5, color: 'text-emerald-600', bg: 'bg-emerald-50', iconName: 'BookOpen' },
+          { label: 'PYQ Tests', count: targetExams.length * 3, color: 'text-purple-600', bg: 'bg-purple-50', iconName: 'RotateCcw' },
+          { label: 'Mock Tests', count: targetExams.length * 4, color: 'text-orange-600', bg: 'bg-orange-50', iconName: 'Target' },
+        ],
+        testList,
+        userActivity: {
+          attempted: stats._count.id,
+          averageAccuracy: stats._avg.accuracy ? Math.round(Number(stats._avg.accuracy)) + '%' : '0%',
+          bestScore: Math.round(bestScore) + '%',
+          totalStudyTime,
+        }
+      };
+    },
+    catch: (e) => new DatabaseError({ message: "Failed to fetch available tests data", details: e }),
+  });

@@ -1,33 +1,21 @@
 import { db } from "@/src/common/db";
 
-export interface DashboardStreakRow {
-  current_streak: number;
-  best_streak: number;
-  last_active_date: Date | string | null;
-}
+import { 
+  DashboardStreakRowSchema,
+  DashboardAttemptRowSchema,
+  DashboardWeakTopicRowSchema,
+  DashboardDailySessionRowSchema,
+  UpcomingTestRowSchema,
+  ConceptOfDayRowSchema
+} from "./schema";
+import { z } from "zod";
 
-export interface DashboardAttemptRow {
-  id: string;
-  score: number;
-  max_score: number;
-  accuracy: number;
-  created_at: Date;
-}
-
-export interface DashboardWeakTopicRow {
-  id: string;
-  name_ta: string;
-  name_en: string | null;
-  accuracy: number;
-  attempt_count: number;
-}
-
-export interface DashboardDailySessionRow {
-  id: string;
-  test_session_id: string | null;
-  concept_material_id: string | null;
-  streak_after_session: number | null;
-}
+type DashboardStreakRow = z.infer<typeof DashboardStreakRowSchema>;
+type DashboardAttemptRow = z.infer<typeof DashboardAttemptRowSchema>;
+type DashboardWeakTopicRow = z.infer<typeof DashboardWeakTopicRowSchema>;
+type DashboardDailySessionRow = z.infer<typeof DashboardDailySessionRowSchema>;
+type UpcomingTestRow = z.infer<typeof UpcomingTestRowSchema>;
+type ConceptOfDayRow = z.infer<typeof ConceptOfDayRowSchema>;
 
 export async function getDashboardData(userId: string, examId: string) {
   // Get user streak
@@ -66,11 +54,66 @@ export async function getDashboardData(userId: string, examId: string) {
     LIMIT 1
   ` as Promise<DashboardDailySessionRow[]>);
 
+  // Get upcoming tests (Exams coming up)
+  const upcomingTests = await (db`
+    SELECT 
+      id as exam_id,
+      id,
+      name_en as title,
+      name_ta as subtitle,
+      TO_CHAR(exam_date, 'MON') as month,
+      TO_CHAR(exam_date, 'DD') as date
+    FROM exams
+    WHERE exam_date > NOW() AND is_active = true
+    ORDER BY exam_date ASC
+    LIMIT 3
+  ` as Promise<UpcomingTestRow[]>);
+
+  // Get concept of the day (A random concept material for the user's exam)
+  let conceptQuery = db`
+    SELECT m.id, m.title_en, m.title_ta, s.name_en as subject_en, s.name_ta as subject_ta
+    FROM materials m
+    JOIN topics t ON t.id = m.topic_id
+    JOIN subjects s ON s.id = t.subject_id
+    WHERE s.exam_id = ${examId} AND m.kind = 'concept' AND m.status = 'published'
+    ORDER BY RANDOM()
+    LIMIT 1
+  `;
+  
+  if (dailySession?.concept_material_id) {
+    conceptQuery = db`
+      SELECT m.id, m.title_en, m.title_ta, s.name_en as subject_en, s.name_ta as subject_ta
+      FROM materials m
+      JOIN topics t ON t.id = m.topic_id
+      JOIN subjects s ON s.id = t.subject_id
+      WHERE m.id = ${dailySession.concept_material_id}
+      LIMIT 1
+    `;
+  }
+  
+  const [conceptOfDay] = await (conceptQuery as unknown as Promise<ConceptOfDayRow[]>);
+
+  // Get aggregated stats
+  const [stats] = await db`
+    SELECT 
+      COUNT(*) as total_tests,
+      COALESCE(AVG(score), 0) as avg_score,
+      COALESCE(AVG(accuracy), 0) as avg_accuracy
+    FROM test_attempts
+    WHERE user_id = ${userId} AND exam_id = ${examId}
+  `;
+
   return {
     streak: streak || { current_streak: 0, best_streak: 0, last_active_date: null },
     recentAttempts,
     weakTopics,
-    dailySession: dailySession || null
+    dailySession: dailySession || null,
+    upcomingTests,
+    conceptOfDay: conceptOfDay || null,
+    overallStats: {
+      totalTests: Number(stats?.['total_tests'] || 0),
+      avgScore: Math.round(Number(stats?.['avg_score'] || 0)),
+      avgAccuracy: Math.round(Number(stats?.['avg_accuracy'] || 0)),
+    }
   };
 }
-

@@ -64,6 +64,39 @@ export const CreatorVerificationSchema = Schema.Struct({
 export type CreatorVerificationDto = Schema.Schema.Type<typeof CreatorVerificationSchema>;
 
 // ─── System Stats ─────────────────────────────────────────────────────────────
+export const ActivityOverviewSchema = Schema.Struct({
+  name: Schema.String,
+  users: Schema.Number,
+  tests: Schema.Number,
+});
+
+export const TopExamSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  testsCount: Schema.Number,
+  avgScore: Schema.Number,
+});
+
+export const RecentUserSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  email: Schema.String,
+  joinedAt: Schema.String,
+  status: Schema.String,
+});
+
+export const RecentTestSchema = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  exam: Schema.String,
+  attempts: Schema.Number,
+});
+
+export const RevenueOverviewSchema = Schema.Struct({
+  name: Schema.String,
+  revenue: Schema.Number,
+});
+
 export const SystemStatsSchema = Schema.Struct({
   users: Schema.Number,
   exams: Schema.Number,
@@ -71,6 +104,12 @@ export const SystemStatsSchema = Schema.Struct({
   totalRevenuePaise: Schema.Number,
   pendingCreators: Schema.Number,
   activeSubscriptions: Schema.Number,
+  activityOverview: Schema.Array(ActivityOverviewSchema),
+  topExams: Schema.Array(TopExamSchema),
+  recentUsers: Schema.Array(RecentUserSchema),
+  recentTests: Schema.Array(RecentTestSchema),
+  revenueOverview: Schema.Array(RevenueOverviewSchema),
+  subscriptionRevenue: Schema.Array(RevenueOverviewSchema),
 });
 
 export type SystemStatsDto = Schema.Schema.Type<typeof SystemStatsSchema>;

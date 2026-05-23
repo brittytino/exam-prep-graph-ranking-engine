@@ -9,7 +9,7 @@ export const getOnboardingProgressTx = (tx: Prisma.TransactionClient, userId: st
     catch: (e) => new DatabaseError({ message: "Failed to get onboarding progress", details: e }),
   });
 
-export const saveOnboardingStepTx = (tx: Prisma.TransactionClient, userId: string, step: number, fieldName: string, data: any) =>
+export const saveOnboardingStepTx = (tx: Prisma.TransactionClient, userId: string, step: number, fieldName: string, data: unknown) =>
   Effect.tryPromise({
     try: () =>
       tx.onboardingProgress.upsert({
@@ -28,8 +28,18 @@ export const saveOnboardingStepTx = (tx: Prisma.TransactionClient, userId: strin
     catch: (e) => new DatabaseError({ message: `Failed to save onboarding step ${step}`, details: e }),
   });
 
-// We keep the massive transaction logic but wrap it in an Effect.
-export const completeOnboardingDbTx = (tx: Prisma.TransactionClient, userId: string, step1: any, step2: any, step3: any, bonusPaise: number, nanoidStr: string) =>
+import { Schema } from "effect";
+import { Step1Type, Step2Type, Step3Type } from "./onboardingSchema";
+
+export const completeOnboardingDbTx = (
+  tx: Prisma.TransactionClient,
+  userId: string,
+  step1: Step1Type,
+  step2: Step2Type,
+  step3: Step3Type,
+  bonusPaise: number,
+  nanoidStr: string
+) =>
   Effect.tryPromise({
     try: async () => {
       // Step 1: Check existing progress
@@ -179,5 +189,5 @@ export const completeOnboardingDbTx = (tx: Prisma.TransactionClient, userId: str
 
       return { alreadyCompleted: false, referralCode, referralId };
     },
-    catch: (e: any) => new DatabaseError({ message: e.message || "Failed to complete onboarding", details: e }),
+    catch: (e) => new DatabaseError({ message: e instanceof Error ? e.message : "Failed to complete onboarding", details: e }),
   });

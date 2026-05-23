@@ -17,8 +17,8 @@ export const withDb = <A, E = never>(
     const db = yield* Database;
     return yield* Effect.tryPromise({
       try: () => f(db),
-      catch: (e: any) => {
-        if (e && e._tag) return e as E;
+      catch: (e) => {
+        if (e && typeof e === "object" && "_tag" in e) return e as E;
         return new DatabaseError({ message: "Database operation failed", details: e });
       },
     });
@@ -31,8 +31,8 @@ export const withTransaction = <A, E = never>(
     const db = yield* Database;
     return yield* Effect.tryPromise({
       try: () => db.$transaction(f),
-      catch: (e: any) => {
-        if (e && e._tag) return e as E;
+      catch: (e) => {
+        if (e && typeof e === "object" && "_tag" in e) return e as E;
         return new DatabaseError({ message: "Database transaction failed", details: e });
       },
     });

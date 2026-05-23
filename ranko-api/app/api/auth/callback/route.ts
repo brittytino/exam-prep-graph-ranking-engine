@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     setSessionCookie(response, sessionToken);
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("OAuth Callback Error:", error);
     return NextResponse.redirect(`${env.WEB_BASE_URL}/login?error=callback_failed`);
   }

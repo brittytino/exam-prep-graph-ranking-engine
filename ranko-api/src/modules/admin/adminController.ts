@@ -185,6 +185,42 @@ export class AdminController {
     );
   }
 
+  static async getAnalytics() {
+    return AdminRuntime.runPromise(
+      AdminService.getAnalyticsEffect().pipe(
+        Effect.map((data) => ok(data)),
+        Effect.catchAll(mapAdminError)
+      )
+    );
+  }
+
+  static async getReports() {
+    return AdminRuntime.runPromise(
+      AdminService.getReportsEffect().pipe(
+        Effect.map((data) => ok(data)),
+        Effect.catchAll(mapAdminError)
+      )
+    );
+  }
+
+  static async listTransactions() {
+    return AdminRuntime.runPromise(
+      AdminService.listTransactionsEffect().pipe(
+        Effect.map((data) => ok(data)),
+        Effect.catchAll(mapAdminError)
+      )
+    );
+  }
+
+  static async listNotifications() {
+    return AdminRuntime.runPromise(
+      AdminService.listNotificationsEffect().pipe(
+        Effect.map((data) => ok(data)),
+        Effect.catchAll(mapAdminError)
+      )
+    );
+  }
+
   // ─── Questions ──────────────────────────────────────────────────────────────
 
   static async listQuestions(request: NextRequest) {

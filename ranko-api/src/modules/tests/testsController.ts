@@ -22,6 +22,8 @@ const mapTestsError = (e: { _tag: string; message?: string; details?: unknown })
       return Effect.succeed(fail(e.message ?? "Already submitted", 409, "CONFLICT", e.details));
     case "TestExpiredError":
       return Effect.succeed(fail(e.message ?? "Test expired", 410, "TEST_EXPIRED", e.details));
+    case "PaymentRequiredError":
+      return Effect.succeed(fail(e.message ?? "Payment required", 402, "PAYMENT_REQUIRED", e.details));
     case "TestAttemptNotFoundError":
       return Effect.succeed(fail(e.message ?? "Attempt not found", 404, "NOT_FOUND", e.details));
     case "CacheError":
@@ -42,7 +44,11 @@ export class TestsController {
       const ipAddress = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? undefined;
       const tabFingerprint = request.headers.get("x-tab-id") ?? undefined;
 
-      const program = TestsService.generateTestSessionEffect(userId, parsed, { ipAddress, tabFingerprint }).pipe(
+      const meta: { ipAddress?: string; tabFingerprint?: string } = {};
+      if (ipAddress) meta.ipAddress = ipAddress;
+      if (tabFingerprint) meta.tabFingerprint = tabFingerprint;
+
+      const program = TestsService.generateTestSessionEffect(userId, parsed, meta).pipe(
         Effect.map((sessionId) => ok({ sessionId })),
         Effect.catchAll(mapTestsError)
       );
@@ -105,6 +111,14 @@ export class TestsController {
   static async getTestResults(sessionId: string, userId: string) {
     const program = TestsService.getTestResultsEffect(sessionId, userId).pipe(
       Effect.map((attempt) => ok({ attempt })),
+      Effect.catchAll(mapTestsError)
+    );
+    return TestsRuntime.runPromise(program);
+  }
+
+  static async getAvailableTests(userId: string) {
+    const program = TestsService.getAvailableTestsEffect(userId).pipe(
+      Effect.map((data) => ok(data)),
       Effect.catchAll(mapTestsError)
     );
     return TestsRuntime.runPromise(program);

@@ -1,5 +1,5 @@
 import { Worker, Job } from 'bullmq';
-import { createRedisConnection, QUEUE_NAMES, EmailJobData, PaymentJobData, LeaderboardJobData, StreakJobData, ReferralJobData, SubscriptionJobData, enqueueEmail } from '@/src/jobs/queues';
+import { createRedisConnection, QUEUE_NAMES, EmailJobData, PaymentJobData, LeaderboardJobData, StreakJobData, ReferralJobData, SubscriptionJobData, enqueueEmail, initCron } from '@/src/jobs/queues';
 import prisma from '@/src/common/prisma';
 import { Prisma } from '@prisma/client';
 import { transporter } from '@/src/common/mailer';
@@ -575,8 +575,40 @@ const subscriptionWorker = new Worker(
   { connection: redisConnection, concurrency: 3 }
 );
 
+// ─── Cron Queue Worker ─────────────────────────────────────────────────────────
+
+const cronWorker = new Worker(
+  QUEUE_NAMES.CRON,
+  async (job: Job) => {
+    log.info({ jobName: job.name }, 'Processing cron job');
+
+    if (job.name === 'update_all_streaks') {
+      const todayISTStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      const yesterdayIST = new Date(new Date(todayISTStr).getTime() - 24 * 60 * 60 * 1000);
+      const yesterdayISTStr = yesterdayIST.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+      // Find all streaks where lastActiveDate is older than yesterday
+      const staleStreaks = await prisma.$queryRaw<{ user_id: string }[]>`
+        SELECT user_id FROM user_streaks 
+        WHERE last_active_date < ${yesterdayIST}::DATE OR last_active_date IS NULL
+      `;
+
+      log.info({ staleCount: staleStreaks.length }, 'Resetting stale streaks');
+
+      for (const { user_id } of staleStreaks) {
+        await prisma.userStreak.update({
+          where: { userId: user_id },
+          data: { currentStreak: 0 },
+        }).catch(() => {});
+      }
+    }
+  },
+  { connection: redisConnection, concurrency: 1 }
+);
+
 // ─── Startup Hook ────────────────────────────────────────────────────────────
 
+initCron().catch(err => log.error({ err }, 'Failed to init cron'));
 log.info('🚀 Ranko background daemon active. Processing enqueued BullMQ jobs.');
 
 process.on('SIGTERM', async () => {
@@ -589,6 +621,7 @@ process.on('SIGTERM', async () => {
     paymentWorker.close(),
     notificationsWorker.close(),
     subscriptionWorker.close(),
+    cronWorker.close(),
   ]);
   await redisConnection.quit();
   log.info('BullMQ workers shutdown complete.');

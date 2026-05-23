@@ -41,7 +41,7 @@ export const creditWalletEffect = (opts: WalletOpOptionsDto) =>
       return yield* Effect.fail(new InvalidAmountError({ message: "Amount must be positive" }));
     }
 
-    const txRecord = yield* withTransaction<any, WalletNotFoundError>(async (tx) => {
+    const txRecord = yield* withTransaction<unknown, WalletNotFoundError>(async (tx) => {
       const existing = await Repo.checkIdempotencyTx(tx, opts.idempotencyKey);
       if (existing) return existing;
 
@@ -78,7 +78,7 @@ export const debitWalletEffect = (opts: WalletOpOptionsDto) =>
       return yield* Effect.fail(new InvalidAmountError({ message: "Amount must be positive" }));
     }
 
-    const txRecord = yield* withTransaction<any, WalletNotFoundError | InsufficientBalanceError>(async (tx) => {
+    const txRecord = yield* withTransaction<unknown, WalletNotFoundError | InsufficientBalanceError>(async (tx) => {
       const existing = await Repo.checkIdempotencyTx(tx, opts.idempotencyKey);
       if (existing) return existing;
 

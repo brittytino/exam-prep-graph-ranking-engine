@@ -113,6 +113,7 @@ enum TestSessionStatus {
   submitted
   expired
   abandoned
+  terminated
 
   @@map("test_session_status")
 }
@@ -452,6 +453,7 @@ model TestSession {
   tabFingerprint  String?          @map("tab_fingerprint")
   ipAddress       String?          @map("ip_address")
   status          TestSessionStatus @default(active)
+  warningCount    Int               @default(0) @map("warning_count")
   configJson     Json              @default("{}") @map("config_json")
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
   completedAt    DateTime?         @map("completed_at") @db.Timestamptz
@@ -982,6 +984,7 @@ model IntegrityViolation {
   sessionId    String?  @map("session_id") @db.Uuid
   materialId   String?  @map("material_id") @db.Uuid
   violationType String  @map("violation_type")
+  severity     String   @default("low")
   metadataJson Json     @default("{}") @map("metadata_json")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
 

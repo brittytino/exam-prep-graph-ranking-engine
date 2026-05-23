@@ -2,10 +2,11 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import { createLogger } from './logger';
+import { env } from './env';
 
 const log = createLogger('prisma');
 
-const connectionString = process.env['DATABASE_URL'] || 'postgresql://ranko:ranko_secret_change_in_prod@localhost:5433/ranko';
+const connectionString = env.DATABASE_URL;
 const pool = new pg.Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 

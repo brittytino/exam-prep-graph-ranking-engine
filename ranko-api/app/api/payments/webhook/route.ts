@@ -15,10 +15,10 @@ export async function POST(request: NextRequest) {
 
     const program = processWebhookEffect(rawBody, signature).pipe(
       Effect.map((result) => ok(result)),
-      Effect.catchAll((e: any) => {
+      Effect.catchAll((e) => {
         log.warn({ error: e }, 'Webhook processing failed');
         // Always return 200 to Razorpay if it's a known error but not critical
-        if (e._tag === 'InvalidSignatureError') {
+        if ((e as any)._tag === 'InvalidSignatureError') {
           return Effect.succeed(NextResponse.json({ ok: false }, { status: 400 }));
         }
         return Effect.succeed(ok({ received: true })); // default 200
@@ -26,8 +26,9 @@ export async function POST(request: NextRequest) {
     );
 
     return await PaymentsRuntime.runPromise(program);
-  } catch (error) {
-    log.error({ error }, 'Webhook processing error');
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Internal error";
+    log.error({ error: msg }, 'Webhook processing error');
     // Always return 200 to Razorpay (prevent retries for our own errors)
     return ok({ received: true });
   }

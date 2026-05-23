@@ -1,4 +1,5 @@
 import { fetchApi } from "./client";
+import { z } from "zod";
 import { ListMaterialsResponseSchema, SignedUrlResponseSchema } from "../schemas/materials";
 
 export const materialsApi = {
@@ -19,6 +20,25 @@ export const materialsApi = {
 
   getSignedUrl: async (materialId: string) => {
     return fetchApi(`/api/materials/${materialId}`, SignedUrlResponseSchema, {
+      method: "GET",
+    });
+  },
+
+  toggleBookmark: async (materialId: string) => {
+    return fetchApi(`/api/materials/${materialId}/bookmark`, z.any(), {
+      method: "POST",
+    });
+  },
+
+  updateProgress: async (materialId: string, payload: { lastPageRead: number; totalPages?: number; completed?: boolean }) => {
+    return fetchApi(`/api/materials/${materialId}/progress`, z.any(), {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getInteractions: async (materialId: string) => {
+    return fetchApi(`/api/materials/${materialId}/interactions`, z.any(), {
       method: "GET",
     });
   },

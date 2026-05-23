@@ -21,3 +21,7 @@ export const Step3Schema = Schema.Struct({
 export const Step4Schema = Schema.Struct({
   confirmed: Schema.Literal(true),
 });
+
+export type Step1Type = Schema.Schema.Type<typeof Step1Schema>;
+export type Step2Type = Schema.Schema.Type<typeof Step2Schema>;
+export type Step3Type = Schema.Schema.Type<typeof Step3Schema>;

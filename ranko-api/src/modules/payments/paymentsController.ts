@@ -17,15 +17,16 @@ export class PaymentsController {
 
       const program = PaymentsService.createOrderEffect(userId, parsed).pipe(
         Effect.map((result) => ok(result)),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "InvalidPaymentAmountError": return Effect.succeed(fail(e.message, 400, "VALIDATION_ERROR", e.details));
-            case "ItemNotFoundError": return Effect.succeed(fail(e.message, 404, "NOT_FOUND", e.details));
-            case "AlreadyPurchasedError": return Effect.succeed(fail(e.message, 400, "ALREADY_PURCHASED", e.details));
-            case "RazorpayError": return Effect.succeed(fail(e.message, 502, "BAD_GATEWAY", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
-            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", e.details));
-            default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "InvalidPaymentAmountError": return Effect.succeed(fail(err.message || "Invalid amount", 400, "INVALID_AMOUNT", err.details));
+            case "AlreadyPurchasedError": return Effect.succeed(fail(err.message || "Already purchased", 400, "ALREADY_PURCHASED", err.details));
+            case "ItemNotFoundError": return Effect.succeed(fail(err.message || "Not found", 404, "NOT_FOUND", err.details));
+            case "RazorpayError": return Effect.succeed(fail(err.message || "Payment gateway error", 502, "PAYMENT_GATEWAY_ERROR", err.details));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", err.details));
+            default: return Effect.succeed(fail(`Internal error`, 500, "INTERNAL_ERROR", e));
           }
         })
       );
@@ -43,13 +44,14 @@ export class PaymentsController {
 
       const program = PaymentsService.verifyPaymentEffect(userId, parsed).pipe(
         Effect.map((result) => ok(result)),
-        Effect.catchAll((e: any) => {
-          switch (e._tag) {
-            case "InvalidSignatureError": return Effect.succeed(fail(e.message, 400, "INVALID_SIGNATURE", e.details));
-            case "ItemNotFoundError": return Effect.succeed(fail(e.message, 404, "NOT_FOUND", e.details));
-            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", e.details));
-            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", e.details));
-            default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "InvalidSignatureError": return Effect.succeed(fail(err.message || "Invalid signature", 400, "INVALID_SIGNATURE", err.details));
+            case "ItemNotFoundError": return Effect.succeed(fail(err.message || "Not found", 404, "NOT_FOUND", err.details));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+            case "CacheError": return Effect.succeed(fail("Cache error", 500, "INTERNAL_ERROR", err.details));
+            default: return Effect.succeed(fail(`Internal error`, 500, "INTERNAL_ERROR", e));
           }
         })
       );

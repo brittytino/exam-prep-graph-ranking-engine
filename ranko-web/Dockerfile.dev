@@ -1,0 +1,9 @@
+FROM node:20.19-alpine
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+# Enable hot reload polling for Windows/WSL environments if needed
+ENV WATCHPACK_POLLING=true
+
+# Keep container running, dev server started via docker-compose command
+CMD ["sh", "docker-entrypoint.dev.sh"]

@@ -36,6 +36,7 @@ export const QUEUE_NAMES = {
   ANALYTICS: 'ranko:analytics',
   REFERRAL: 'ranko:referral',
   SUBSCRIPTION: 'ranko:subscription',
+  CRON: 'ranko:cron',
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
@@ -57,6 +58,7 @@ const QUEUE_CONFIGS: Record<QueueName, {
   [QUEUE_NAMES.ANALYTICS]:     { concurrency: 2,  retries: 1, backoffType: 'fixed',       backoffDelay: 1000, priority: 1  },
   [QUEUE_NAMES.REFERRAL]:      { concurrency: 5,  retries: 3, backoffType: 'exponential', backoffDelay: 2000, priority: 2  },
   [QUEUE_NAMES.SUBSCRIPTION]:  { concurrency: 3,  retries: 3, backoffType: 'exponential', backoffDelay: 2000, priority: 4  },
+  [QUEUE_NAMES.CRON]:          { concurrency: 1,  retries: 3, backoffType: 'exponential', backoffDelay: 5000, priority: 5  },
 };
 
 // ─── Queue Factory ────────────────────────────────────────────────────────────
@@ -226,4 +228,15 @@ export async function closeAllQueues(): Promise<void> {
   await Promise.all(closePromises);
   queues.clear();
   log.info('All BullMQ queues closed');
+}
+
+export async function initCron(): Promise<void> {
+  const cronQueue = getQueue(QUEUE_NAMES.CRON);
+  await cronQueue.add('update_all_streaks', {}, {
+    repeat: {
+      pattern: '0 0 * * *', // Run at midnight every day
+      tz: 'Asia/Kolkata'
+    }
+  });
+  log.info('Scheduled cron jobs');
 }

@@ -9,7 +9,9 @@
     "lint": "next lint",
     "migrate": "tsx database/migrate.ts",
     "worker": "tsx src/modules/queue/worker.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf .next node_modules",
+    "seed:mock": "tsx --env-file=../.env database/seed_mock_data.ts"
   },
   "dependencies": {
     "@effect/schema": "^0.75.5",

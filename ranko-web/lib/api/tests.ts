@@ -11,6 +11,11 @@ import {
 } from "../schemas/tests";
 
 export const testsApi = {
+  getAvailableTests: async () => {
+    return fetchApi("/api/tests/available", z.any(), {
+      method: "GET",
+    });
+  },
   generateSession: async (params: z.infer<typeof GenerateTestRequestSchema>) => {
     return fetchApi("/api/tests/generate", GenerateTestResponseSchema, {
       method: "POST",

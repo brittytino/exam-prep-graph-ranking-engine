@@ -3,6 +3,7 @@ import { withDb, withTransaction } from "@/src/common/prisma.server";
 import * as Repo from "./onboardingRepository.server";
 import { RedisService } from "@/src/common/redis.server";
 import { OnboardingLockError, OnboardingValidationError, OnboardingConflictError } from "./onboardingErrors";
+import { DatabaseError } from "@/src/common/errors";
 import { Step1Schema, Step2Schema, Step3Schema, Step4Schema } from "./onboardingSchema";
 import { Schema } from "@effect/schema";
 import { env } from "@/src/config/env";
@@ -10,7 +11,7 @@ import { nanoid } from "nanoid";
 
 export const getOnboardingProgressEffect = (userId: string) =>
   withDb(db => Effect.runPromise(Repo.getOnboardingProgressTx(db, userId))).pipe(
-    Effect.map((progress: any) => {
+    Effect.map((progress) => {
       if (!progress) {
         return { stepCompleted: 0, isCompleted: false, steps: { step1: null, step2: null, step3: null, step4: null } };
       }
@@ -38,13 +39,13 @@ export const saveOnboardingStepEffect = (userId: string, step: number, data: unk
     
     yield* withDb(db => Effect.runPromise(Repo.saveOnboardingStepTx(db, userId, step, fieldName, validatedData)));
   }).pipe(
-    Effect.catchAll((e: any) => {
-      if (e._tag === "ParseError") return Effect.fail(new OnboardingValidationError({ message: "Validation failed", details: e }));
+    Effect.catchAll((e) => {
+      if (typeof e === "object" && e !== null && "_tag" in e && e._tag === "ParseError") return Effect.fail(new OnboardingValidationError({ message: "Validation failed", details: e }));
       return Effect.fail(e);
     })
   );
 
-export const completeOnboardingEffect = (userId: string) =>
+export const completeOnboardingEffect = (userId: string, idempotencyKey?: string) =>
   Effect.gen(function* (_) {
     const redis = yield* RedisService;
     const lockKey = `onboarding:lock:${userId}`;
@@ -56,7 +57,7 @@ export const completeOnboardingEffect = (userId: string) =>
     }
 
     try {
-      const progress: any = yield* withDb(db => Effect.runPromise(Repo.getOnboardingProgressTx(db, userId)));
+      const progress = yield* withDb(db => Effect.runPromise(Repo.getOnboardingProgressTx(db, userId)));
       if (!progress?.step1Data || !progress?.step2Data || !progress?.step3Data) {
         return yield* Effect.fail(new OnboardingValidationError({ message: "Complete all onboarding steps before finishing" }));
       }
@@ -68,10 +69,12 @@ export const completeOnboardingEffect = (userId: string) =>
       const nanoidStr = nanoid(8).toUpperCase();
       const bonusPaise = env.ONBOARDING_WALLET_BONUS_PAISE;
 
-      const result: any = yield* withTransaction((tx) => 
+      const txEffect = withTransaction<{ alreadyCompleted: boolean; referralCode: string; referralId?: string | null }, DatabaseError>((tx) =>
         Effect.runPromise(Repo.completeOnboardingDbTx(tx, userId, step1, step2, step3, bonusPaise, nanoidStr))
-      ).pipe(
-        Effect.catchAll((e: any) => {
+      );
+      
+      const result = yield* txEffect.pipe(
+        Effect.catchAll((e): Effect.Effect<never, DatabaseError | OnboardingConflictError, never> => {
           if (e.message === "USERNAME_CONFLICT") return Effect.fail(new OnboardingConflictError({ message: "Username already taken" }));
           if (e.message === "REFERRAL_CODE_COLLISION") return Effect.fail(new OnboardingConflictError({ message: "Referral code collision, please try again" }));
           return Effect.fail(e);
@@ -94,8 +97,8 @@ export const completeOnboardingEffect = (userId: string) =>
       }
     }
   }).pipe(
-    Effect.catchAll((e: any) => {
-      if (e._tag === "ParseError") return Effect.fail(new OnboardingValidationError({ message: "Validation failed on saved data", details: e }));
+    Effect.catchAll((e) => {
+      if (typeof e === "object" && e !== null && "_tag" in e && e._tag === "ParseError") return Effect.fail(new OnboardingValidationError({ message: "Validation failed on saved data", details: e }));
       return Effect.fail(e);
     })
   );

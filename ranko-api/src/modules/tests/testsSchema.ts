@@ -21,6 +21,8 @@ export const GenerateTestSessionSchema = Schema.Struct({
   durationMinutes: Schema.optional(Schema.Number.pipe(Schema.int(), Schema.positive())),
 });
 
+export type GenerateTestSessionType = Schema.Schema.Type<typeof GenerateTestSessionSchema>;
+
 export const SyncAnswerSchema = Schema.Struct({
   questionId: Schema.String.pipe(Schema.nonEmptyString()),
   selectedIndex: Schema.NullOr(Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0))),

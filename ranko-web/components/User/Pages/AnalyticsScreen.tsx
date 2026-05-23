@@ -10,6 +10,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, Cell, PieChart, Pie
 } from 'recharts';
+import { useDashboard } from '@/features/dashboard/useDashboard';
 
 const performanceData = [
   { name: '19 Apr', score: 35, accuracy: 20 },
@@ -49,17 +50,40 @@ const studyTimeData = [
 ];
 
 export function AnalyticsScreen() {
+  const { data: analytics, isLoading } = useDashboard();
+
+  if (isLoading || !analytics) {
+    return <div className="p-8 text-center text-gray-500">Loading analytics...</div>;
+  }
+
+  // Derived stats from DB
+  const attempts = analytics.recentAttempts || [];
+  const totalTests = analytics.overallStats?.totalTests || 0;
+  const avgScore = analytics.overallStats?.avgScore || 0;
+  const bestScore = attempts.length > 0 ? Math.max(...attempts.map(a => Number(a.score))) : 0;
+  const avgAccuracy = analytics.overallStats?.avgAccuracy || 0;
+
+  // Dynamic performance data
+  const dynamicPerformanceData = attempts.slice().reverse().map(a => ({
+    name: new Date(a.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }),
+    score: Number(a.score),
+    accuracy: Number(a.accuracy)
+  }));
+
+  // Use dynamic or fallback
+  const finalPerformanceData = dynamicPerformanceData.length > 0 ? dynamicPerformanceData : performanceData;
+
   return (
     <div className="space-y-6">
 
       {/* Top Stats */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         {[
-          { label: 'Tests Attempted', value: '24', trend: '+ 26%', icon: <BarChart3 size={18} />, color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'Average Score', value: '72%', trend: '+ 12%', icon: <TrendingUp size={18} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-          { label: 'Best Score', value: '98%', trend: '+ 8%', icon: <Award size={18} />, color: 'text-purple-600', bg: 'bg-purple-50' },
-          { label: 'Accuracy', value: '78%', trend: '+ 14%', icon: <Target size={18} />, color: 'text-rose-600', bg: 'bg-rose-50' },
-          { label: 'Total Study Time', value: '18h 42m', trend: '+ 20%', icon: <Timer size={18} />, color: 'text-orange-600', bg: 'bg-orange-50' },
+          { label: 'Tests Attempted', value: totalTests.toString(), trend: '-', icon: <BarChart3 size={18} />, color: 'text-blue-600', bg: 'bg-blue-50' },
+          { label: 'Average Score', value: `${avgScore}%`, trend: '-', icon: <TrendingUp size={18} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'Best Score', value: `${bestScore}%`, trend: '-', icon: <Award size={18} />, color: 'text-purple-600', bg: 'bg-purple-50' },
+          { label: 'Accuracy', value: `${avgAccuracy}%`, trend: '-', icon: <Target size={18} />, color: 'text-rose-600', bg: 'bg-rose-50' },
+          { label: 'Total Study Time', value: '-', trend: '-', icon: <Timer size={18} />, color: 'text-orange-600', bg: 'bg-orange-50' },
         ].map((stat, i) => (
           <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
             <div className="flex items-center gap-3 mb-4">
@@ -105,7 +129,7 @@ export function AnalyticsScreen() {
 
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={performanceData}>
+              <LineChart data={finalPerformanceData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8', fontWeight: 600 }} dy={10} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8', fontWeight: 600 }} />
@@ -128,32 +152,30 @@ export function AnalyticsScreen() {
           </div>
 
           <div className="space-y-6 flex-1">
-            {[
-              { name: 'General Studies', progress: 78, score: '45/58', color: 'bg-blue-600', icon: <BarChart3 size={14} /> },
-              { name: 'Aptitude', progress: 65, score: '26/40', color: 'bg-orange-500', icon: <TrendingUp size={14} /> },
-              { name: 'Indian Polity', progress: 82, score: '37/45', color: 'bg-purple-600', icon: <Award size={14} /> },
-              { name: 'History', progress: 70, score: '28/40', color: 'bg-emerald-600', icon: <Timer size={14} /> },
-              { name: 'Geography', progress: 60, score: '24/40', color: 'bg-rose-500', icon: <Target size={14} /> },
-              { name: 'Current Affairs', progress: 75, score: '30/40', color: 'bg-cyan-500', icon: <PieChartIcon size={14} /> },
-            ].map((subject) => (
-              <div key={subject.name} className="space-y-2">
+            {analytics.weakTopics && analytics.weakTopics.length > 0 ? analytics.weakTopics.map((subject, index) => {
+              const icons = [<BarChart3 size={14} />, <TrendingUp size={14} />, <Award size={14} />, <Timer size={14} />, <Target size={14} />];
+              const colors = ['bg-rose-500', 'bg-orange-500', 'bg-purple-600', 'bg-blue-600', 'bg-emerald-600'];
+              return (
+              <div key={subject.topic_id} className="space-y-2">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
-                    <div className={`w-6 h-6 rounded-md bg-opacity-10 ${subject.color.replace('bg-', 'bg-opacity-10 bg-')} ${subject.color.replace('bg-', 'text-')} flex items-center justify-center`}>
-                      {subject.icon}
+                    <div className={`w-6 h-6 rounded-md bg-opacity-10 ${colors[index % colors.length].replace('bg-', 'bg-opacity-10 bg-')} ${colors[index % colors.length].replace('bg-', 'text-')} flex items-center justify-center`}>
+                      {icons[index % icons.length]}
                     </div>
-                    <span className="text-xs font-bold text-[#0F172A]">{subject.name}</span>
+                    <span className="text-xs font-bold text-[#0F172A]">{subject.name_en || subject.name_ta}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-bold text-[#0F172A]">{subject.progress}%</span>
-                    <span className="text-[10px] font-bold text-gray-300">({subject.score})</span>
+                    <span className="text-xs font-bold text-[#0F172A]">{subject.accuracy}%</span>
+                    <span className="text-[10px] font-bold text-gray-300">({subject.attempt_count} attempts)</span>
                   </div>
                 </div>
                 <div className="h-1.5 w-full bg-gray-50 rounded-full overflow-hidden">
-                  <div className={`h-full ${subject.color} rounded-full`} style={{ width: `${subject.progress}%` }}></div>
+                  <div className={`h-full ${colors[index % colors.length]} rounded-full`} style={{ width: `${subject.accuracy}%` }}></div>
                 </div>
               </div>
-            ))}
+            )}) : (
+              <div className="text-xs font-bold text-gray-400 text-center py-8">Not enough data to show weak topics</div>
+            )}
           </div>
         </div>
       </div>
@@ -276,30 +298,29 @@ export function AnalyticsScreen() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {[
-                  { name: 'TNPSC Group 4 – Full Length Test 01', type: 'Full Length', score: '86%', accuracy: '82%', rank: '#142 / 1250', date: '18 May 2024' },
-                  { name: 'General Studies – Topic Test 05', type: 'Topic Test', score: '68%', accuracy: '70%', rank: '#210 / 980', date: '16 May 2024' },
-                  { name: 'Aptitude – Topic Test 08', type: 'Topic Test', score: '74%', accuracy: '76%', rank: '#156 / 870', date: '14 May 2024' },
-                  { name: 'TNUSRB SI – Full Length Test 02', type: 'Full Length', score: '64%', accuracy: '65%', rank: '#312 / 1180', date: '12 May 2024' },
-                ].map((test, i) => (
+                {attempts.length > 0 ? attempts.map((test, i) => (
                   <tr key={i} className="group hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4">
-                      <span className="text-xs font-bold text-[#0F172A] group-hover:text-blue-600 transition-colors">{test.name}</span>
+                      <span className="text-xs font-bold text-[#0F172A] group-hover:text-blue-600 transition-colors">Mock Test {test.id.substring(0, 8)}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded uppercase">{test.type}</span>
+                      <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded uppercase">Topic Test</span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-xs font-bold text-emerald-600">{test.score}</span>
+                      <span className="text-xs font-bold text-emerald-600">{Number(test.score)}</span>
                     </td>
-                    <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{test.accuracy}</td>
-                    <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{test.rank}</td>
-                    <td className="px-6 py-4 text-xs font-bold text-gray-400">{test.date}</td>
+                    <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{Number(test.accuracy)}%</td>
+                    <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">-</td>
+                    <td className="px-6 py-4 text-xs font-bold text-gray-400">{new Date(test.created_at).toLocaleDateString()}</td>
                     <td className="px-6 py-4 text-right">
                       <button className="text-gray-300 hover:text-blue-600"><ChevronRight size={16} /></button>
                     </td>
                   </tr>
-                ))}
+                )) : (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-8 text-center text-xs font-bold text-gray-400">No recent tests found. Take a test to see analytics here.</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

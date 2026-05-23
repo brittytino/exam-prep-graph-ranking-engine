@@ -74,10 +74,20 @@ export const verifyCreatorEffect = (
     return yield* Repo.verifyCreator(dto, adminId);
   });
 
-// ─── System Stats ─────────────────────────────────────────────────────────────
-
-export const getSystemStatsEffect = (): Effect.Effect<SystemStatsDto, DatabaseError, Database> =>
+export const getSystemStatsEffect = () =>
   Repo.getSystemStats();
+
+export const getAnalyticsEffect = () =>
+  Repo.getAnalytics();
+
+export const getReportsEffect = () =>
+  Repo.getReports();
+
+export const listTransactionsEffect = () =>
+  Repo.listTransactions();
+
+export const listNotificationsEffect = () =>
+  Repo.listNotifications();
 
 // ─── Questions ────────────────────────────────────────────────────────────────
 
