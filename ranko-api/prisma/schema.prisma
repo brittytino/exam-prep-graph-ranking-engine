@@ -195,6 +195,8 @@ model User {
   materialReadingProgress MaterialReadingProgress[]
   bookmarks            MaterialBookmark[]
   materialRatings      MaterialRating[]
+  viewerSessions       ViewerSession[]
+  piracyEvents         ContentPiracyEvent[]
 
   @@map("users")
 }
@@ -326,6 +328,9 @@ model Material {
   creatorSubmissions CreatorSubmission?
   creatorEarnings    CreatorEarning[]
   dailySessions      DailySession[]
+  viewerSessions     ViewerSession[]
+  piracyEvents       ContentPiracyEvent[]
+  accessPolicy       ContentAccessPolicy?
 
   @@index([topicId])
   @@index([status])
@@ -1025,3 +1030,121 @@ model UserDevice {
   @@index([userId, lastSeenAt(sort: Desc)])
   @@map("user_devices")
 }
+
+// ─── Content Protection & DRM ─────────────────────────
+
+enum ViewerSessionStatus {
+  active
+  expired
+  terminated
+  suspicious
+
+  @@map("viewer_session_status")
+}
+
+enum PiracyEventType {
+  screenshot_attempt
+  recording_detected
+  devtools_open
+  tamper_detected
+  iframe_embed
+  automation_detected
+  url_share_attempt
+  concurrent_limit_exceeded
+  session_replay_attempt
+
+  @@map("piracy_event_type")
+}
+
+enum PiracySeverity {
+  low
+  medium
+  high
+  critical
+
+  @@map("piracy_severity")
+}
+
+model ViewerSession {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId              String              @map("user_id") @db.Uuid
+  materialId          String              @map("material_id") @db.Uuid
+  sessionToken        String              @unique @map("session_token")
+  deviceFingerprint   String?             @map("device_fingerprint")
+  ipAddress           String?             @map("ip_address")
+  userAgent           String?             @map("user_agent")
+  watermarkPayload    Json                @default("{}") @map("watermark_payload")
+  status              ViewerSessionStatus @default(active)
+  piracyRiskScore     Int                 @default(0) @map("piracy_risk_score")
+  pagesViewed         Int                 @default(0) @map("pages_viewed")
+  lastHeartbeatAt     DateTime?           @map("last_heartbeat_at") @db.Timestamptz
+  expiresAt           DateTime            @map("expires_at") @db.Timestamptz
+  terminatedAt        DateTime?           @map("terminated_at") @db.Timestamptz
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material         Material            @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  piracyEvents     ContentPiracyEvent[]
+  auditLogs        ForensicAuditLog[]
+
+  @@index([userId, materialId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("viewer_sessions")
+}
+
+model ContentPiracyEvent {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId       String           @map("session_id") @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  materialId      String           @map("material_id") @db.Uuid
+  eventType       PiracyEventType  @map("event_type")
+  severity        PiracySeverity   @default(low)
+  metadata        Json             @default("{}")
+  ipAddress       String?          @map("ip_address")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  session  ViewerSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material      @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([sessionId, eventType])
+  @@index([severity, createdAt(sort: Desc)])
+  @@map("content_piracy_events")
+}
+
+model ForensicAuditLog {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId         String?   @map("session_id") @db.Uuid
+  userId            String?   @map("user_id") @db.Uuid
+  materialId        String?   @map("material_id") @db.Uuid
+  action            String
+  watermarkSnapshot Json      @default("{}") @map("watermark_snapshot")
+  ipAddress         String?   @map("ip_address")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  session ViewerSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([materialId, createdAt(sort: Desc)])
+  @@map("forensic_audit_log")
+}
+
+model ContentAccessPolicy {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  materialId         String   @unique @map("material_id") @db.Uuid
+  maxConcurrentViews Int      @default(2) @map("max_concurrent_views")
+  sessionTtlMinutes  Int      @default(120) @map("session_ttl_minutes")
+  appOnlyAccess      Boolean  @default(false) @map("app_only_access")
+  screenshotBlocking Boolean  @default(true) @map("screenshot_blocking")
+  watermarkEnabled   Boolean  @default(true) @map("watermark_enabled")
+  moireEnabled       Boolean  @default(true) @map("moire_enabled")
+  securityLevel      Int      @default(1) @map("security_level") // 1=standard, 2=high, 3=maximum
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@map("content_access_policies")
+}
+

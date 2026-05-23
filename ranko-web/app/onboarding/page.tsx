@@ -76,7 +76,7 @@ export default function OnboardingPage() {
         await Effect.runPromise(onboardingService.saveStep2({ locale: 'en-IN', targetExamIds: [selectedExamId] }));
         setCurrentStep(3);
       } else if (currentStep === 3) {
-        await Effect.runPromise(onboardingService.saveStep3({ dailyGoalMinutes: dailyGoal }));
+        await Effect.runPromise(onboardingService.saveStep3({ dailyGoalMinutes: dailyGoal, weakSubjectIds: [] }));
         await Effect.runPromise(onboardingService.complete());
         router.replace('/user');
       }

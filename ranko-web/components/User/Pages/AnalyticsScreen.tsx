@@ -58,10 +58,10 @@ export function AnalyticsScreen() {
 
   // Derived stats from DB
   const attempts = analytics.recentAttempts || [];
-  const totalTests = analytics.overallStats?.totalTests || 0;
-  const avgScore = analytics.overallStats?.avgScore || 0;
+  const totalTests = attempts.length;
+  const avgScore = attempts.length > 0 ? Math.round(attempts.reduce((acc, a) => acc + Number(a.score), 0) / attempts.length) : 0;
   const bestScore = attempts.length > 0 ? Math.max(...attempts.map(a => Number(a.score))) : 0;
-  const avgAccuracy = analytics.overallStats?.avgAccuracy || 0;
+  const avgAccuracy = attempts.length > 0 ? Math.round(attempts.reduce((acc, a) => acc + Number(a.accuracy), 0) / attempts.length) : 0;
 
   // Dynamic performance data
   const dynamicPerformanceData = attempts.slice().reverse().map(a => ({
@@ -153,10 +153,16 @@ export function AnalyticsScreen() {
 
           <div className="space-y-6 flex-1">
             {analytics.weakTopics && analytics.weakTopics.length > 0 ? analytics.weakTopics.map((subject, index) => {
-              const icons = [<BarChart3 size={14} />, <TrendingUp size={14} />, <Award size={14} />, <Timer size={14} />, <Target size={14} />];
+              const icons = [
+                <BarChart3 key="chart" size={14} />,
+                <TrendingUp key="trend" size={14} />,
+                <Award key="award" size={14} />,
+                <Timer key="timer" size={14} />,
+                <Target key="target" size={14} />
+              ];
               const colors = ['bg-rose-500', 'bg-orange-500', 'bg-purple-600', 'bg-blue-600', 'bg-emerald-600'];
               return (
-              <div key={subject.topic_id} className="space-y-2">
+              <div key={subject.id} className="space-y-2">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                     <div className={`w-6 h-6 rounded-md bg-opacity-10 ${colors[index % colors.length].replace('bg-', 'bg-opacity-10 bg-')} ${colors[index % colors.length].replace('bg-', 'text-')} flex items-center justify-center`}>
