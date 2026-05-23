@@ -18,7 +18,35 @@ export async function GET(request: NextRequest) {
     if (kind !== undefined) opts.kind = kind;
 
     const result = await listMaterials(opts);
-    return ok(result);
+    
+    const data = result.materials.map(m => ({
+      id: m.id,
+      topicId: m.topic_id,
+      creatorId: m.creator_id,
+      titleTa: m.title_ta,
+      titleEn: m.title_en,
+      summaryTa: m.summary_ta,
+      summaryEn: m.summary_en,
+      kind: m.kind,
+      languageMode: m.language_mode,
+      cloudinaryPublicId: m.cloudinary_public_id,
+      isPremium: m.is_premium,
+      pricePaise: m.price_paise,
+      previewPages: (m as any).preview_pages || 0,
+      totalPages: (m as any).total_pages || null,
+      status: m.status,
+      topicNameEn: m.topic_name,
+      topicNameTa: null,
+      examNameEn: m.exam_name,
+    }));
+
+    return ok({
+      data,
+      total: result.pagination.total,
+      page: result.pagination.page,
+      limit: result.pagination.limit,
+      totalPages: result.pagination.pages
+    });
   } catch (error) {
     return handleError(error, "Unauthorized");
   }

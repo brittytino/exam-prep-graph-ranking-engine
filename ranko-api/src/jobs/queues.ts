@@ -28,15 +28,15 @@ export function createRedisConnection() {
 // ─── Queue Names ──────────────────────────────────────────────────────────────
 
 export const QUEUE_NAMES = {
-  PAYMENT: 'ranko:payment',
-  EMAIL: 'ranko:email',
-  LEADERBOARD: 'ranko:leaderboard',
-  STREAK: 'ranko:streak',
-  NOTIFICATIONS: 'ranko:notifications',
-  ANALYTICS: 'ranko:analytics',
-  REFERRAL: 'ranko:referral',
-  SUBSCRIPTION: 'ranko:subscription',
-  CRON: 'ranko:cron',
+  PAYMENT: 'ranko_payment',
+  EMAIL: 'ranko_email',
+  LEADERBOARD: 'ranko_leaderboard',
+  STREAK: 'ranko_streak',
+  NOTIFICATIONS: 'ranko_notifications',
+  ANALYTICS: 'ranko_analytics',
+  REFERRAL: 'ranko_referral',
+  SUBSCRIPTION: 'ranko_subscription',
+  CRON: 'ranko_cron',
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

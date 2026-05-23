@@ -42,7 +42,7 @@ export const EnvSchema = S.Struct({
   CLOUDINARY_DELIVERY_BASE_URL: S.optionalWith(S.String, { default: () => "https://res.cloudinary.com/demo" }),
 
   // Redis
-  REDIS_URL: S.optionalWith(S.Redacted(S.String), { default: () => Redacted.make("redis://localhost:6379") }),
+  REDIS_URL: S.optionalWith(S.Redacted(S.String), { default: () => Redacted.make("redis://localhost:6380") }),
 
   // RabbitMQ
   RABBITMQ_URL: S.optionalWith(S.Redacted(S.String), { default: () => Redacted.make("amqp://ranko:ranko_secret@localhost:5672") }),

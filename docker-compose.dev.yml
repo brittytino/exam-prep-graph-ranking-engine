@@ -23,7 +23,7 @@ services:
     image: redis:7.2-alpine
     container_name: ranko-redis-dev
     restart: unless-stopped
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes
+    command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes
     volumes:
       - redis_data_dev:/data
     ports:
@@ -107,6 +107,11 @@ services:
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET:-ranko-jwt-master-secret-2025-prod-secure-key-minimum-48-chars}
+      ADMIN_USERNAME: ranko@admin
+      ADMIN_PASSWORD_HASH: $$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm
+      ADMIN_MAIL: prod.ranko@gmail.com
+      APP_BASE_URL: http://localhost:3001
+      WEB_BASE_URL: http://localhost:3000
     volumes:
       - ./ranko-api:/app
       - /app/node_modules

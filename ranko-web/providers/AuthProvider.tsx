@@ -27,16 +27,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      const u = await Effect.runPromise(authService.getMe());
+      const u = await Effect.runPromise(
+        authService.getMe().pipe(
+          Effect.catchTags({
+            UnauthorizedError: () => Effect.succeed(null),
+            ApiRequestError: (err) => {
+              console.warn("API is unreachable:", err.message);
+              return Effect.succeed(null);
+            }
+          })
+        )
+      );
       setUser(u);
     } catch (err) {
-      if (err instanceof UnauthorizedError) {
-        setUser(null); // Unauthenticated is an expected state
-      } else {
-        console.error("Auth hydration error:", err);
-        setError(err instanceof Error ? err : new Error(String(err)));
-        setUser(null);
-      }
+      console.error("Auth hydration error:", err);
+      setError(err instanceof Error ? err : new Error(String(err)));
+      setUser(null);
     } finally {
       setIsLoading(false);
     }

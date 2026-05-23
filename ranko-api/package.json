@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "next lint",
-    "migrate": "tsx database/migrate.ts",
-    "worker": "tsx src/modules/queue/worker.ts",
+    "migrate": "tsx --env-file=.env.local database/migrate.ts",
+    "worker": "tsx --env-file=.env.local src/modules/queue/worker.ts",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .next node_modules",
     "seed:mock": "tsx --env-file=../.env database/seed_mock_data.ts"
@@ -26,7 +26,7 @@
     "ioredis": "^5.4.1",
     "jose": "^5.9.6",
     "nanoid": "^5.1.11",
-    "next": "15.1.0",
+    "next": "^16.2.6",
     "nodemailer": "^6.9.16",
     "pg": "^8.21.0",
     "pino": "^10.3.1",
@@ -48,7 +48,7 @@
     "@types/react-dom": "^19.0.2",
     "@types/uuid": "^10.0.0",
     "eslint": "^9.17.0",
-    "eslint-config-next": "15.1.0",
+    "eslint-config-next": "^16.2.6",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

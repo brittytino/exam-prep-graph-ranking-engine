@@ -22,7 +22,7 @@
     "jose": "^6.2.3",
     "js-cookie": "^3.0.5",
     "lucide-react": "^0.468.0",
-    "next": "15.1.0",
+    "next": "^16.2.6",
     "pdfjs-dist": "^5.7.284",
     "react": "19.0.0",
     "react-dom": "19.0.0",
@@ -38,7 +38,7 @@
     "@types/react-dom": "^19.0.2",
     "autoprefixer": "^10.5.0",
     "eslint": "^9.17.0",
-    "eslint-config-next": "15.1.0",
+    "eslint-config-next": "^16.2.6",
     "postcss": "^8.5.13",
     "tailwindcss": "^4.2.4",
     "typescript": "^5.7.2"

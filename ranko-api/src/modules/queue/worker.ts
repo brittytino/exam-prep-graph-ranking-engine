@@ -112,12 +112,29 @@ const emailWorker = new Worker(
 
     const { subject, html } = renderEmailBody(template, variables);
 
-    await transporter.sendMail({
-      from: env.SMTP_FROM,
-      to,
-      subject,
-      html,
-    });
+    // ─── Development Override ──────────────────────────────────────────────
+    if (env.NODE_ENV === 'development') {
+      log.info({ otp: variables['otp'], to }, 'development: bypass email, OTP logged above');
+      console.log(`\n=========================================\n`);
+      console.log(`✉️ MOCK EMAIL TO: ${to}`);
+      console.log(`🔐 OTP CODE: ${variables['otp']}`);
+      console.log(`\n=========================================\n`);
+    }
+
+    try {
+      await transporter.sendMail({
+        from: env.SMTP_FROM,
+        to,
+        subject,
+        html,
+      });
+    } catch (err) {
+      if (env.NODE_ENV === 'development') {
+        log.warn({ err }, 'development: SMTP failed, but ignoring since OTP was logged');
+      } else {
+        throw err;
+      }
+    }
 
     if (userId) {
       await prisma.notificationLog.create({
@@ -135,6 +152,10 @@ const emailWorker = new Worker(
   },
   { connection: redisConnection, concurrency: 10 }
 );
+
+emailWorker.on('failed', (job, err) => {
+  log.error({ id: job?.id, err: err.message }, 'Email job failed');
+});
 
 // ─── Leaderboard Queue Worker ────────────────────────────────────────────────
 

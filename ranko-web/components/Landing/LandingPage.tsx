@@ -301,7 +301,7 @@ const MobileShowcase = () => {
                className="relative"
              >
                 <img 
-                  src="/assets/ranko_mobile_features.png" 
+                  src="/assets/homeui.png" 
                   alt="Ranko Mobile App" 
                   className="w-full h-auto drop-shadow-2xl"
                 />
