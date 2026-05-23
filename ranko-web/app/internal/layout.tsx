@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 
+export const dynamic = "force-dynamic";
 
 type SessionPayload = {
   sub: string;

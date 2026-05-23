@@ -619,9 +619,9 @@ model LeaderboardProfile {
   exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
 
   @@unique([userId, examId])
-  @@index([examId, weeklyScore(sort: Desc)])
-  @@index([examId, monthlyScore(sort: Desc)])
-  @@index([examId, dailyScore(sort: Desc)])
+  @@index([examId, isVisible, weeklyScore(sort: Desc)])
+  @@index([examId, isVisible, monthlyScore(sort: Desc)])
+  @@index([examId, isVisible, dailyScore(sort: Desc)])
   @@map("leaderboard_profiles")
 }
 
@@ -1108,6 +1108,7 @@ model ContentPiracyEvent {
   material Material      @relation(fields: [materialId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, severity, createdAt(sort: Desc)])
   @@index([sessionId, eventType])
   @@index([severity, createdAt(sort: Desc)])
   @@map("content_piracy_events")

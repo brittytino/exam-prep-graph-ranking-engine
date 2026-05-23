@@ -76,7 +76,7 @@ async function main() {
     questions.push(await prisma.question.create({
       data: {
         examId: exam1.id,
-        topicId: topics[i % topics.length].id,
+        topicId: topics[i % topics.length]!.id,
         difficulty: 'medium',
         languageMode: 'bilingual',
         questionTa: `மாதிரி கேள்வி ${i}?`,

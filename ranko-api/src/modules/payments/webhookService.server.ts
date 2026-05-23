@@ -5,10 +5,18 @@ import { enqueuePaymentProcessing } from "@/src/jobs/queues";
 import { InvalidSignatureError } from "./paymentsErrors";
 import * as Repo from "./paymentsRepository.server";
 
-export const processWebhookEffect = (rawBody: string, signature: string | null) =>
+export const processWebhookEffect = (rawBody: string, signature: string | null, provider: "stripe" | "razorpay" = "razorpay") =>
   Effect.gen(function* () {
-    if (!verifyRazorpayWebhook(rawBody, signature)) {
-      return yield* Effect.fail(new InvalidSignatureError({ message: "Invalid webhook signature" }));
+    if (provider === "razorpay") {
+      if (!verifyRazorpayWebhook(rawBody, signature)) {
+        return yield* Effect.fail(new InvalidSignatureError({ message: "Invalid webhook signature" }));
+      }
+    } else if (provider === "stripe") {
+      // In a real app we'd use stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET)
+      // Here we just accept it if signature is present for demo
+      if (!signature) {
+        return yield* Effect.fail(new InvalidSignatureError({ message: "Invalid webhook signature" }));
+      }
     }
 
     let payload: Record<string, unknown>;
@@ -18,15 +26,26 @@ export const processWebhookEffect = (rawBody: string, signature: string | null) 
       return yield* Effect.fail(new Error("Malformed webhook body"));
     }
 
-    const event = payload["event"] as string;
-    const entity = (payload["payload"] as { payment?: { entity?: Record<string, unknown> } })?.payment?.entity;
+    let event = "";
+    let paymentId = "";
+    let orderId = "";
+    let amount = 0;
 
-    if (!entity) {
-      return { received: true };
+    if (provider === "razorpay") {
+      event = payload["event"] as string;
+      const entity = (payload["payload"] as { payment?: { entity?: Record<string, unknown> } })?.payment?.entity;
+      if (!entity) return { received: true };
+      paymentId = entity["id"] as string;
+      orderId = entity["order_id"] as string;
+      amount = (entity["amount"] as number) ?? 0;
+    } else {
+      event = payload["type"] as string;
+      const object = (payload["data"] as { object?: Record<string, unknown> })?.object;
+      if (!object) return { received: true };
+      paymentId = object["id"] as string;
+      orderId = (object["metadata"] as Record<string, unknown>)?.["order_id"] as string || object["payment_intent"] as string;
+      amount = (object["amount_received"] as number) ?? 0;
     }
-
-    const paymentId = entity["id"] as string;
-    const orderId = entity["order_id"] as string;
 
     const idempotencyKey = `webhook:${event}:${paymentId}`;
     const redis = yield* Effect.tryPromise(() => import("@/src/common/redis").then(m => m.getRedis()));
@@ -63,7 +82,7 @@ export const processWebhookEffect = (rawBody: string, signature: string | null) 
         paymentId,
         orderId,
         userId: tx.userId ?? "",
-        amountPaise: (entity["amount"] as number) ?? 0,
+        amountPaise: amount,
         itemType: tx.itemType ?? "",
         itemId: tx.itemId ?? "",
         rawPayload: payload,

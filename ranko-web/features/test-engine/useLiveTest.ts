@@ -39,27 +39,55 @@ export function useLiveTest(sessionId: string) {
     }
   }, [session, sessionId, router]);
 
-  // Effect-powered Heartbeat Loop
+  // Effect-powered Heartbeat & SSE Sync Loop
   useEffect(() => {
     if (!session || session.status !== "active") return;
     
-    // Create an effect that loops every 30 seconds
+    // 1. Establish SSE for real-time timer sync and server commands
+    const eventSource = new EventSource(`/api/tests/sync?sessionId=${sessionId}`);
+    
+    eventSource.addEventListener("heartbeat", (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.serverTime && session.serverDeadline) {
+          const deadline = new Date(session.serverDeadline).getTime();
+          const trueRemaining = Math.max(0, Math.floor((deadline - data.serverTime) / 1000));
+          
+          setTimeRemaining(prev => {
+            // Only update if drift > 2 seconds to avoid jitter
+            if (prev === null || Math.abs(prev - trueRemaining) > 2) {
+              return trueRemaining;
+            }
+            return prev;
+          });
+        }
+      } catch (err) {}
+    });
+
+    eventSource.addEventListener("terminated", () => {
+      alert("Test session was terminated by server.");
+      router.push(`/user/tests`);
+    });
+
+    eventSource.onerror = () => {
+      console.warn("SSE connection lost. Reconnecting...");
+    };
+
+    // 2. Active client ping (heartbeat)
     const heartbeatLoop = Effect.repeat(
       testEngineService.heartbeat(sessionId).pipe(
-        // Catch all errors so the loop doesn't die silently
         Effect.catchAll(() => Effect.succeed(null))
       ),
       Schedule.spaced(Duration.seconds(30))
     );
 
-    // Fork the effect to run in background
     const fiber = Effect.runFork(heartbeatLoop);
 
-    // Cleanup: Interrupt the fiber when component unmounts or session changes
     return () => {
+      eventSource.close();
       Effect.runPromise(Fiber.interrupt(fiber));
     };
-  }, [session, sessionId]);
+  }, [session, sessionId, router]);
 
   // Timer countdown
   useEffect(() => {
