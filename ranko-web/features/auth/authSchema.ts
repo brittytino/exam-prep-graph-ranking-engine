@@ -1,18 +1,24 @@
 import { Schema } from "effect";
 
-export const RoleSchema = Schema.Literal("user", "creator", "admin");
+export const RoleSchema = Schema.Literal("student", "creator", "admin");
 export type Role = Schema.Schema.Type<typeof RoleSchema>;
 
 export const UserSchema = Schema.Struct({
-  id: Schema.String, // We could use Schema.UUID but let's stick to simple string if backend varies
+  id: Schema.String,
   email: Schema.String,
   fullName: Schema.NullOr(Schema.String),
-  profilePictureUrl: Schema.NullOr(Schema.String),
-  phoneNumber: Schema.NullOr(Schema.String),
+  username: Schema.NullOr(Schema.String),
+  phone: Schema.NullOr(Schema.String),
   role: RoleSchema,
-  isEmailVerified: Schema.Boolean,
-  onboardingStep: Schema.Number,
-  createdAt: Schema.String,
+  locale: Schema.NullOr(Schema.String),
+  profilePictureUrl: Schema.NullOr(Schema.String),
+  onboardingCompleted: Schema.Boolean,
+  dailyGoalMinutes: Schema.NullOr(Schema.Number),
+  streak: Schema.Unknown,
+  targetExams: Schema.Unknown,
+  walletBalance: Schema.Number,
+  unreadNotificationCount: Schema.Number,
+  createdAt: Schema.Unknown,
 });
 export type User = Schema.Schema.Type<typeof UserSchema>;
 

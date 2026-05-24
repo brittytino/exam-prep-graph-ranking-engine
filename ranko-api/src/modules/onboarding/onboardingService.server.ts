@@ -58,13 +58,13 @@ export const completeOnboardingEffect = (userId: string, idempotencyKey?: string
 
     try {
       const progress = yield* withDb(db => Effect.runPromise(Repo.getOnboardingProgressTx(db, userId)));
-      if (!progress?.step1Data || !progress?.step2Data || !progress?.step3Data) {
-        return yield* Effect.fail(new OnboardingValidationError({ message: "Complete all onboarding steps before finishing" }));
+      if (!progress?.step1Data) {
+        return yield* Effect.fail(new OnboardingValidationError({ message: "Complete Step 1 (Account Info) before finishing" }));
       }
 
       const step1 = yield* Schema.decodeUnknown(Step1Schema)(progress.step1Data);
-      const step2 = yield* Schema.decodeUnknown(Step2Schema)(progress.step2Data);
-      const step3 = yield* Schema.decodeUnknown(Step3Schema)(progress.step3Data);
+      const step2 = yield* Schema.decodeUnknown(Step2Schema)(progress.step2Data ?? {});
+      const step3 = yield* Schema.decodeUnknown(Step3Schema)(progress.step3Data ?? {});
 
       const nanoidStr = nanoid(8).toUpperCase();
       const bonusPaise = env.ONBOARDING_WALLET_BONUS_PAISE;

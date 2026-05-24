@@ -57,8 +57,8 @@ export async function GET(request: NextRequest) {
         email: user.email,
         role: user.role as UserRole
       });
-
-      const redirectPath = user.role === 'admin' ? '/internal' : '/user';
+  ///const redirectPath = user.role === 'admin' ? '/internal' : '/user';
+      const redirectPath = user.role === 'admin' ? '/internal' : '/onboarding';
       console.log("GOOGLE OAUTH USER:", user);
       console.log("REDIRECT PATH:", redirectPath);
       const response = NextResponse.redirect(`${env.WEB_BASE_URL}${redirectPath}`);

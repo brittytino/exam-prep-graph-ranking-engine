@@ -51,27 +51,29 @@ export async function GET(request: NextRequest) {
     }
 
     return ok({
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      username: user.username,
-      phone: user.phone,
-      role: user.role,
-      locale: user.locale,
-      profilePictureUrl: user.profilePictureUrl,
-      onboardingCompleted: user.onboardingCompleted,
-      dailyGoalMinutes: user.dailyGoalMinutes,
-      createdAt: user.createdAt,
-      streak: streak
-        ? {
-            currentStreak: streak.currentStreak,
-            bestStreak: streak.bestStreak,
-            lastActiveDate: streak.lastActiveDate,
-          }
-        : null,
-      targetExams: targetExams.map((ute: { exam: { id: string; code: string; nameTa: string; nameEn: string | null; examDate: Date | null } }) => ute.exam),
-      walletBalance: wallet?.balancePaise ?? 0,
-      unreadNotificationCount: unreadCount,
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        username: user.username,
+        phone: user.phone,
+        role: user.role,
+        locale: user.locale,
+        profilePictureUrl: user.profilePictureUrl,
+        onboardingCompleted: user.onboardingCompleted,
+        dailyGoalMinutes: user.dailyGoalMinutes,
+        createdAt: user.createdAt,
+        streak: streak
+          ? {
+              currentStreak: streak.currentStreak,
+              bestStreak: streak.bestStreak,
+              lastActiveDate: streak.lastActiveDate,
+            }
+          : null,
+        targetExams: targetExams.map((ute: { exam: { id: string; code: string; nameTa: string; nameEn: string | null; examDate: Date | null } }) => ute.exam),
+        walletBalance: wallet?.balancePaise ?? 0,
+        unreadNotificationCount: unreadCount,
+      }
     });
   } catch (error) {
     return handleError(error, 'Failed to fetch profile');
