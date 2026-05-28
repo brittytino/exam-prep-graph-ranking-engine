@@ -4,7 +4,7 @@ import { getCache, setCache, delCache } from "@/src/common/redis.server";
 import { withTransaction } from "@/src/common/prisma.server";
 import { WalletNotFoundError, InsufficientBalanceError, InvalidAmountError } from "./walletErrors";
 import * as Repo from "./walletRepository.server";
-import { WalletOpOptionsDto, WalletHistoryOptionsDto } from "./walletSchema";
+import { WalletOpOptionsDto, WalletHistoryOptionsDto } from "@ranko/shared";
 
 const WALLET_BALANCE_TTL = 5;
 

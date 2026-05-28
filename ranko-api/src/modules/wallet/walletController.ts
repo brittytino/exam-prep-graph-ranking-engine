@@ -5,7 +5,7 @@ import { DatabaseLive } from "@/src/common/prisma.server";
 import { RedisLive } from "@/src/common/redis.server";
 import { ok, fail } from "@/src/common/http";
 import * as WalletService from "./walletService.server";
-import { WalletTxTypeSchema } from "./walletSchema";
+import { WalletTxTypeSchema } from "@ranko/shared";
 
 export const WalletRuntime = ManagedRuntime.make(Layer.merge(DatabaseLive, RedisLive));
 

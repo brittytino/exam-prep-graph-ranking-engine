@@ -9,7 +9,7 @@ import { TargetExamRequiredError, NoQuestionsAvailableError, TestExpiredError, T
 const ANSWER_CACHE_TTL_BUFFER = 1800; // 30 min after deadline
 const SUBMISSION_GRACE_SECONDS = 30;
 
-import { GenerateTestSessionType } from "./testsSchema";
+import { GenerateTestSessionType } from "@ranko/shared";
 
 export const generateTestSessionEffect = (userId: string, config: GenerateTestSessionType, meta: { ipAddress?: string; tabFingerprint?: string }) =>
   Effect.gen(function* () {
@@ -261,6 +261,13 @@ export const submitTestEffect = (userId: string, sessionId: string, clientAnswer
 
       for (const [topicId, stats] of topicGroups) {
         await Effect.runPromise(Repo.upsertTopicStatsTx(tx, userId, sessionRow.exam_id, topicId, stats.attempts, stats.correct));
+      }
+
+      // Update Phase 4 ConceptMastery based on performance
+      const avgTimePerQuestionMs = attemptedCount > 0 ? (elapsedSeconds * 1000) / attemptedCount : 0;
+      for (const a of answerDetails) {
+        if (!a.topicId || a.selectedIndex === null) continue;
+        await Effect.runPromise(Repo.updateConceptMasteryTx(tx, userId, a.topicId, a.isCorrect, avgTimePerQuestionMs));
       }
 
       const scoreIncrement = Math.max(0, Math.round(accuracy));

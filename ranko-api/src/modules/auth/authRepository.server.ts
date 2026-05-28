@@ -32,29 +32,20 @@ export const consumeOtp = (id: string) =>
 
 export const syncUserTx = (email: string, adminEmail: string, opts?: SyncUserOpts) =>
   withTransaction(async (tx) => {
-    let existing = await tx.user.findUnique({ where: { email } });
-
-    if (existing) {
-      existing = await tx.user.update({
-        where: { email },
-        data: {
-          ...(opts?.fullName && !existing.fullName ? { fullName: opts.fullName } : {}),
-          ...(opts?.googleSub ? { googleSub: opts.googleSub } : {}),
-          ...(opts?.profilePictureUrl && !existing.profilePictureUrl
-            ? { profilePictureUrl: opts.profilePictureUrl }
-            : {}),
-        },
-      });
-    } else {
-      existing = await tx.user.create({
-        data: {
-          email,
-          fullName: opts?.fullName ?? null,
-          googleSub: opts?.googleSub ?? null,
-          profilePictureUrl: opts?.profilePictureUrl ?? null,
-        },
-      });
-    }
+    let existing = await tx.user.upsert({
+      where: { email },
+      update: {
+        ...(opts?.fullName ? { fullName: opts.fullName } : {}),
+        ...(opts?.googleSub ? { googleSub: opts.googleSub } : {}),
+        ...(opts?.profilePictureUrl ? { profilePictureUrl: opts.profilePictureUrl } : {}),
+      },
+      create: {
+        email,
+        fullName: opts?.fullName ?? null,
+        googleSub: opts?.googleSub ?? null,
+        profilePictureUrl: opts?.profilePictureUrl ?? null,
+      },
+    });
 
     if (email === adminEmail.toLowerCase() && existing.role !== "admin") {
       existing = await tx.user.update({

@@ -20,7 +20,7 @@ export const listCreatorSubmissionsEffect = (userId: string) =>
     return yield* withDb(db => Effect.runPromise(Repo.listCreatorSubmissionsTx(db, creator.id)));
   });
 
-import { SubmitMaterialType } from "./creatorSchema";
+import { SubmitMaterialType } from "@ranko/shared";
 
 export const submitCreatorMaterialEffect = (userId: string, data: SubmitMaterialType) =>
   Effect.gen(function* () {
@@ -39,18 +39,18 @@ export const getCreatorEarningsEffect = (userId: string) =>
     const totalWithdrawn = yield* withDb(db => Effect.runPromise(Repo.getTotalWithdrawnTx(db, userId)));
     const withdrawals = yield* withDb(db => Effect.runPromise(Repo.getWithdrawalsTx(db, userId)));
 
-    const totalEarningsPaise = Number((summary as any)?.total_earnings || 0);
+    const totalEarningsPaise = Number(summary?.total_earnings || 0);
     const pendingBalancePaise = totalEarningsPaise - totalWithdrawn;
 
     return {
       totalEarningsPaise,
       pendingBalancePaise,
-      recentEarnings: (recentSales as any[]).map(s => ({
+      recentEarnings: recentSales.map(s => ({
         materialTitle: s.material_title,
         amountPaise: s.creator_amount_paise,
         date: s.created_at,
       })),
-      withdrawals: (withdrawals as any[]).map(w => ({
+      withdrawals: withdrawals.map(w => ({
         id: w.id,
         amountPaise: w.amount_paise,
         status: w.status,
@@ -66,8 +66,9 @@ export const requestWithdrawalEffect = (userId: string, amountPaise: number) =>
     }
 
     return yield* withTransaction(async (tx) => {
+      await Effect.runPromise(Repo.getCreatorForUpdateTx(tx, userId));
       const summary = await Effect.runPromise(Repo.getCreatorEarningsSummaryTx(tx, userId));
-      const totalEarned = Number((summary as any)?.total_earnings || 0);
+      const totalEarned = Number(summary?.total_earnings || 0);
       const totalWithdrawn = await Effect.runPromise(Repo.getTotalWithdrawnTx(tx, userId));
       
       const balance = totalEarned - totalWithdrawn;

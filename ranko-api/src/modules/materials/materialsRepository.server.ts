@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { Prisma } from "@prisma/client";
 import { Database, withDb } from "@/src/common/prisma.server";
 import { DatabaseError } from "@/src/common/errors";
-import { MaterialEntityDto, ListMaterialsQueryDto } from "./materialsSchema";
+import { MaterialEntityDto, ListMaterialsQueryDto } from "@ranko/shared";
 
 // ─── Raw Prisma row → Domain Entity ───────────────────────────────────────────
 interface RawMaterialRow {

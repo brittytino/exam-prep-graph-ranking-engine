@@ -4,7 +4,7 @@ import { Database } from "@/src/common/prisma.server";
 import { DatabaseError } from "@/src/common/errors";
 import { MaterialNotFoundError, MaterialAccessDeniedError, MaterialSignedUrlError } from "./materialsErrors";
 import * as Repo from "./materialsRepository.server";
-import { ListMaterialsQueryDto, MaterialEntityDto, SignedUrlResponseDto } from "./materialsSchema";
+import { ListMaterialsQueryDto, MaterialEntityDto, SignedUrlResponseDto } from "@ranko/shared";
 
 // ─── Service: List Materials ──────────────────────────────────────────────────
 export const listMaterialsEffect = (

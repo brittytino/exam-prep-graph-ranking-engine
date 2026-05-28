@@ -138,8 +138,8 @@ export function AdminUsersList() {
                         <div className="flex items-center gap-3">
                           <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.fullName || user.id}`} className="w-9 h-9 rounded-full bg-gray-100" alt={user.fullName || 'User'} />
                           <div>
-                            <p className="font-medium text-gray-900">{user.fullName || 'No Name'}</p>
-                            <p className="text-xs text-gray-500">{user.phoneNumber}</p>
+                            <p className="font-bold text-gray-900 text-sm">{user.fullName || user.username || 'Unnamed User'}</p>
+                            <p className="text-xs text-gray-500">{user.phone}</p>
                           </div>
                         </div>
                       </td>
@@ -147,8 +147,8 @@ export function AdminUsersList() {
                       <td className="px-6 py-4">
                         <RoleBadge role={user.role} />
                       </td>
-                      <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt as string).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-gray-600">{new Date(user.createdAt as string).toLocaleDateString()}</td>
                       <td className="px-6 py-4 text-center">
                         <StatusBadge status={'Active'} />
                       </td>

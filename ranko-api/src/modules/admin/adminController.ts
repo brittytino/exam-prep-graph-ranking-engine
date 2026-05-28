@@ -11,7 +11,7 @@ import {
   CreateSubjectSchema,
   CreateTopicSchema,
   CreatorVerificationSchema,
-} from "./adminSchema";
+} from "@ranko/shared";
 
 const AdminRuntime = ManagedRuntime.make(DatabaseLive);
 

@@ -11,9 +11,10 @@ import {
 
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useDashboard } from '@/features/dashboard/useDashboard';
-
 import { useMaterials } from '@/features/materials/useMaterials';
 import { useRouter } from 'next/navigation';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { EmptyState } from '@/components/common/EmptyState';
 
 export function UserDashboard() {
   const { user } = useAuth();
@@ -27,6 +28,19 @@ export function UserDashboard() {
       router.push('/onboarding');
     }
   }, [data, router]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <LoadingSkeleton className="h-[180px]" />
+          <LoadingSkeleton className="h-[180px]" />
+          <LoadingSkeleton className="h-[180px]" />
+        </div>
+        <LoadingSkeleton className="h-[400px]" />
+      </div>
+    );
+  }
 
   const currentStreak = data?.streak?.current_streak || 0;
   const bestStreak = data?.streak?.best_streak || 0;
@@ -335,17 +349,21 @@ export function UserDashboard() {
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
             <h3 className="font-bold text-[#0F172A] text-[17px] mb-6">Performance</h3>
             <div className="h-40 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={performanceData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" hide />
-                  <YAxis hide />
-                  <Tooltip
-                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  />
-                  <Line type="monotone" dataKey="value" stroke="#2563EB" strokeWidth={4} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              {performanceData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={performanceData}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <XAxis dataKey="name" hide />
+                    <YAxis hide />
+                    <Tooltip
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    />
+                    <Line type="monotone" dataKey="value" stroke="#2563EB" strokeWidth={4} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <EmptyState title="No Data" description="Take a test to see your performance trend." />
+              )}
             </div>
             <div className="mt-6 flex items-center justify-between">
               <div className="text-center">

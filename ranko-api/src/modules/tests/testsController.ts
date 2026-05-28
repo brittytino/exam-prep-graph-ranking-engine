@@ -5,7 +5,7 @@ import { DatabaseLive } from "@/src/common/prisma.server";
 import { RedisLive } from "@/src/common/redis.server";
 import { ok, fail } from "@/src/common/http";
 import * as TestsService from "./testsService.server";
-import { GenerateTestSessionSchema, SyncAnswerSchema, SubmitTestSchema } from "./testsSchema";
+import { GenerateTestSessionSchema, SyncAnswerSchema, SubmitTestSchema } from "@ranko/shared";
 
 export const TestsRuntime = ManagedRuntime.make(Layer.merge(DatabaseLive, RedisLive));
 

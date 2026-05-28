@@ -5,7 +5,7 @@ import { RedisService } from "@/src/common/redis.server";
 import { DatabaseError, CacheError } from "@/src/common/errors";
 import { LeaderboardConsistencyError, LeaderboardNotFoundError } from "./leaderboardErrors";
 import * as Repo from "./leaderboardRepository.server";
-import { GetLeaderboardQueryDto, LeaderboardResponseDto, LeaderboardPeriod } from "./leaderboardSchema";
+import { GetLeaderboardQueryDto, LeaderboardResponseDto, LeaderboardPeriod } from "@ranko/shared";
 
 // ─── Cache key helpers ────────────────────────────────────────────────────────
 const leaderboardCacheKey = (examId: string, period: LeaderboardPeriod, limit: number) =>

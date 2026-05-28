@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { getRedis } from "@/src/common/redis";
 
 // Publishes a command to a specific session's SSE stream via Redis Pub/Sub
-export const publishIntegrityCommandEffect = (sessionId: string, command: any) =>
+export const publishIntegrityCommandEffect = (sessionId: string, command: Record<string, unknown>) =>
   Effect.gen(function* () {
     const redis = yield* Effect.sync(() => getRedis());
     const channel = `integrity_stream:${sessionId}`;

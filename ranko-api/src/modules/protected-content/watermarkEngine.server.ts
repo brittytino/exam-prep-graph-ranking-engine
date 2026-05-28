@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { env } from "@/src/config/env";
-import type { ForensicWatermarkPayload } from "./protectedContentSchema";
+import type { ForensicWatermarkPayload } from "@ranko/shared";
 
 // Lookup table for rough IP geolocation (simplified — production would use MaxMind)
 function getIpRegion(ip: string): string {

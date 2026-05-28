@@ -9,7 +9,7 @@ import {
   CreateTopicDto,
   CreatorVerificationDto,
   SystemStatsDto,
-} from "./adminSchema";
+} from "@ranko/shared";
 
 // ─── User Repository ──────────────────────────────────────────────────────────
 

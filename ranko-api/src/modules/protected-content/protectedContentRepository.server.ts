@@ -1,7 +1,7 @@
 import prisma from "@/src/common/prisma";
 import { getRedis } from "@/src/common/redis";
 import crypto from "crypto";
-import type { ForensicWatermarkPayload } from "./protectedContentSchema";
+import type { ForensicWatermarkPayload } from "@ranko/shared";
 
 const VIEWER_SESSION_PREFIX = "viewer:session:";
 const CONCURRENT_COUNT_PREFIX = "viewer:concurrent:";

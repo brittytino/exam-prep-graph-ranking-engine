@@ -378,7 +378,7 @@ function ExamRow({ name, count, score, color }: any) {
   );
 }
 
-function UserRow({ name, email, date, status }: any) {
+const UserRow = React.memo(function UserRow({ name, email, date, status }: any) {
   return (
     <tr className="group hover:bg-gray-50/50 transition-colors">
       <td className="px-6 py-4">
@@ -407,9 +407,9 @@ function UserRow({ name, email, date, status }: any) {
       </td>
     </tr>
   );
-}
+});
 
-function TestRow({ title, exam, attempts }: any) {
+const TestRow = React.memo(function TestRow({ title, exam, attempts }: any) {
   return (
     <tr className="group hover:bg-gray-50/50 transition-colors">
       <td className="px-6 py-4">
@@ -424,7 +424,7 @@ function TestRow({ title, exam, attempts }: any) {
       <td className="px-6 py-4 text-right font-bold text-gray-900 text-xs">{attempts}</td>
     </tr>
   );
-}
+});
 
 function SystemRow({ icon, label, value, valueClass }: any) {
   return (

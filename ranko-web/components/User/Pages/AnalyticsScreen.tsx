@@ -11,49 +11,29 @@ import {
   BarChart, Bar, Cell, PieChart, Pie
 } from 'recharts';
 import { useDashboard } from '@/features/dashboard/useDashboard';
-
-const performanceData = [
-  { name: '19 Apr', score: 35, accuracy: 20 },
-  { name: '24 Apr', score: 45, accuracy: 30 },
-  { name: '29 Apr', score: 40, accuracy: 25 },
-  { name: '4 May', score: 65, accuracy: 45 },
-  { name: '9 May', score: 55, accuracy: 38 },
-  { name: '14 May', score: 78, accuracy: 55 },
-  { name: '19 May', score: 70, accuracy: 50 },
-];
-
-const scoreTrendData = [
-  { name: '20 Apr', score: 58 },
-  { name: '23 Apr', score: 62 },
-  { name: '26 Apr', score: 71 },
-  { name: '29 Apr', score: 65 },
-  { name: '2 May', score: 74 },
-  { name: '5 May', score: 68 },
-  { name: '8 May', score: 82 },
-  { name: '11 May', score: 76 },
-  { name: '14 May', score: 72 },
-  { name: '17 May', score: 78 },
-];
-
-const strengthData = [
-  { name: 'Strong', value: 5, color: '#10B981' },
-  { name: 'Average', value: 4, color: '#F59E0B' },
-  { name: 'Weak', value: 3, color: '#EF4444' },
-];
-
-const studyTimeData = [
-  { name: 'General Studies', value: 435, color: '#3B82F6' },
-  { name: 'Aptitude', value: 270, color: '#F59E0B' },
-  { name: 'Indian Polity', value: 200, color: '#A855F7' },
-  { name: 'Current Affairs', value: 130, color: '#10B981' },
-  { name: 'Other', value: 87, color: '#94A3B8' },
-];
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 
 export function AnalyticsScreen() {
   const { data: analytics, isLoading } = useDashboard();
 
-  if (isLoading || !analytics) {
-    return <div className="p-8 text-center text-gray-500">Loading analytics...</div>;
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <LoadingSkeleton className="h-[120px]" />
+          <LoadingSkeleton className="h-[120px]" />
+          <LoadingSkeleton className="h-[120px]" />
+          <LoadingSkeleton className="h-[120px]" />
+          <LoadingSkeleton className="h-[120px]" />
+        </div>
+        <LoadingSkeleton className="h-[400px]" />
+      </div>
+    );
+  }
+
+  if (!analytics) {
+    return <EmptyState title="No Analytics Available" description="We could not load your analytics at this time." />;
   }
 
   // Derived stats from DB
@@ -70,8 +50,7 @@ export function AnalyticsScreen() {
     accuracy: Number(a.accuracy)
   }));
 
-  // Use dynamic or fallback
-  const finalPerformanceData = dynamicPerformanceData.length > 0 ? dynamicPerformanceData : performanceData;
+  const finalPerformanceData = dynamicPerformanceData;
 
   return (
     <div className="space-y-6">
@@ -128,19 +107,23 @@ export function AnalyticsScreen() {
           </div>
 
           <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={finalPerformanceData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8', fontWeight: 600 }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8', fontWeight: 600 }} />
-                <Tooltip
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  labelStyle={{ fontWeight: 'bold', color: '#0F172A', marginBottom: '4px' }}
-                />
-                <Line type="monotone" dataKey="score" stroke="#2563EB" strokeWidth={3} dot={{ r: 4, fill: '#2563EB', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
-                <Line type="monotone" dataKey="accuracy" stroke="#10B981" strokeWidth={3} dot={{ r: 4, fill: '#10B981', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
-              </LineChart>
-            </ResponsiveContainer>
+            {finalPerformanceData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={finalPerformanceData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8', fontWeight: 600 }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94A3B8', fontWeight: 600 }} />
+                  <Tooltip
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    labelStyle={{ fontWeight: 'bold', color: '#0F172A', marginBottom: '4px' }}
+                  />
+                  <Line type="monotone" dataKey="score" stroke="#2563EB" strokeWidth={3} dot={{ r: 4, fill: '#2563EB', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="accuracy" stroke="#10B981" strokeWidth={3} dot={{ r: 4, fill: '#10B981', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyState title="No Data" description="Take tests to see your performance overview over time." />
+            )}
           </div>
         </div>
 
@@ -198,19 +181,7 @@ export function AnalyticsScreen() {
             </button>
           </div>
           <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={scoreTrendData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                <XAxis dataKey="name" hide />
-                <YAxis hide />
-                <Tooltip cursor={{ fill: '#F8FAFC' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                <Bar dataKey="score" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={20}>
-                  {scoreTrendData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index === scoreTrendData.length - 1 ? '#2563EB' : '#93C5FD'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <EmptyState title="No Data" description="Score trends will appear here as you take tests." />
           </div>
         </div>
 
@@ -223,60 +194,15 @@ export function AnalyticsScreen() {
             </button>
           </div>
           <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={scoreTrendData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                <XAxis dataKey="name" hide />
-                <YAxis hide />
-                <Tooltip cursor={{ fill: '#F8FAFC' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                <Bar dataKey="score" fill="#10B981" radius={[4, 4, 0, 0]} barSize={20}>
-                  {scoreTrendData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index === scoreTrendData.length - 1 ? '#059669' : '#6EE7B7'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <EmptyState title="No Data" description="Accuracy trends will appear here as you take tests." />
           </div>
         </div>
 
         {/* Strength vs Weakness */}
         <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col">
           <h3 className="font-bold text-[#0F172A] text-lg mb-8">Strength vs Weakness</h3>
-          <div className="flex-1 flex items-center justify-center relative">
-            <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
-              <span className="text-3xl font-black text-[#0F172A]">12</span>
-              <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Subjects</span>
-            </div>
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie
-                  data={strengthData}
-                  innerRadius={65}
-                  outerRadius={85}
-                  paddingAngle={5}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {strengthData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="grid grid-cols-1 gap-3 mt-4">
-            {strengthData.map((item) => (
-              <div key={item.name} className="flex justify-between items-center px-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }}></div>
-                  <span className="text-xs font-bold text-gray-500">{item.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#0F172A]">{item.value}</span>
-                  <span className="text-[10px] font-bold text-gray-300">({Math.round((item.value / 12) * 100)}%)</span>
-                </div>
-              </div>
-            ))}
+          <div className="flex-1 flex items-center justify-center relative min-h-[200px]">
+            <EmptyState title="No Data" description="Strengths & Weaknesses will appear here once enough data is collected." />
           </div>
         </div>
       </div>
@@ -341,42 +267,8 @@ export function AnalyticsScreen() {
             </button>
           </div>
 
-          <div className="flex-1 flex items-center justify-center relative">
-            <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
-              <span className="text-2xl font-black text-[#0F172A]">18h</span>
-              <span className="text-2xl font-black text-[#0F172A]">42m</span>
-            </div>
-            <ResponsiveContainer width="100%" height={220}>
-              <PieChart>
-                <Pie
-                  data={studyTimeData}
-                  innerRadius={70}
-                  outerRadius={95}
-                  paddingAngle={3}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {studyTimeData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="space-y-4 mt-6">
-            {studyTimeData.map((item) => (
-              <div key={item.name} className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }}></div>
-                  <span className="text-xs font-bold text-gray-500">{item.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#0F172A]">{Math.floor(item.value / 60)}h {item.value % 60}m</span>
-                  <span className="text-[10px] font-bold text-gray-300">({Math.round((item.value / 1122) * 100)}%)</span>
-                </div>
-              </div>
-            ))}
+          <div className="flex-1 flex items-center justify-center relative min-h-[200px]">
+            <EmptyState title="No Data" description="Study time distribution will be tracked here once you interact with materials." />
           </div>
         </div>
 

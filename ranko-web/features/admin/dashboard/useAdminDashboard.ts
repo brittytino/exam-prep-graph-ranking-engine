@@ -8,6 +8,9 @@ export function useAdminDashboard() {
     queryFn: async () => {
       return await Effect.runPromise(adminDashboardService.getSystemStats());
     },
+    staleTime: 60 * 1000, // 1 minute
+    refetchInterval: 5 * 60 * 1000, // 5 minutes
+    retry: 3,
   });
 
   return {

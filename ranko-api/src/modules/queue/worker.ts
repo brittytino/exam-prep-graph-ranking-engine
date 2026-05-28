@@ -6,6 +6,7 @@ import { transporter } from '@/src/common/mailer';
 import { env } from '@/src/config/env';
 import { createLogger } from '@/src/common/logger';
 import { getRedis } from '@/src/common/redis';
+import http from 'http';
 
 const log = createLogger('queue-worker');
 
@@ -627,6 +628,19 @@ const cronWorker = new Worker(
   { connection: redisConnection, concurrency: 1 }
 );
 
+// ─── Health Check Server ───────────────────────────────────────────────────────
+
+const healthServer = http.createServer((req, res) => {
+  if (req.url === '/health') {
+    res.writeHead(200);
+    res.end('OK');
+  } else {
+    res.writeHead(404);
+    res.end();
+  }
+});
+healthServer.listen(3002, () => log.info('Worker health check server running on port 3002'));
+
 // ─── Startup Hook ────────────────────────────────────────────────────────────
 
 initCron().catch(err => log.error({ err }, 'Failed to init cron'));
@@ -634,6 +648,7 @@ log.info('🚀 Ranko background daemon active. Processing enqueued BullMQ jobs.'
 
 process.on('SIGTERM', async () => {
   log.info('Shutting down BullMQ Workers gracefully...');
+  healthServer.close();
   await Promise.all([
     emailWorker.close(),
     leaderboardWorker.close(),

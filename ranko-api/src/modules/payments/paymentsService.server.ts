@@ -14,7 +14,7 @@ import {
   AlreadyPurchasedError,
   RazorpayError,
 } from "./paymentsErrors";
-import { CreateOrderDto, VerifyPaymentDto } from "./paymentsSchema";
+import { CreateOrderDto, VerifyPaymentDto } from "@ranko/shared";
 
 const MIN_AMOUNT = 500;
 const MAX_AMOUNT = 10000000;

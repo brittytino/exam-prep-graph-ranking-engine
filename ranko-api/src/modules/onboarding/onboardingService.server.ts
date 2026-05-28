@@ -4,7 +4,7 @@ import * as Repo from "./onboardingRepository.server";
 import { RedisService } from "@/src/common/redis.server";
 import { OnboardingLockError, OnboardingValidationError, OnboardingConflictError } from "./onboardingErrors";
 import { DatabaseError } from "@/src/common/errors";
-import { Step1Schema, Step2Schema, Step3Schema, Step4Schema } from "./onboardingSchema";
+import { Step1Schema, Step2Schema, Step3Schema, Step4Schema } from "@ranko/shared";
 import { Schema } from "@effect/schema";
 import { env } from "@/src/config/env";
 import { nanoid } from "nanoid";

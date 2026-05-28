@@ -3,7 +3,7 @@ import { withDb, withTransaction } from "@/src/common/prisma.server";
 import { DuplicateSessionError, SessionTerminatedError } from "./integrityErrors";
 import * as Repo from "./integrityRepository.server";
 import { publishIntegrityCommandEffect, registerHeartbeatEffect, getHeartbeatStateEffect } from "./integrityRealtime.server";
-import { ViolationReport } from "./integritySchema";
+import { ViolationReport } from "@ranko/shared";
 
 const WARNING_LIMIT = 5;
 

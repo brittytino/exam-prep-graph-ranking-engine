@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { ValidationError, UnauthorizedError } from "@/src/common/errors";
 import { processHeartbeatEffect, reportViolationEffect } from "./integrityService.server";
-import { HeartbeatRequestSchema, ViolationReportSchema } from "./integritySchema";
+import { HeartbeatRequestSchema, ViolationReportSchema } from "@ranko/shared";
 import { getRedis } from "@/src/common/redis";
 import { z } from "zod";
 

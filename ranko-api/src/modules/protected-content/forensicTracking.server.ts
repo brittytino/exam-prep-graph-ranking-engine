@@ -5,7 +5,7 @@ import {
   createForensicAuditEntry,
 } from "./protectedContentRepository.server";
 import { decryptWatermarkPayload, matchWatermarkFragment } from "./watermarkEngine.server";
-import type { ForensicWatermarkPayload } from "./protectedContentSchema";
+import type { ForensicWatermarkPayload } from "@ranko/shared";
 
 /**
  * Write an immutable forensic audit entry.

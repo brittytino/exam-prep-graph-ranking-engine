@@ -11,7 +11,7 @@ import {
   CreateTopicDto,
   CreatorVerificationDto,
   SystemStatsDto,
-} from "./adminSchema";
+} from "@ranko/shared";
 
 // ─── Users ────────────────────────────────────────────────────────────────────
 

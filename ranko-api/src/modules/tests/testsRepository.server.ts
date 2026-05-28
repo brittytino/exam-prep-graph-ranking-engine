@@ -8,11 +8,11 @@ export const getQuestionsForDailyTx = (tx: Prisma.TransactionClient, userId: str
       return await tx.$queryRaw<{ id: string; topic_id: string }[]>`
         SELECT q.id, q.topic_id
         FROM questions q
-        LEFT JOIN user_topic_stats uts ON uts.topic_id = q.topic_id AND uts.user_id = ${userId}::UUID
+        LEFT JOIN concept_mastery cm ON cm.topic_id = q.topic_id AND cm.user_id = ${userId}::UUID
         WHERE q.exam_id = ${examId}::UUID
           AND q.is_active = TRUE
           AND q.is_disputed = FALSE
-        ORDER BY COALESCE(uts.accuracy, 0) ASC, RANDOM()
+        ORDER BY COALESCE(cm.mastery_score, 0) ASC, RANDOM()
         LIMIT ${count}
       `;
     },
@@ -209,6 +209,44 @@ export const updateLeaderboardScoresTx = (tx: Prisma.TransactionClient, userId: 
       WHERE user_id = ${userId}::UUID AND exam_id = ${examId}::UUID
     `,
     catch: (e) => new DatabaseError({ message: "Failed to update leaderboard scores", details: e }),
+  });
+
+export const updateConceptMasteryTx = (tx: Prisma.TransactionClient, userId: string, topicId: string, isCorrect: boolean, timeSpentMs: number) =>
+  Effect.tryPromise({
+    try: () => {
+      // Calculate confidence: 
+      // If timeSpentMs < 30000 and correct, high confidence.
+      // If correct but slow, medium confidence.
+      // If wrong and fast, low confidence.
+      const timeSecs = timeSpentMs / 1000;
+      let confidenceDelta = 0;
+      let masteryDelta = 0;
+
+      if (isCorrect) {
+        masteryDelta = 5;
+        confidenceDelta = timeSecs < 30 ? 2 : 0;
+      } else {
+        masteryDelta = -5;
+        confidenceDelta = timeSecs < 10 ? -2 : -1;
+      }
+
+      return tx.$executeRaw`
+        INSERT INTO concept_mastery (user_id, topic_id, mastery_score, confidence, last_tested_at, updated_at)
+        VALUES (
+          ${userId}::UUID, ${topicId}::UUID, 
+          GREATEST(0, LEAST(100, 50 + ${masteryDelta})), 
+          GREATEST(0, LEAST(100, 50 + ${confidenceDelta})), 
+          NOW(), NOW()
+        )
+        ON CONFLICT (user_id, topic_id) DO UPDATE SET
+          mastery_score = GREATEST(0, LEAST(100, concept_mastery.mastery_score + ${masteryDelta})),
+          confidence = GREATEST(0, LEAST(100, concept_mastery.confidence + ${confidenceDelta})),
+          decay_factor = 1.0, -- reset decay on test attempt
+          last_tested_at = NOW(),
+          updated_at = NOW()
+      `;
+    },
+    catch: (e) => new DatabaseError({ message: "Failed to update concept mastery", details: e }),
   });
 
 export const getPendingReferralTx = (tx: Prisma.TransactionClient, userId: string) =>

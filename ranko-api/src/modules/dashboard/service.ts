@@ -7,7 +7,7 @@ import {
   DashboardDailySessionRowSchema,
   UpcomingTestRowSchema,
   ConceptOfDayRowSchema
-} from "./schema";
+} from "@ranko/shared";
 import { z } from "zod";
 
 type DashboardStreakRow = z.infer<typeof DashboardStreakRowSchema>;

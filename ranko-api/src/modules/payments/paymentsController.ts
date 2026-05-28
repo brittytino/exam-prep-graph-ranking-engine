@@ -5,7 +5,7 @@ import { DatabaseLive } from "@/src/common/prisma.server";
 import { RedisLive } from "@/src/common/redis.server";
 import { ok, fail } from "@/src/common/http";
 import * as PaymentsService from "./paymentsService.server";
-import { CreateOrderSchema, VerifyPaymentSchema } from "./paymentsSchema";
+import { CreateOrderSchema, VerifyPaymentSchema } from "@ranko/shared";
 
 export const PaymentsRuntime = ManagedRuntime.make(Layer.merge(DatabaseLive, RedisLive));
 

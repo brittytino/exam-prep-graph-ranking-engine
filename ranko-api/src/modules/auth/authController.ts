@@ -6,7 +6,7 @@ import { RedisLive } from "@/src/common/redis.server";
 import { ok, fail } from "@/src/common/http";
 import { env } from "@/src/config/env";
 import * as AuthService from "./authService.server";
-import { RequestOtpSchema, VerifyOtpSchema, GoogleLoginSchema } from "./authSchema";
+import { RequestOtpSchema, VerifyOtpSchema, GoogleLoginSchema } from "@ranko/shared";
 
 export const AuthRuntime = ManagedRuntime.make(Layer.merge(DatabaseLive, RedisLive));
 

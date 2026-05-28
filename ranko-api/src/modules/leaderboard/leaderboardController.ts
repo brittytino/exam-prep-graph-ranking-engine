@@ -5,7 +5,7 @@ import { DatabaseLive } from "@/src/common/prisma.server";
 import { RedisLive } from "@/src/common/redis.server";
 import { ok, fail } from "@/src/common/http";
 import * as LeaderboardService from "./leaderboardService.server";
-import { GetLeaderboardQuerySchema } from "./leaderboardSchema";
+import { GetLeaderboardQuerySchema } from "@ranko/shared";
 
 const LeaderboardRuntime = ManagedRuntime.make(
   Layer.merge(DatabaseLive, RedisLive)

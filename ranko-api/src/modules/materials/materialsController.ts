@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { DatabaseLive } from "@/src/common/prisma.server";
 import { ok, fail } from "@/src/common/http";
 import * as MaterialsService from "./materialsService.server";
-import { ListMaterialsQuerySchema } from "./materialsSchema";
+import { ListMaterialsQuerySchema } from "@ranko/shared";
 
 const MaterialsRuntime = ManagedRuntime.make(DatabaseLive);
 

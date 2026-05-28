@@ -19,3 +19,7 @@ export class SubmissionNotFoundError extends Data.TaggedError("SubmissionNotFoun
 export class SubmissionNotInReviewError extends Data.TaggedError("SubmissionNotInReviewError")<{
   readonly message: string;
 }> {}
+
+export class DuplicateMaterialError extends Data.TaggedError("DuplicateMaterialError")<{
+  readonly message: string;
+}> {}

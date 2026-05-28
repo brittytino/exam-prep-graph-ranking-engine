@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Database, withDb } from "@/src/common/prisma.server";
 import { DatabaseError } from "@/src/common/errors";
-import { LeaderboardEntryDto, LeaderboardPeriod } from "./leaderboardSchema";
+import { LeaderboardEntryDto, LeaderboardPeriod } from "@ranko/shared";
 import { withRedis, RedisService } from "@/src/common/redis.server";
 
 // ─── Raw DB row type from Prisma join ─────────────────────────────────────────

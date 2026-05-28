@@ -8,18 +8,7 @@ import {
   Plus, Upload, Eye, Edit, UserCheck, X, BarChart2, Clock
 } from 'lucide-react';
 
-const testsList = [
-  { id: 'TEST-000124', title: 'TNPSC Group 4 Full Test 01', category: 'TNPSC Group 4', questions: 200, duration: '3h 00m', attempts: '25,342', status: 'Published', date: 'Jun 10, 2024' },
-  { id: 'TEST-000125', title: 'TNPSC Group 2A Full Test 03', category: 'TNPSC Group 2A', questions: 150, duration: '2h 30m', attempts: '18,752', status: 'Published', date: 'Jun 09, 2024' },
-  { id: 'TEST-000126', title: 'TNPSC Group 1 Full Test 02', category: 'TNPSC Group 1', questions: 200, duration: '3h 00m', attempts: '15,842', status: 'Published', date: 'Jun 08, 2024' },
-  { id: 'TEST-000127', title: 'TNPSC VAO Full Test 01', category: 'TNPSC VAO', questions: 150, duration: '2h 30m', attempts: '12,657', status: 'Published', date: 'Jun 07, 2024' },
-  { id: 'TEST-000128', title: 'Current Affairs - May 2024', category: 'Current Affairs', questions: 100, duration: '1h 30m', attempts: '22,145', status: 'Published', date: 'Jun 05, 2024' },
-  { id: 'TEST-000129', title: 'General Studies Mock Test', category: 'General Studies', questions: 120, duration: '2h 00m', attempts: '-', status: 'Draft', date: 'Jun 10, 2024' },
-  { id: 'TEST-000130', title: 'Polity Practice Test 02', category: 'Polity', questions: 80, duration: '1h 30m', attempts: '-', status: 'Draft', date: 'Jun 09, 2024' },
-  { id: 'TEST-000131', title: 'Science Quiz Test 01', category: 'Science', questions: 60, duration: '1h 00m', attempts: '8,421', status: 'Published', date: 'Jun 04, 2024' },
-  { id: 'TEST-000132', title: 'History - Ancient India', category: 'History', questions: 70, duration: '1h 15m', attempts: '6,214', status: 'Published', date: 'Jun 03, 2024' },
-  { id: 'TEST-000133', title: 'Geography Mock Test 01', category: 'Geography', questions: 100, duration: '1h 45m', attempts: '5,214', status: 'Archived', date: 'May 28, 2024' },
-];
+
 
 import { useAdminExams } from '@/features/admin/exams/useAdminExams';
 
@@ -60,13 +49,12 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
             </div>
           </div>
 
-
           {/* Stat Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <StatCard title="Total Tests" value="12,842" trend="+16.8%" trendUp={true} icon={<FileText className="text-purple-600" />} color="bg-purple-50" />
-            <StatCard title="Published Tests" value="11,285" trend="+14.3%" trendUp={true} icon={<CheckCircle2 className="text-green-600" />} color="bg-green-50" />
-            <StatCard title="Draft Tests" value="1,234" trend="↓ 4.2%" trendUp={false} icon={<Edit3 className="text-orange-600" />} color="bg-orange-50" />
-            <StatCard title="Total Attempts" value="1.25M" trend="+18.7%" trendUp={true} icon={<Users className="text-blue-600" />} color="bg-blue-50" />
+            <StatCard title="Total Tests" value={exams?.length || 0} trend="-" trendUp={true} icon={<FileText className="text-purple-600" />} color="bg-purple-50" />
+            <StatCard title="Published Tests" value={exams?.filter((e: any) => e.isActive).length || 0} trend="-" trendUp={true} icon={<CheckCircle2 className="text-green-600" />} color="bg-green-50" />
+            <StatCard title="Draft Tests" value={exams?.filter((e: any) => !e.isActive).length || 0} trend="-" trendUp={false} icon={<Edit3 className="text-orange-600" />} color="bg-orange-50" />
+            <StatCard title="Total Attempts" value="N/A" trend="-" trendUp={true} icon={<Users className="text-blue-600" />} color="bg-blue-50" />
           </div>
 
           <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -177,7 +165,7 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
 
             {/* Pagination */}
             <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-white">
-              <span className="text-sm text-gray-500">Showing 1 to 10 of 12,842 tests</span>
+              <span className="text-sm text-gray-500">Showing {exams?.length || 0} tests</span>
               <div className="flex items-center gap-2">
                 <button className="w-8 h-8 flex items-center justify-center border border-gray-200 rounded hover:bg-gray-50 text-gray-500">
                   <ChevronLeft className="w-4 h-4" />

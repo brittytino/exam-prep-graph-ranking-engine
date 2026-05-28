@@ -7,7 +7,7 @@ import {
   ContentAccessDeniedError,
   ConcurrentViewLimitError,
 } from "./protectedContentErrors";
-import type { CreateViewerSessionDto, RefreshSessionDto, PiracyEventDto } from "./protectedContentSchema";
+import type { CreateViewerSessionDto, RefreshSessionDto, PiracyEventDto } from "@ranko/shared";
 
 const DEFAULT_SESSION_TTL_MINUTES = 120;
 const MAX_CONCURRENT_SESSIONS = 2;

@@ -4,6 +4,7 @@ import { Effect, Fiber, Schedule, Duration } from "effect";
 import { testEngineService } from "./testEngineService";
 import { useRouter } from "next/navigation";
 import { ClientAnswer } from "./testEngineSchema";
+import { saveAnswersOffline, getOfflineAnswers, clearOfflineAnswers } from "./offlineStorage";
 
 export function useLiveTest(sessionId: string) {
   const router = useRouter();
@@ -37,6 +38,13 @@ export function useLiveTest(sessionId: string) {
     if (session.status === "submitted" || session.status === "expired") {
       router.push(`/user/tests/result/${sessionId}`);
     }
+
+    // Load offline answers if any exist to recover from crash/reload
+    getOfflineAnswers(sessionId).then(offlineAnswers => {
+      if (offlineAnswers) {
+        setAnswers(prev => ({ ...offlineAnswers, ...prev }));
+      }
+    });
   }, [session, sessionId, router]);
 
   // Effect-powered Heartbeat & SSE Sync Loop
@@ -69,8 +77,21 @@ export function useLiveTest(sessionId: string) {
       router.push(`/user/tests`);
     });
 
+    let reconnectAttempts = 0;
     eventSource.onerror = () => {
-      console.warn("SSE connection lost. Reconnecting...");
+      reconnectAttempts++;
+      console.warn(`SSE connection lost. Reconnecting attempt ${reconnectAttempts}...`);
+      eventSource.close();
+      
+      const backoffDelay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+      
+      // Simulate exponential backoff by recreating the connection after a delay
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+           // Basic reload strategy to reinitialize hook state if disconnected severely
+           window.location.reload();
+        }
+      }, backoffDelay);
     };
 
     // 2. Active client ping (heartbeat)
@@ -106,12 +127,16 @@ export function useLiveTest(sessionId: string) {
   }, [timeRemaining]);
 
   const selectAnswer = async (questionId: string, index: number | null) => {
-    setAnswers(prev => ({ ...prev, [questionId]: index }));
+    setAnswers(prev => {
+      const next = { ...prev, [questionId]: index };
+      saveAnswersOffline(sessionId, next);
+      return next;
+    });
     // We run the effect safely with retry logic via testEngineService
     Effect.runPromise(
       testEngineService.syncAnswer(sessionId, questionId, index).pipe(
         Effect.catchAll((err) => {
-          console.error("Failed to sync answer", err);
+          console.error("Failed to sync answer (offline mode active)", err);
           return Effect.succeed(null);
         })
       )
@@ -148,6 +173,7 @@ export function useLiveTest(sessionId: string) {
         })
       );
       
+      await clearOfflineAnswers(sessionId);
       router.push(`/user/tests/result/${res.attemptId}`);
     } catch (err) {
       console.error("Submission failed", err);

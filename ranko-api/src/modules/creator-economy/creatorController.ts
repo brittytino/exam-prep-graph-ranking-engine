@@ -5,7 +5,8 @@ import { DatabaseLive } from "@/src/common/prisma.server";
 import { RedisLive } from "@/src/common/redis.server";
 import { ok, fail } from "@/src/common/http";
 import * as CreatorService from "./creatorService.server";
-import { ApplyCreatorSchema, SubmitMaterialSchema, RequestWithdrawalSchema } from "./creatorSchema";
+import { ApplyCreatorSchema, SubmitMaterialSchema, RequestWithdrawalSchema, SubmitMaterialType } from "@ranko/shared";
+import DOMPurify from 'isomorphic-dompurify';
 
 export const CreatorRuntime = ManagedRuntime.make(Layer.merge(DatabaseLive, RedisLive));
 
@@ -14,8 +15,9 @@ export class CreatorController {
     try {
       const body = await request.json();
       const parsed = Schema.decodeUnknownSync(ApplyCreatorSchema)(body);
+      const cleanBio = DOMPurify.sanitize(parsed.bio);
 
-      const program = CreatorService.applyAsCreatorEffect(userId, parsed.bio).pipe(
+      const program = CreatorService.applyAsCreatorEffect(userId, cleanBio).pipe(
         Effect.map((creator) => ok({ creator })),
         Effect.catchAll((e) => {
           const err = e as { _tag?: string; message?: string; details?: unknown };
@@ -66,13 +68,20 @@ export class CreatorController {
     try {
       const body = await request.json();
       const parsed = Schema.decodeUnknownSync(SubmitMaterialSchema)(body);
+      
+      const cleanParsed = {
+        ...parsed,
+        titleTa: DOMPurify.sanitize(parsed.titleTa),
+        titleEn: parsed.titleEn ? DOMPurify.sanitize(parsed.titleEn) : undefined,
+      };
 
-      const program = CreatorService.submitCreatorMaterialEffect(userId, parsed).pipe(
+      const program = CreatorService.submitCreatorMaterialEffect(userId, cleanParsed as SubmitMaterialType).pipe(
         Effect.map((submission) => ok({ submission })),
         Effect.catchAll((e) => {
           const err = e as { _tag?: string; message?: string; details?: unknown };
           switch (err._tag) {
             case "NotVerifiedCreatorError": return Effect.succeed(fail(err.message || "Forbidden", 403, "FORBIDDEN"));
+            case "DuplicateMaterialError": return Effect.succeed(fail(err.message || "Duplicate material", 409, "CONFLICT"));
             case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
             default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
           }

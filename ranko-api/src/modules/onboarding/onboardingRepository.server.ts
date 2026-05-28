@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { Prisma } from "@prisma/client";
 import { DatabaseError } from "@/src/common/errors";
 import { withDb, withTransaction } from "@/src/common/prisma.server";
-import { Step1Type, Step2Type, Step3Type } from "./onboardingSchema";
+import { Step1Type, Step2Type, Step3Type } from "@ranko/shared";
 
 export const getOnboardingProgressTx = (tx: Prisma.TransactionClient, userId: string) =>
   Effect.tryPromise({
