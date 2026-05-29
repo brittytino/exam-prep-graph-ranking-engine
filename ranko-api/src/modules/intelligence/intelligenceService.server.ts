@@ -1,10 +1,10 @@
 import { Effect } from "effect";
-import { withTransaction } from "@/src/common/prisma.server";
+import { withTransaction, withDb } from "@/src/common/prisma.server";
 import * as Repo from "./intelligenceRepository.server";
 
 export const calculateSpacedRepetitionEffect = () =>
   Effect.gen(function* () {
-    const masteries = yield* withTransaction(tx => Repo.getAllConceptMasteriesTx(tx));
+    const masteries = yield* withTransaction(async tx => await Effect.runPromise(Repo.getAllConceptMasteriesTx(tx)));
 
     for (const cm of masteries) {
       const q = Math.max(0, Math.min(5, Math.floor(Number(cm.masteryScore) / 20))); // scale 0-100 to 0-5
@@ -26,19 +26,19 @@ export const calculateSpacedRepetitionEffect = () =>
 
       const nextReviewAt = new Date(Date.now() + interval * 24 * 60 * 60 * 1000);
 
-      yield* withTransaction(tx => Repo.upsertRevisionQueueTx(
+      yield* withTransaction(async tx => await Effect.runPromise(Repo.upsertRevisionQueueTx(
         tx,
         cm.userId,
         cm.topicId,
         interval,
         easeFactor,
         nextReviewAt
-      ));
+      )));
 
       // If nextReviewAt is close (within 2 days), push a recommendation
       if (interval <= 2 || q < 3) {
         const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-        yield* withTransaction(tx => Repo.createRecommendationTx(
+        yield* withTransaction(async tx => await Effect.runPromise(Repo.createRecommendationTx(
           tx,
           cm.userId,
           "weak_topic",
@@ -46,12 +46,12 @@ export const calculateSpacedRepetitionEffect = () =>
           (5 - q) * 20, // priority score inverse to mastery
           "Algorithm detected you need to revise this topic to prevent forgetting.",
           expiresAt
-        ));
+        )));
       }
     }
   });
 
 export const getIntelligenceDashboardEffect = (userId: string) =>
   Effect.gen(function* () {
-    return yield* withTransaction(tx => Repo.getDashboardIntelligenceTx(tx, userId));
+    return yield* withTransaction(async tx => await Effect.runPromise(Repo.getDashboardIntelligenceTx(tx, userId)));
   });

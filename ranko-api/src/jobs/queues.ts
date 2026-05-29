@@ -37,6 +37,7 @@ export const QUEUE_NAMES = {
   REFERRAL: 'ranko_referral',
   SUBSCRIPTION: 'ranko_subscription',
   CRON: 'ranko_cron',
+  REVISION: 'ranko_revision',
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
@@ -59,6 +60,7 @@ const QUEUE_CONFIGS: Record<QueueName, {
   [QUEUE_NAMES.REFERRAL]:      { concurrency: 5,  retries: 3, backoffType: 'exponential', backoffDelay: 2000, priority: 2  },
   [QUEUE_NAMES.SUBSCRIPTION]:  { concurrency: 3,  retries: 3, backoffType: 'exponential', backoffDelay: 2000, priority: 4  },
   [QUEUE_NAMES.CRON]:          { concurrency: 1,  retries: 3, backoffType: 'exponential', backoffDelay: 5000, priority: 5  },
+  [QUEUE_NAMES.REVISION]:      { concurrency: 2,  retries: 3, backoffType: 'exponential', backoffDelay: 5000, priority: 5  },
 };
 
 // ─── Queue Factory ────────────────────────────────────────────────────────────
@@ -235,6 +237,12 @@ export async function initCron(): Promise<void> {
   await cronQueue.add('update_all_streaks', {}, {
     repeat: {
       pattern: '0 0 * * *', // Run at midnight every day
+      tz: 'Asia/Kolkata'
+    }
+  });
+  await cronQueue.add('calculate_revisions', {}, {
+    repeat: {
+      pattern: '0 1 * * *', // Run at 1 AM every day
       tz: 'Asia/Kolkata'
     }
   });

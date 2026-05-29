@@ -129,6 +129,14 @@ export const verifyOtpLoginEffect = (email: string, otp: string, targetExamIds: 
 
     const user = yield* Repo.syncUserTx(email, env.ADMIN_MAIL, { targetExamIds });
 
+    if (user.role === "admin" || user.role === "ADMIN") {
+      return {
+        requires2FA: true,
+        userId: user.id,
+        totpEnabled: (user as any).totpEnabled ?? false,
+      } as any;
+    }
+
     const token = yield* signSession({
       sub: user.id,
       email: user.email,
@@ -141,7 +149,47 @@ export const verifyOtpLoginEffect = (email: string, otp: string, targetExamIds: 
         id: user.id,
         email: user.email,
         role: user.role,
-        onboardingCompleted: user.onboardingCompleted,
+        onboardingCompleted: (user as any).onboardingCompleted,
+      },
+    } as AuthResponse;
+  });
+
+export const verify2faLoginEffect = (userId: string, code: string) =>
+  Effect.gen(function* () {
+    const fullUser = yield* Effect.tryPromise(() => {
+      const { db } = require("@/src/common/db");
+      return db`SELECT email, role, onboarding, totp_secret as "totpSecret", totp_enabled as "totpEnabled" FROM users WHERE id = ${userId}::UUID LIMIT 1` as Promise<any[]>;
+    });
+
+    if (!fullUser.length) {
+      return yield* Effect.fail(new Error("User not found"));
+    }
+
+    const u = fullUser[0];
+
+    if (u.totpEnabled) {
+      const { verifyToken } = require("./twoFactorService.server");
+      const isValid = verifyToken(code, u.totpSecret);
+      if (!isValid) {
+        return yield* Effect.fail(new InvalidOtpError({ message: "Invalid 2FA code" }));
+      }
+    } else {
+      return yield* Effect.fail(new InvalidOtpError({ message: "2FA is not enabled for this user" }));
+    }
+
+    const token = yield* signSession({
+      sub: userId,
+      email: u.email,
+      role: u.role as UserRole,
+    });
+
+    return {
+      token,
+      user: {
+        id: userId,
+        email: u.email,
+        role: u.role,
+        onboardingCompleted: u.onboarding,
       },
     } as AuthResponse;
   });

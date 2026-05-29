@@ -1,5 +1,8 @@
 import { Worker, Job } from 'bullmq';
 import { createRedisConnection, QUEUE_NAMES, EmailJobData, PaymentJobData, LeaderboardJobData, StreakJobData, ReferralJobData, SubscriptionJobData, enqueueEmail, initCron } from '@/src/jobs/queues';
+import { calculateSpacedRepetitionEffect } from '@/src/modules/intelligence/intelligenceService.server';
+import { Effect } from 'effect';
+import { DatabaseLive } from '@/src/common/prisma.server';
 import prisma from '@/src/common/prisma';
 import { Prisma } from '@prisma/client';
 import { transporter } from '@/src/common/mailer';
@@ -166,12 +169,22 @@ const leaderboardWorker = new Worker(
     const { examId, userId, scoreIncrement } = job.data;
     log.info({ examId, userId, scoreIncrement }, 'Processing leaderboard update');
 
+    // Fetch district if not in job data
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { district: true },
+    });
+    
+    const district = user?.district || 'global';
+
     const redis = getRedis();
     const intervals = ['daily', 'weekly', 'monthly', 'alltime'] as const;
 
     for (const t of intervals) {
-      const key = `leaderboard:${examId}:${t}`;
-      await redis.zincrby(key, scoreIncrement, userId);
+      // Global
+      await redis.zincrby(`leaderboard:${examId}:${t}`, scoreIncrement, userId);
+      // District specific
+      await redis.zincrby(`leaderboard:${examId}:${t}:district:${district}`, scoreIncrement, userId);
     }
   },
   { connection: redisConnection, concurrency: 3 }
@@ -623,6 +636,11 @@ const cronWorker = new Worker(
           data: { currentStreak: 0 },
         }).catch(() => {});
       }
+    } else if (job.name === 'calculate_revisions') {
+      log.info('Running Phase 4: calculateSpacedRepetitionEffect');
+      const runnable = Effect.provide(calculateSpacedRepetitionEffect(), DatabaseLive);
+      await Effect.runPromise(runnable);
+      log.info('Finished calculateSpacedRepetitionEffect');
     }
   },
   { connection: redisConnection, concurrency: 1 }

@@ -126,4 +126,31 @@ export class AuthController {
       return fail("Invalid request payload", 400, "VALIDATION_ERROR", error);
     }
   }
+
+  static async verify2fa(request: NextRequest) {
+    try {
+      const body = await request.json();
+      const { userId, code } = body;
+
+      const program = AuthService.verify2faLoginEffect(userId, code).pipe(
+        Effect.map((res) => {
+          const response = ok(res);
+          setSessionCookie(response, res.token);
+          return response;
+        }),
+        Effect.catchAll((e) => {
+          const err = e as { _tag?: string; message?: string; details?: unknown };
+          switch (err._tag) {
+            case "InvalidOtpError": return Effect.succeed(fail(err.message || "Invalid OTP", 401, "UNAUTHORIZED", err.details));
+            case "DatabaseError": return Effect.succeed(fail("Database error", 500, "INTERNAL_ERROR", err.details));
+            default: return Effect.succeed(fail(`Internal error: ${e}`, 500, "INTERNAL_ERROR", e));
+          }
+        })
+      );
+
+      return await AuthRuntime.runPromise(program);
+    } catch (error) {
+      return fail("Invalid request payload", 400, "VALIDATION_ERROR", error);
+    }
+  }
 }
