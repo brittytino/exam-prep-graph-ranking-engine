@@ -4,8 +4,6 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const rankoSession = request.cookies.get("rk_session")?.value;
   
-  console.log(`[MIDDLEWARE] Path: ${pathname} | Cookie exists: ${!!rankoSession}`);
-
   // 1. Normalise /Login → /login
   if (pathname !== "/login" && pathname.toLowerCase() === "/login") {
     const url = request.nextUrl.clone();
@@ -25,26 +23,67 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 3. Redirect already-authenticated users away from /login
-  if (isAuthPage && rankoSession) {
+  // 3. Enforce Onboarding and Redirects
+  if (rankoSession) {
     try {
-      // Simple decode to check role without full verification in middleware
       const payloadBase64 = rankoSession.split('.')[1];
       const payloadStr = Buffer.from(payloadBase64, 'base64').toString('utf-8');
       const payload = JSON.parse(payloadStr);
-      console.log("[MIDDLEWARE] Decoded payload:", payload);
       
-      if (payload.role === 'admin') {
-        return NextResponse.redirect(new URL("/internal", request.url));
+      const role = payload.role;
+      const onboardingCompleted = payload.onboardingCompleted === true;
+      const requiresOnboarding = role !== 'admin' && !onboardingCompleted;
+
+      if (isAuthPage) {
+        if (role === 'admin') {
+          return NextResponse.redirect(new URL("/internal", request.url));
+        } else if (requiresOnboarding) {
+          return NextResponse.redirect(new URL("/onboarding", request.url));
+        } else {
+          return NextResponse.redirect(new URL("/user", request.url));
+        }
+      }
+
+      if (isProtected && requiresOnboarding && pathname !== "/onboarding") {
+        return NextResponse.redirect(new URL("/onboarding", request.url));
+      }
+
+      if (isProtected && !requiresOnboarding && pathname === "/onboarding") {
+        return NextResponse.redirect(new URL("/user", request.url));
       }
     } catch (e) {
-      console.error("[MIDDLEWARE] Error decoding session for redirect:", e);
+      console.error("[PROXY] Error decoding session for redirect:", e);
+      if (isAuthPage) return NextResponse.redirect(new URL("/user", request.url));
     }
-    
-    return NextResponse.redirect(new URL("/user", request.url));
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  // 4. Security Headers & CSP
+  response.headers.set('X-DNS-Prefetch-Control', 'on');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  response.headers.set('X-XSS-Protection', '1; mode=block');
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  
+  const cspHeader = `
+    default-src 'self';
+    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    img-src 'self' blob: data: https://api.dicebear.com https://lh3.googleusercontent.com https://res.cloudinary.com;
+    font-src 'self' https://fonts.gstatic.com;
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
+    frame-ancestors 'none';
+    block-all-mixed-content;
+    upgrade-insecure-requests;
+  `.replace(/\s{2,}/g, ' ').trim();
+  
+  response.headers.set('Content-Security-Policy', cspHeader);
+
+  return response;
 }
 
 export const config = {

@@ -70,9 +70,46 @@ export const completeOnboardingDbTx = (
           fullName:           step1.fullName,
           phone:              step1.phone ?? null,
           profilePictureUrl:  step2.profilePictureUrl ?? null,
+          district:           step2.district ?? null,
+          dailyGoalMinutes:   step3.dailyGoalMinutes ?? 60,
+          locale:             step3.preferredLanguage === 'ta' ? 'ta-IN' : step3.preferredLanguage === 'en' ? 'en-US' : 'ta-IN',
           onboardingCompleted: true,
         },
       });
+
+      // Step 3.5: Sync target exams
+      if (step2.targetExamIds && step2.targetExamIds.length > 0) {
+        // Delete old target exams first
+        await tx.userTargetExam.deleteMany({ where: { userId } });
+        // Insert new ones
+        await tx.userTargetExam.createMany({
+          data: step2.targetExamIds.map(examId => ({
+            userId,
+            examId,
+          })),
+          skipDuplicates: true,
+        });
+      }
+
+      // Step 3.8: Link Referral if provided
+      if (step1.referralCode) {
+        const referrerCodeRow = await tx.referralCode.findUnique({
+          where: { code: step1.referralCode }
+        });
+        if (referrerCodeRow && referrerCodeRow.userId !== userId) {
+          // Attempt to create referral, ignore if already exists (refereeId is unique)
+          await tx.referral.create({
+            data: {
+              referrerId: referrerCodeRow.userId,
+              refereeId: userId,
+              code: step1.referralCode,
+              status: 'pending'
+            }
+          }).catch(() => {
+             // Silently catch duplicate referral
+          });
+        }
+      }
 
       // Step 4: Ensure wallet exists
       await tx.$executeRaw`
@@ -112,15 +149,15 @@ export const completeOnboardingDbTx = (
 
       // Step 6: Initialize streak
       await tx.$executeRaw`
-        INSERT INTO user_streaks (user_id, current_streak, best_streak)
-        VALUES (${userId}::UUID, 0, 0)
+        INSERT INTO user_streaks (user_id, current_streak, best_streak, updated_at)
+        VALUES (${userId}::UUID, 0, 0, NOW())
         ON CONFLICT (user_id) DO NOTHING
       `;
 
       // Step 7: Create notification preferences
       await tx.$executeRaw`
-        INSERT INTO notification_preferences (user_id)
-        VALUES (${userId}::UUID)
+        INSERT INTO notification_preferences (user_id, updated_at)
+        VALUES (${userId}::UUID, NOW())
         ON CONFLICT (user_id) DO NOTHING
       `;
 

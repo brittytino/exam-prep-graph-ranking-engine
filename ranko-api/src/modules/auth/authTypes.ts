@@ -5,6 +5,7 @@ export interface UserSessionPayload {
   email: string;
   role: UserRole;
   jti: string; // JWT ID for revocation
+  onboardingCompleted: boolean;
 }
 
 export interface SyncUserOpts {

@@ -129,7 +129,7 @@ export const verifyOtpLoginEffect = (email: string, otp: string, targetExamIds: 
 
     const user = yield* Repo.syncUserTx(email, env.ADMIN_MAIL, { targetExamIds });
 
-    if (user.role === "admin" || user.role === "ADMIN") {
+    if (user.role === "admin" || (user.role as string) === "ADMIN") {
       return {
         requires2FA: true,
         userId: user.id,
@@ -141,6 +141,7 @@ export const verifyOtpLoginEffect = (email: string, otp: string, targetExamIds: 
       sub: user.id,
       email: user.email,
       role: user.role as UserRole,
+      onboardingCompleted: (user as any).onboardingCompleted,
     });
 
     return {
@@ -158,7 +159,7 @@ export const verify2faLoginEffect = (userId: string, code: string) =>
   Effect.gen(function* () {
     const fullUser = yield* Effect.tryPromise(() => {
       const { db } = require("@/src/common/db");
-      return db`SELECT email, role, onboarding, totp_secret as "totpSecret", totp_enabled as "totpEnabled" FROM users WHERE id = ${userId}::UUID LIMIT 1` as Promise<any[]>;
+      return db`SELECT email, role, onboarding_completed as "onboardingCompleted", totp_secret as "totpSecret", totp_enabled as "totpEnabled" FROM users WHERE id = ${userId}::UUID LIMIT 1` as Promise<any[]>;
     });
 
     if (!fullUser.length) {
@@ -181,6 +182,7 @@ export const verify2faLoginEffect = (userId: string, code: string) =>
       sub: userId,
       email: u.email,
       role: u.role as UserRole,
+      onboardingCompleted: u.onboardingCompleted,
     });
 
     return {
@@ -189,7 +191,7 @@ export const verify2faLoginEffect = (userId: string, code: string) =>
         id: userId,
         email: u.email,
         role: u.role,
-        onboardingCompleted: u.onboarding,
+        onboardingCompleted: u.onboardingCompleted,
       },
     } as AuthResponse;
   });
@@ -245,6 +247,7 @@ export const loginWithGoogleEffect = (idToken: string, targetExamIds: readonly s
       sub: user.id,
       email: user.email,
       role: user.role as UserRole,
+      onboardingCompleted: user.onboardingCompleted,
     });
 
     return {

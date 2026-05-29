@@ -1,4 +1,4 @@
-import { authenticator } from 'otplib';
+import { authenticator } from '@otplib/preset-default';
 import QRCode from 'qrcode';
 
 export const generateSecret = (email: string) => {
