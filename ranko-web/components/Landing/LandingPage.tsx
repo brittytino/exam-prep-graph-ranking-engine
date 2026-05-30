@@ -288,6 +288,29 @@ const Features = () => {
 };
 
 const MobileShowcase = () => {
+  const [stats, setStats] = useState({
+    users: '50,000+',
+    attempts: '1,20,000+',
+    successRate: '92%',
+    avgRating: '4.8'
+  });
+
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.users) {
+          setStats({
+            users: `${data.users.toLocaleString()}+`,
+            attempts: `${data.attempts.toLocaleString()}+`,
+            successRate: `${data.successRate}%`,
+            avgRating: `${data.avgRating}`
+          });
+        }
+      })
+      .catch(console.error);
+  }, []);
+
   return (
     <section className="py-24 bg-slate-50 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6">
@@ -341,10 +364,10 @@ const MobileShowcase = () => {
             {/* Stats Bar */}
             <div className="mt-16 grid grid-cols-2 sm:grid-cols-4 gap-8 bg-slate-900 rounded-[32px] p-8 text-white">
               {[
-                { label: 'Happy Aspirants', value: '50,000+', icon: <Users className="text-blue-400" /> },
-                { label: 'Tests Attempted', value: '1,20,000+', icon: <Zap className="text-amber-400" /> },
-                { label: 'Success Rate', value: '92%', icon: <Award className="text-emerald-400" /> },
-                { label: 'Average Rating', value: '4.8', icon: <Star className="text-orange-400" fill="currentColor" /> }
+                { label: 'Happy Aspirants', value: stats.users, icon: <Users className="text-blue-400" /> },
+                { label: 'Tests Attempted', value: stats.attempts, icon: <Zap className="text-amber-400" /> },
+                { label: 'Success Rate', value: stats.successRate, icon: <Award className="text-emerald-400" /> },
+                { label: 'Average Rating', value: stats.avgRating, icon: <Star className="text-orange-400" fill="currentColor" /> }
               ].map((stat, i) => (
                 <div key={i} className="text-center sm:text-left">
                   <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">

@@ -73,7 +73,7 @@ export function useLiveTest(sessionId: string) {
     });
 
     eventSource.addEventListener("terminated", () => {
-      alert("Test session was terminated by server.");
+      console.warn("Test session was terminated by server.");
       router.push(`/user/tests`);
     });
 
@@ -177,7 +177,8 @@ export function useLiveTest(sessionId: string) {
       router.push(`/user/tests/result/${res.attemptId}`);
     } catch (err) {
       console.error("Submission failed", err);
-      alert("Failed to submit test. Please try again.");
+      // Show non-blocking console warning; UI may show toast elsewhere
+      console.warn("Failed to submit test. Please try again.");
     }
   };
 

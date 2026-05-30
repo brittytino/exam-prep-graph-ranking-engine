@@ -16,22 +16,23 @@ export default function CreatorEarningsScreen() {
   const handleWithdrawal = async () => {
     const amount = Number(withdrawalAmount);
     if (!amount || amount < 500) {
-      alert("Minimum withdrawal is ₹500");
+      console.warn("Minimum withdrawal is ₹500");
       return;
     }
     if (amount > pendingBalance) {
-      alert("Insufficient balance");
+      console.warn("Insufficient balance");
       return;
     }
 
     try {
       setIsWithdrawing(true);
       await creatorApi.requestWithdrawal(amount * 100);
-      alert("Withdrawal requested successfully!");
+      console.log("Withdrawal requested successfully!");
       setWithdrawalAmount('');
       refetch();
     } catch (e: unknown) {
-      alert((e as Error)?.message || "Withdrawal failed");
+      console.error(e);
+      console.warn((e as Error)?.message || "Withdrawal failed");
     } finally {
       setIsWithdrawing(false);
     }

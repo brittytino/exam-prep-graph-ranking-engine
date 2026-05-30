@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Download, Filter, Search, ChevronDown, 
@@ -9,23 +9,31 @@ import {
   Clock, Eye, ArrowRight, User, ShoppingBag,
   Info, CheckCircle2, XCircle
 } from 'lucide-react';
-
-const transactions = [
-  { id: 1, date: 'May 20, 2024 09:15 AM', code: 'WELCOME20', user: 'Priya Patel', userId: 'USR10234', orderId: 'ORD78945', type: 'Coupon Redemption', discount: '-₹259.80', status: 'Completed', method: 'Razorpay' },
-  { id: 2, date: 'May 19, 2024 11:20 AM', code: 'RANKO100', user: 'Rahul Sharma', userId: 'USR10456', orderId: 'ORD78765', type: 'Coupon Redemption', discount: '-₹199.80', status: 'Completed', method: 'Razorpay' },
-  { id: 3, date: 'May 18, 2024 04:45 PM', code: 'EXTRA15', user: 'Ananya Singh', userId: 'USR10578', orderId: 'ORD78532', type: 'Coupon Redemption', discount: '-₹134.85', status: 'Completed', method: 'UPI' },
-  { id: 4, date: 'May 18, 2024 02:10 PM', code: 'WELCOME20', user: 'Rohan Verma', userId: 'USR10623', orderId: 'ORD78421', type: 'Coupon Redemption', discount: '-₹278.20', status: 'Completed', method: 'Credit Card' },
-  { id: 5, date: 'May 17, 2024 10:05 AM', code: 'SUMMER25', user: 'Neha Kapoor', userId: 'USR10789', orderId: 'ORD78214', type: 'Coupon Redemption', discount: '-₹187.50', status: 'Completed', method: 'Razorpay' },
-  { id: 6, date: 'May 16, 2024 08:30 PM', code: 'FREESHIP', user: 'Karan Mehta', userId: 'USR10877', orderId: 'ORD78001', type: 'Free Shipping', discount: '-₹49.00', status: 'Completed', method: 'COD' },
-  { id: 7, date: 'May 16, 2024 03:25 PM', code: 'RANKO200', user: 'Ishita Joshi', userId: 'USR10932', orderId: 'ORD77928', type: 'Coupon Redemption', discount: '-₹399.60', status: 'Failed', method: 'Razorpay' },
-  { id: 8, date: 'May 15, 2024 01:12 PM', code: 'WELCOME20', user: 'Arjun Nair', userId: 'USR11001', orderId: 'ORD77790', type: 'Coupon Redemption', discount: '-₹260.00', status: 'Completed', method: 'UPI' },
-  { id: 9, date: 'May 14, 2024 07:40 PM', code: 'HOLIDAY10', user: 'Simran Kaur', userId: 'USR11111', orderId: 'ORD77645', type: 'Coupon Redemption', discount: '-₹89.90', status: 'Completed', method: 'Credit Card' },
-  { id: 10, date: 'May 14, 2024 11:05 AM', code: 'WELCOME20', user: 'Vivek Singh', userId: 'USR11223', orderId: 'ORD77488', type: 'Coupon Redemption', discount: '-₹250.00', status: 'Refunded', method: 'Razorpay' },
-];
+import { adminApi } from '../../../lib/api/admin';
+import { format } from 'date-fns';
 
 export function AdminTransactions() {
   const [activeTab, setActiveTab] = useState('All Transactions');
-  const [selectedTxn, setSelectedTxn] = useState(transactions[0]);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [selectedTxn, setSelectedTxn] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      try {
+        const res = await adminApi.listTransactions();
+        if (res.success) {
+          setTransactions(res.data);
+          if (res.data.length > 0) setSelectedTxn(res.data[0]);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTransactions();
+  }, []);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
@@ -51,11 +59,11 @@ export function AdminTransactions() {
 
         {/* Metric Cards */}
         <div className="grid grid-cols-5 gap-6 mb-8">
-          <StatCard title="Total Transactions" value="3,642" sub="+18.6% vs last month" icon={<ShoppingBag className="text-blue-600" />} color="bg-blue-50" />
-          <StatCard title="Coupons Used" value="2,145" sub="+15.2% vs last month" icon={<Ticket className="text-green-600" />} color="bg-green-50" />
-          <StatCard title="Discount Given" value="₹24,58,320" sub="+21.4% vs last month" icon={<DollarSign className="text-orange-600" />} color="bg-orange-50" />
-          <StatCard title="Redemptions" value="2,987" sub="+17.8% vs last month" icon={<RotateCcw className="text-purple-600" />} color="bg-purple-50" />
-          <StatCard title="Avg. Discount per Order" value="₹186.45" sub="+9.3% vs last month" icon={<TrendingUp className="text-rose-600" />} color="bg-rose-50" />
+          <StatCard title="Total Transactions" value={transactions.length.toString()} sub="+0 vs last month" icon={<ShoppingBag className="text-blue-600" />} color="bg-blue-50" />
+          <StatCard title="Coupons Used" value={transactions.filter(t => t.coupon_id).length.toString()} sub="+0 vs last month" icon={<Ticket className="text-green-600" />} color="bg-green-50" />
+          <StatCard title="Total Collected" value={`₹${transactions.reduce((acc, curr) => acc + (curr.amount_paise || 0), 0) / 100}`} sub="+0 vs last month" icon={<DollarSign className="text-orange-600" />} color="bg-orange-50" />
+          <StatCard title="Completed" value={transactions.filter(t => t.status === 'completed' || t.status === 'captured').length.toString()} sub="+0 vs last month" icon={<RotateCcw className="text-purple-600" />} color="bg-purple-50" />
+          <StatCard title="Avg. Order Value" value={`₹${transactions.length > 0 ? (transactions.reduce((acc, curr) => acc + (curr.amount_paise || 0), 0) / 100 / transactions.length).toFixed(2) : 0}`} sub="+0 vs last month" icon={<TrendingUp className="text-rose-600" />} color="bg-rose-50" />
         </div>
 
         {/* Tabs */}
@@ -87,7 +95,7 @@ export function AdminTransactions() {
             <FilterDropdown label="All Status" />
             <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all cursor-pointer">
                <Clock size={16} className="text-gray-400" />
-               May 01, 2024 - May 31, 2024
+               Select Date Range
                <ChevronDown size={14} className="text-gray-400 ml-2" />
             </div>
           </div>
@@ -111,49 +119,48 @@ export function AdminTransactions() {
                            <th className="px-8 py-5">User</th>
                            <th className="px-8 py-5 text-center">Order ID</th>
                            <th className="px-8 py-5">Type</th>
-                           <th className="px-8 py-5">Discount</th>
+                           <th className="px-8 py-5">Amount</th>
                            <th className="px-8 py-5 text-center">Status</th>
                            <th className="px-8 py-5">Payment Method</th>
                            <th className="px-8 py-5 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {transactions.map((item, i) => (
+                        {loading && <tr><td colSpan={10} className="text-center py-4 text-gray-400">Loading...</td></tr>}
+                        {!loading && transactions.map((item, i) => (
                           <tr 
                             key={item.id} 
                             onClick={() => setSelectedTxn(item)}
-                            className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedTxn.id === item.id ? 'bg-blue-50/30' : ''}`}
+                            className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedTxn?.id === item.id ? 'bg-blue-50/30' : ''}`}
                           >
-                             <td className="px-8 py-5 font-black text-gray-400">{item.id}</td>
+                             <td className="px-8 py-5 font-black text-gray-400">{item.id.substring(0,6)}</td>
                              <td className="px-4 py-5">
-                                <p className="font-bold text-gray-900 leading-tight">{item.date.split(' ').slice(0,3).join(' ')}</p>
-                                <p className="text-[10px] text-gray-400 font-bold">{item.date.split(' ').slice(3).join(' ')}</p>
+                                <p className="font-bold text-gray-900 leading-tight">{format(new Date(item.created_at), 'MMM dd, yyyy')}</p>
+                                <p className="text-[10px] text-gray-400 font-bold">{format(new Date(item.created_at), 'hh:mm a')}</p>
                              </td>
                              <td className="px-8 py-5">
-                                <span className="font-black text-gray-900 uppercase tracking-tight">{item.code}</span>
+                                <span className="font-black text-gray-900 uppercase tracking-tight">{item.coupon_id ? item.coupon_id.substring(0,8) : '—'}</span>
                              </td>
                              <td className="px-8 py-5">
                                 <div className="flex items-center gap-3">
-                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${item.user}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
+                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${item.user_email}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
                                    <div>
-                                      <p className="font-bold text-gray-900">{item.user}</p>
-                                      <p className="text-[10px] text-gray-400 font-bold">{item.userId}</p>
+                                      <p className="font-bold text-gray-900">{item.user_email?.split('@')[0] || 'Unknown'}</p>
+                                      <p className="text-[10px] text-gray-400 font-bold">{item.user_email}</p>
                                    </div>
                                 </div>
                              </td>
                              <td className="px-8 py-5 text-center">
-                                <span className="font-black text-gray-900 uppercase tracking-tighter">{item.orderId}</span>
+                                <span className="font-black text-gray-900 uppercase tracking-tighter">{item.provider_order_id}</span>
                              </td>
                              <td className="px-8 py-5">
-                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest ${
-                                   item.type.includes('Redemption') ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'
-                                }`}>{item.type}</span>
+                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-blue-50 text-blue-600`}>{item.item_type}</span>
                              </td>
-                             <td className="px-8 py-5 font-black text-rose-600">{item.discount}</td>
+                             <td className="px-8 py-5 font-black text-gray-900">₹{item.amount_paise / 100}</td>
                              <td className="px-8 py-5 text-center">
-                                <StatusBadge status={item.status} />
+                                <StatusBadge status={item.status === 'captured' || item.status === 'completed' ? 'Completed' : item.status === 'refunded' ? 'Refunded' : 'Failed'} />
                              </td>
-                             <td className="px-8 py-5 font-bold text-gray-600">{item.method}</td>
+                             <td className="px-8 py-5 font-bold text-gray-600">Razorpay</td>
                              <td className="px-8 py-5 text-right">
                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                    <button className="p-2 text-gray-300 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"><Eye size={16} /></button>
@@ -184,6 +191,7 @@ export function AdminTransactions() {
 
           {/* Right Sidebar */}
           <div className="w-96 shrink-0 space-y-6">
+             {selectedTxn ? (
              <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
                 <div className="flex justify-between items-center mb-8">
                    <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">Transaction Details</h3>
@@ -191,25 +199,23 @@ export function AdminTransactions() {
                 </div>
 
                 <div className="flex items-center gap-2 mb-8">
-                   <StatusBadge status={selectedTxn.status} />
+                   <StatusBadge status={selectedTxn.status === 'captured' || selectedTxn.status === 'completed' ? 'Completed' : selectedTxn.status === 'refunded' ? 'Refunded' : 'Failed'} />
                 </div>
 
                 <div className="space-y-4">
-                   <DetailRow label="Transaction ID" value="TXN12873" isBold />
-                   <DetailRow label="Date & Time" value={selectedTxn.date} />
-                   <DetailRow label="Type" value={selectedTxn.type} />
+                   <DetailRow label="Transaction ID" value={selectedTxn.id.substring(0,8).toUpperCase()} isBold />
+                   <DetailRow label="Date & Time" value={format(new Date(selectedTxn.created_at), 'MMM dd, yyyy hh:mm a')} />
+                   <DetailRow label="Type" value={selectedTxn.item_type} />
                    <div className="flex justify-between items-center py-1">
                       <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Coupon Code</span>
-                      <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest rounded">{selectedTxn.code}</span>
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest rounded">{selectedTxn.coupon_id ? selectedTxn.coupon_id.substring(0,8) : '—'}</span>
                    </div>
-                   <DetailRow label="User" value={`${selectedTxn.user} (${selectedTxn.userId})`} />
-                   <DetailRow label="Order ID" value={selectedTxn.orderId} color="text-blue-600 hover:underline cursor-pointer" />
-                   <DetailRow label="Payment Method" value={selectedTxn.method} />
-                   <DetailRow label="Discount Applied" value={selectedTxn.discount} color="text-rose-600" />
-                   <DetailRow label="Order Amount" value="₹1,299.00" isBold />
-                   <DetailRow label="Final Amount" value="₹1,039.20" isBold />
-                   <DetailRow label="Status" value={selectedTxn.status} color={selectedTxn.status === 'Completed' ? 'text-green-600' : 'text-gray-900'} />
-                   <DetailRow label="IP Address" value="103.21.244.XX" />
+                   <DetailRow label="User" value={`${selectedTxn.user_email?.split('@')[0]} (${selectedTxn.user_id.substring(0,8)})`} />
+                   <DetailRow label="Order ID" value={selectedTxn.provider_order_id} color="text-blue-600 hover:underline cursor-pointer" />
+                   <DetailRow label="Payment Method" value="Razorpay" />
+                   <DetailRow label="Order Amount" value={`₹${selectedTxn.amount_paise / 100}`} isBold />
+                   <DetailRow label="Status" value={selectedTxn.status === 'captured' || selectedTxn.status === 'completed' ? 'Completed' : selectedTxn.status === 'refunded' ? 'Refunded' : 'Failed'} color={selectedTxn.status === 'captured' || selectedTxn.status === 'completed' ? 'text-green-600' : 'text-gray-900'} />
+                   <DetailRow label="Provider Payment ID" value={selectedTxn.provider_payment_id || '—'} />
                 </div>
 
                 <div className="mt-8 pt-8 border-t border-gray-50 space-y-3">
@@ -221,6 +227,12 @@ export function AdminTransactions() {
                    <QuickAction icon={<RotateCcw size={14} />} label="Issue Refund / Adjust" color="rose" />
                 </div>
              </div>
+             ) : (
+                <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center h-[500px]">
+                   <ShoppingBag className="w-12 h-12 text-gray-200 mb-4" />
+                   <p className="text-sm font-bold text-gray-400">Select a transaction to view details</p>
+                </div>
+             )}
           </div>
         </div>
       </main>

@@ -11,7 +11,8 @@
     "worker": "tsx --env-file=.env.local src/modules/queue/worker.ts",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .next node_modules",
-    "seed:mock": "tsx --env-file=../.env database/seed_mock_data.ts"
+    "seed:mock": "tsx --env-file=../.env database/seed_mock_data.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@effect/schema": "^0.75.5",

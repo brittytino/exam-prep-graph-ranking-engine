@@ -101,17 +101,20 @@ export function setSessionCookie(response: NextResponse, token: string) {
   response.cookies.set("rk_session", token, {
     httpOnly: true,
     secure: isProd,
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge: 60 * 60 * 24 * 7, // 7 days
   });
 }
 
 export function clearSessionCookie(response: NextResponse) {
+  const isLocalhost = env.APP_BASE_URL.includes("localhost") || env.WEB_BASE_URL.includes("localhost");
+  const isProd = process.env.NODE_ENV === "production" && !isLocalhost;
+
   response.cookies.set("rk_session", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: isProd,
+    sameSite: "strict",
     path: "/",
     maxAge: 0, // Immediately expire
   });

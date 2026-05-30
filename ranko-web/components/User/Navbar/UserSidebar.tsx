@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import {
   Home, BookOpen, FileText, ClipboardList, BarChart2, Sparkles,
   Trophy, PieChart, CreditCard, Bookmark, Download,
-  Settings, HelpCircle, ArrowRight, X, LogOut
+  Settings, HelpCircle, ArrowRight, X, LogOut, Brain
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -39,6 +39,7 @@ export function UserSidebar({ activeTab, setActiveTab, isMobileOpen, onClose }: 
     { name: 'Learn', icon: BookOpen, key: 'learn' },
     { name: 'Materials', icon: FileText, key: 'materials' },
     { name: 'Tests', icon: ClipboardList, key: 'tests' },
+    { name: 'Revision Center', icon: Brain, key: 'revision' },
     { name: 'Analytics', icon: BarChart2, key: 'analytics' },
     { name: 'Leaderboard', icon: Trophy, key: 'leaderboard' },
     { name: 'My Progress', icon: PieChart, key: 'progress' },

@@ -70,5 +70,50 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify({ reviewNotes }),
     });
+  },
+
+  listCoupons: async () => {
+    return fetchApi("/api/admin/coupons", z.any(), { method: "GET" });
+  },
+
+  createCoupon: async (params: any) => {
+    return fetchApi("/api/admin/coupons", z.any(), {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  },
+
+  listRefunds: async () => {
+    return fetchApi("/api/admin/refunds", z.any(), { method: "GET" });
+  },
+
+  issueRefund: async (params: { transactionId: string, reason?: string }) => {
+    return fetchApi("/api/admin/refunds", z.any(), {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  },
+
+  listPayouts: async () => {
+    return fetchApi("/api/admin/payouts", z.any(), { method: "GET" });
+  },
+
+  issuePayout: async (withdrawalId: string) => {
+    return fetchApi("/api/admin/payouts", z.any(), {
+      method: "POST",
+      body: JSON.stringify({ withdrawalId }),
+    });
+  },
+
+  listActivityLogs: async () => {
+    return fetchApi("/api/admin/activity-logs", z.any(), { method: "GET" });
+  },
+
+  listTransactions: async () => {
+    return fetchApi("/api/admin/transactions", z.any(), { method: "GET" });
+  },
+
+  getReports: async () => {
+    return fetchApi("/api/admin/reports", z.any(), { method: "GET" });
   }
 };

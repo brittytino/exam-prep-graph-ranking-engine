@@ -33,7 +33,7 @@ export function AdminUsersList() {
     if (newRole && roles.includes(newRole)) {
       changeRole(userId, newRole as any);
     } else if (newRole) {
-      alert("Invalid role.");
+      console.warn("Invalid role.");
     }
   };
 

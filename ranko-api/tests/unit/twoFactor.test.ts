@@ -5,7 +5,7 @@ describe('twoFactorService', () => {
   it('should generate a secret and valid token', () => {
     const { secret, otpauth } = generateSecret('test@ranko.com');
     expect(secret).toBeDefined();
-    expect(otpauth).toContain('test@ranko.com');
+    expect(otpauth).toContain('test%40ranko.com');
   });
 
   it('should generate 8 backup codes', () => {

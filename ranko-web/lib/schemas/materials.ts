@@ -38,4 +38,32 @@ export const SignedUrlResponseSchema = z.object({
   expiresAt: z.string(),
 });
 
+export const BookmarkedMaterialSchema = MaterialEntitySchema.extend({
+  bookmarkedAt: z.string(),
+});
+
+export const DownloadedMaterialSchema = MaterialEntitySchema.extend({
+  downloaded_at: z.union([z.string(), z.date()]).optional(),
+});
+
+export const ListDownloadsResponseSchema = z.object({
+  data: z.array(DownloadedMaterialSchema),
+  total: z.number(),
+  page: z.number(),
+  limit: z.number(),
+  totalPages: z.number(),
+});
+
+export const ListBookmarksResponseSchema = z.object({
+  data: z.array(BookmarkedMaterialSchema),
+  total: z.number(),
+  page: z.number(),
+  limit: z.number(),
+  totalPages: z.number(),
+});
+
 export type Material = z.infer<typeof MaterialEntitySchema>;
+export type BookmarkedMaterial = z.infer<typeof BookmarkedMaterialSchema>;
+export type DownloadedMaterial = z.infer<typeof DownloadedMaterialSchema>;
+export type ListBookmarksResponse = z.infer<typeof ListBookmarksResponseSchema>;
+export type ListDownloadsResponse = z.infer<typeof ListDownloadsResponseSchema>;

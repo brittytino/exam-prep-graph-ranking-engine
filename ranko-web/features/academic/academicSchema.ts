@@ -8,3 +8,5 @@ export const ListExamsResponseSchema = S.Struct({
 export const UserTargetExamsResponseSchema = S.Struct({
   exams: S.Array(ExamSchema),
 });
+
+export const AcademicGraphResponseSchema = S.Unknown;

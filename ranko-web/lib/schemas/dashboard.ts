@@ -30,11 +30,37 @@ export const DailySessionSchema = z.object({
   streak_after_session: z.number().nullable(),
 });
 
+export const UpcomingTestSchema = z.object({
+  exam_id: z.string().uuid(),
+  id: z.string().uuid(),
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  month: z.string(),
+  date: z.string(),
+});
+
+export const ConceptOfDaySchema = z.object({
+  id: z.string().uuid(),
+  title_en: z.string().nullable(),
+  title_ta: z.string().nullable(),
+  subject_en: z.string().nullable(),
+  subject_ta: z.string().nullable(),
+});
+
+export const OverallStatsSchema = z.object({
+  totalTests: z.number(),
+  avgScore: z.number(),
+  avgAccuracy: z.number(),
+});
+
 export const DashboardDataResponseSchema = z.object({
   streak: StreakSchema,
   recentAttempts: z.array(AttemptSchema),
   weakTopics: z.array(WeakTopicSchema),
   dailySession: DailySessionSchema.nullable(),
+  upcomingTests: z.array(UpcomingTestSchema),
+  conceptOfDay: ConceptOfDaySchema.nullable(),
+  overallStats: OverallStatsSchema,
   targetExams: z.array(ExamSchema),
   onboardingRequired: z.boolean().optional(),
 });

@@ -19,7 +19,7 @@ export function useCreatorOnboarding() {
     },
     onError: (err) => {
       console.error("Failed to apply as creator", err);
-      alert("Failed to apply as creator");
+      console.warn("Failed to apply as creator");
     },
   });
 

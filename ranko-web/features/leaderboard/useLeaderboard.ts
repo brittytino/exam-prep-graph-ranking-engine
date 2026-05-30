@@ -3,10 +3,10 @@ import { Effect } from "effect";
 import { leaderboardService } from "./leaderboardService";
 import { LeaderboardPeriod } from "./leaderboardSchema";
 
-export function useLeaderboard(examId: string | undefined, period: LeaderboardPeriod = "weekly") {
+export function useLeaderboard(examId: string | undefined, period: LeaderboardPeriod = "weekly", limit: number = 50) {
   const query = useQuery({
-    queryKey: ["leaderboard", examId, period],
-    queryFn: () => Effect.runPromise(leaderboardService.getLeaderboard(examId as string, period)),
+    queryKey: ["leaderboard", examId, period, limit],
+    queryFn: () => Effect.runPromise(leaderboardService.getLeaderboard(examId as string, period, limit)),
     enabled: !!examId,
   });
 

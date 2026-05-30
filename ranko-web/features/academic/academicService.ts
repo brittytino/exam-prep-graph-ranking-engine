@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { request } from "../../lib/effect/ApiClient";
-import { ListExamsResponseSchema, UserTargetExamsResponseSchema } from "./academicSchema";
+import { ListExamsResponseSchema, UserTargetExamsResponseSchema, AcademicGraphResponseSchema } from "./academicSchema";
 
 export const academicService = {
   listExams: () => {
@@ -17,5 +17,10 @@ export const academicService = {
       UserTargetExamsResponseSchema,
       { method: "GET" }
     );
+  },
+
+  getAcademicGraph: (examId?: string) => {
+    const url = examId ? `/api/academic/graph?examId=${examId}` : "/api/academic/graph";
+    return request(url, AcademicGraphResponseSchema as any, { method: "GET" });
   },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Search, Filter, ChevronDown, Plus, FileText, 
@@ -12,34 +12,32 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, 
   ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
-
-const reportsOverviewData = [
-  { name: 'May 12', generated: 18, downloads: 140, users: 40, scheduled: 20 },
-  { name: 'May 16', generated: 22, downloads: 180, users: 50, scheduled: 22 },
-  { name: 'May 20', generated: 20, downloads: 160, users: 45, scheduled: 21 },
-  { name: 'May 24', generated: 28, downloads: 220, users: 65, scheduled: 24 },
-  { name: 'May 28', generated: 35, downloads: 280, users: 80, scheduled: 28 },
-  { name: 'Jun 01', generated: 30, downloads: 240, users: 70, scheduled: 25 },
-  { name: 'Jun 05', generated: 38, downloads: 310, users: 90, scheduled: 30 },
-  { name: 'Jun 11', generated: 32, downloads: 260, users: 75, scheduled: 26 },
-];
-
-const formatData = [
-  { name: 'PDF', value: 68, color: '#F43F5E' },
-  { name: 'Excel', value: 52, color: '#10B981' },
-  { name: 'CSV', value: 20, color: '#3B82F6' },
-  { name: 'Word', value: 10, color: '#6366F1' },
-  { name: 'Other', value: 6, color: '#94A3B8' },
-];
-
-const customReports = [
-  { name: 'TNPSC Group 4 Monthly Overview', type: 'Test Report', format: 'PDF', date: 'May 08, 2024', user: 'Admin' },
-  { name: 'Top Performers Report', type: 'User Report', format: 'Excel', date: 'May 07, 2024', user: 'Admin' },
-  { name: 'Subject Wise Analysis', type: 'Performance Report', format: 'PDF', date: 'May 05, 2024', user: 'Admin' },
-];
+import { adminApi } from '../../../lib/api/admin';
 
 export function AdminReports() {
   const [activeTab, setActiveTab] = useState('All Reports');
+  const [reportsData, setReportsData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await adminApi.getReports();
+        if (res.success) {
+          setReportsData(res.data);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchReports();
+  }, []);
+
+  const reportsOverviewData = reportsData?.reportsOverviewData || [];
+  const formatData = reportsData?.formatData || [];
+  const customReports = reportsData?.customReports || [];
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
@@ -157,7 +155,7 @@ export function AdminReports() {
                                  dataKey="value"
                                  stroke="none"
                               >
-                                 {formatData.map((entry, index) => (
+                                 {formatData.map((entry: any, index: number) => (
                                     <Cell key={`cell-${index}`} fill={entry.color} />
                                  ))}
                               </Pie>
@@ -169,7 +167,7 @@ export function AdminReports() {
                         </div>
                      </div>
                      <div className="flex-1 space-y-3">
-                        {formatData.map(item => (
+                        {formatData.map((item: any) => (
                            <div key={item.name} className="flex justify-between items-center group">
                               <div className="flex items-center gap-2">
                                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
@@ -207,7 +205,7 @@ export function AdminReports() {
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-gray-50">
-                        {customReports.map((report, i) => (
+                        {customReports.map((report: any, i: number) => (
                            <tr key={i} className="hover:bg-gray-50/50 transition-colors group">
                               <td className="px-8 py-5 font-bold text-gray-700">{report.name}</td>
                               <td className="px-8 py-5 font-bold text-gray-500 uppercase tracking-tighter text-[10px]">{report.type}</td>

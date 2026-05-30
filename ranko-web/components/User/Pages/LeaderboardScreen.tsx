@@ -22,8 +22,9 @@ export function LeaderboardScreen() {
   const [activeTab, setActiveTab] = useState(0); // This can correspond to exams later
   const selectedExamId = targetExams[activeTab]?.id || targetExams[0]?.id;
   const [period, setPeriod] = useState<LeaderboardPeriod>("weekly");
+  const [limit, setLimit] = useState(50);
 
-  const { data: leaderboardData, isLoading } = useLeaderboard(selectedExamId, period);
+  const { data: leaderboardData, isLoading } = useLeaderboard(selectedExamId, period, limit);
 
   const leaders = leaderboardData?.entries || [];
   const myRank = leaderboardData?.myRank;
@@ -150,18 +151,18 @@ export function LeaderboardScreen() {
             </tbody>
           </table>
 
-          {/* Pagination - Temporarily hidden as backend doesn't support pagination yet, limit is hardcoded to 50 */}
-          {/*
-          <div className="p-6 border-t border-gray-100 flex justify-center items-center gap-4">
-            <button className="p-2 text-gray-400 hover:text-gray-600"><ChevronLeft size={18} /></button>
-            <div className="flex gap-2">
-              <button className="w-8 h-8 rounded-lg text-xs font-bold bg-gray-50 text-gray-500">1</button>
-              <span className="text-gray-300">...</span>
-              <button className="w-8 h-8 rounded-lg text-xs font-bold bg-blue-600 text-white">14</button>
+          {/* Infinite Loading / Load More */}
+          {leaders.length >= limit && (
+            <div className="p-6 border-t border-gray-100 flex justify-center items-center">
+              <button 
+                onClick={() => setLimit(prev => prev + 50)}
+                className="px-6 py-2.5 rounded-xl text-sm font-bold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-blue-600 transition-colors shadow-sm flex items-center gap-2"
+              >
+                {isLoading ? 'Loading...' : 'Load More Users'}
+                {!isLoading && <ChevronDown size={16} />}
+              </button>
             </div>
-            <button className="p-2 text-gray-400 hover:text-gray-600"><ChevronRight size={18} /></button>
-          </div>
-          */}
+          )}
         </div>
       </div>
 

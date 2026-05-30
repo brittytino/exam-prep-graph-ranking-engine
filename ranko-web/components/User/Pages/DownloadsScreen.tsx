@@ -107,13 +107,13 @@ export function DownloadsScreen() {
                               >
                                 <MoreVertical size={18} />
                               </button>
-                              {openMenuId === i && (
-                                <div className="absolute right-0 top-6 mt-1 w-32 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
-                                  <button onClick={() => { alert('Opened!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Open</button>
-                                  <button onClick={() => { alert('Shared!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
-                                  <button onClick={() => { alert('Deleted!'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Delete</button>
-                                </div>
-                              )}
+                                             {openMenuId === i && (
+                                                <div className="absolute right-0 top-6 mt-1 w-32 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
+                                                   <button onClick={() => { console.warn('Open download not implemented'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Open</button>
+                                                   <button onClick={async () => { try { const url = `${window.location.origin}/user/downloads?file=${encodeURIComponent(item.name)}`; if (navigator.share) { await navigator.share({ title: item.name, url }); } else if (navigator.clipboard) { await navigator.clipboard.writeText(url); } } catch (err) { console.warn('Share failed', err); } finally { setOpenMenuId(null); } }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
+                                                   <button onClick={() => { console.warn('Delete download not implemented'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Delete</button>
+                                                </div>
+                                             )}
                            </div>
                        </td>
                     </tr>

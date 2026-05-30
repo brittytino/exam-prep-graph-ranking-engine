@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useAuth } from '@/providers/AuthProvider';
 import { 
   User, Settings, Bell, Shield, X,
   CreditCard, Edit2, Camera, Check,
@@ -11,6 +12,7 @@ import {
 
 export function SettingsScreen() {
   const [activeTab, setActiveTab] = useState(0);
+  const { user } = useAuth();
 
   return (
     <div className="flex flex-col lg:flex-row gap-6">
@@ -54,7 +56,7 @@ export function SettingsScreen() {
            <div className="flex flex-col md:flex-row gap-12">
               <div className="relative group">
                  <img 
-                    src="https://i.pravatar.cc/150?img=11" 
+                    src={user?.profilePictureUrl || "https://ui-avatars.com/api/?name=" + (user?.fullName || 'User') + "&background=random"} 
                     className="w-28 h-28 rounded-full object-cover border-4 border-white shadow-xl"
                     alt="Profile" 
                  />
@@ -67,14 +69,14 @@ export function SettingsScreen() {
                  <div>
                     <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Full Name</p>
                     <div className="flex justify-between items-center group cursor-pointer">
-                       <span className="text-sm font-bold text-[#0F172A]">Satish Kumar</span>
+                       <span className="text-sm font-bold text-[#0F172A]">{user?.fullName || 'Not provided'}</span>
                        <Edit2 size={12} className="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                  </div>
                  <div>
                     <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Mobile Number</p>
                     <div className="flex items-center gap-2">
-                       <span className="text-sm font-bold text-[#0F172A]">+91 98765 43210</span>
+                       <span className="text-sm font-bold text-[#0F172A]">{user?.phone || 'Not provided'}</span>
                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[8px] font-bold uppercase tracking-wider flex items-center gap-1">
                           Verified <Check size={10} strokeWidth={3} />
                        </span>
@@ -82,7 +84,7 @@ export function SettingsScreen() {
                  </div>
                  <div>
                     <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Email Address</p>
-                    <p className="text-sm font-bold text-[#0F172A]">satishkumar@gmail.com</p>
+                    <p className="text-sm font-bold text-[#0F172A]">{user?.email}</p>
                  </div>
                  <div>
                     <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Date of Birth</p>
@@ -235,7 +237,7 @@ export function SettingsScreen() {
            <div className="space-y-6 mb-8">
               <div className="flex justify-between items-center">
                  <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Member Since</span>
-                 <span className="text-xs font-bold text-[#0F172A]">18 March 2024</span>
+                 <span className="text-xs font-bold text-[#0F172A]">{user?.createdAt ? new Date(user.createdAt as string).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Unknown'}</span>
               </div>
               <div className="flex justify-between items-center">
                  <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Account Status</span>

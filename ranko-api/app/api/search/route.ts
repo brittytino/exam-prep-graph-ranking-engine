@@ -1,9 +1,13 @@
 import { NextRequest } from "next/server";
 import { searchContent, getAutocompleteSuggestions } from "@/src/modules/search/service";
 import { ok, fail } from "@/src/common/http";
+import { assertRateLimit, RATE_LIMITS } from "@/src/common/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    await assertRateLimit(`search:ip:${ip}`, RATE_LIMITS.SEARCH.limit, RATE_LIMITS.SEARCH.window);
+
     const { searchParams } = request.nextUrl;
     const query = searchParams.get("q") || "";
     const autocomplete = searchParams.get("autocomplete") === "true";
@@ -36,7 +40,10 @@ export async function GET(request: NextRequest) {
       },
       source: result.source,
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.statusCode === 429) {
+      return fail(error.message, 429);
+    }
     console.error("Search Error:", error);
     return fail("Failed to search", 500);
   }

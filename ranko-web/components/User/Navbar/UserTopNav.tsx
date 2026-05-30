@@ -5,6 +5,8 @@ import { Search, Bell, ChevronDown, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/useUser';
 import { LogoutDialog } from '../../Common/LogoutDialog';
+import { GlobalSearchModal } from '../Common/GlobalSearchModal';
+import { NotificationPanel } from './NotificationPanel';
 
 export function UserTopNav({ 
   activeTab = 'dashboard',
@@ -14,6 +16,19 @@ export function UserTopNav({
   onLogoutClick?: () => void
 }) {
   const { user, isLoading } = useUser();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const getPageContent = (tab: string) => {
     const firstName = user?.fullName?.split(' ')[0] || 'User';
@@ -101,16 +116,17 @@ export function UserTopNav({
 
       <div className="flex items-center gap-3 md:gap-6 w-full md:w-auto overflow-x-auto no-scrollbar pb-2 md:pb-0">
         {/* Search Bar */}
-        <div className="relative group flex-1 md:flex-none min-w-[200px]">
+        <div className="relative group flex-1 md:flex-none min-w-[200px]" onClick={() => setIsSearchOpen(true)}>
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <Search size={18} className="text-gray-400 group-focus-within:text-blue-500 transition-colors" />
           </div>
           <input
             type="text"
+            readOnly
             placeholder="Search..."
-            className="w-full md:w-[300px] lg:w-[360px] pl-11 pr-12 py-3 rounded-2xl border border-gray-200 bg-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all text-sm font-medium shadow-sm"
+            className="w-full md:w-[300px] lg:w-[360px] pl-11 pr-12 py-3 rounded-2xl border border-gray-200 bg-white hover:border-blue-300 transition-all text-sm font-medium shadow-sm cursor-text"
           />
-          <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
             <kbd className="hidden md:inline-block px-2 py-0.5 rounded-md bg-gray-100 border border-gray-200 text-xs text-gray-500 font-sans font-medium">
               /
             </kbd>
@@ -118,12 +134,19 @@ export function UserTopNav({
         </div>
 
         {/* Notifications */}
-        <button className="relative p-3 rounded-full bg-white border border-gray-200 hover:bg-gray-50 transition-colors shadow-sm text-gray-600 flex-shrink-0">
-          <Bell size={20} />
-          <span className="absolute top-2 right-2 w-4 h-4 bg-[#EF4444] border-2 border-white rounded-full flex items-center justify-center text-[9px] font-bold text-white">
-            3
-          </span>
-        </button>
+        <div className="relative flex-shrink-0">
+          <button 
+            onClick={() => setIsNotifOpen(!isNotifOpen)}
+            className={`relative p-3 rounded-full border border-gray-200 transition-colors shadow-sm flex-shrink-0 ${
+              isNotifOpen ? 'bg-blue-50 text-blue-600 border-blue-200' : 'bg-white hover:bg-gray-50 text-gray-600'
+            }`}
+          >
+            <Bell size={20} />
+            <span className="absolute top-2 right-2 w-4 h-4 bg-[#EF4444] border-2 border-white rounded-full flex items-center justify-center text-[9px] font-bold text-white">
+              2
+            </span>
+          </button>
+        </div>
 
         {/* User Profile */}
         <button 
@@ -174,6 +197,9 @@ export function UserTopNav({
           <LogOut size={20} />
         </button>
       </div>
+
+      <GlobalSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      <NotificationPanel isOpen={isNotifOpen} onClose={() => setIsNotifOpen(false)} />
     </div>
   );
 }

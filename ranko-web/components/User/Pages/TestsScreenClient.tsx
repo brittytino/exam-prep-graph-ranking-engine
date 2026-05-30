@@ -9,12 +9,14 @@ import {
   Loader2
 } from 'lucide-react';
 import { useTests } from '@/features/test-engine/useTests';
+import { useRouter } from 'next/navigation';
 
 export function TestsScreenClient() {
   const [activeTab, setActiveTab] = useState(0);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const { availableTestsQuery, generateTestMutation } = useTests();
+  const router = useRouter();
   const { data, isLoading, isError } = availableTestsQuery;
 
   if (isLoading) {
@@ -95,7 +97,15 @@ export function TestsScreenClient() {
 
         {/* Tests List */}
         <div className="space-y-4">
-          {testList.map((test) => {
+          {testList.filter((test) => {
+            if (activeTab === 0) return true; // All
+            if (activeTab === 1) return test.type === 'Full Length Test';
+            if (activeTab === 2) return test.type === 'Topic Test';
+            if (activeTab === 3) return test.type === 'PYQ Test';
+            if (activeTab === 4) return test.type === 'Mock Test' || test.type === 'Practice Test';
+            if (activeTab === 5) return false; // Saved tests not implemented yet
+            return true;
+          }).map((test) => {
              const Icon = test.iconColor.includes('blue') ? FileText : test.iconColor.includes('emerald') ? BookOpen : test.iconColor.includes('red') ? RotateCcw : Target;
              return (
               <div key={test.id} className="bg-white border border-gray-100 rounded-2xl p-5 flex items-center gap-6 group hover:shadow-md transition-shadow cursor-pointer">
@@ -130,9 +140,23 @@ export function TestsScreenClient() {
                       </button>
                       {openMenuId === test.id && (
                         <div className="absolute right-0 top-8 mt-1 w-32 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
-                          <button onClick={(e) => { e.stopPropagation(); alert('Viewed details'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">View Details</button>
-                          <button onClick={(e) => { e.stopPropagation(); alert('Shared'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
-                        </div>
+                            <button onClick={(e) => { e.stopPropagation(); router.push(`/user/tests/${test.id}`); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">View Details</button>
+                            <button onClick={async (e) => { 
+                                e.stopPropagation(); 
+                                try {
+                                  const url = `${window.location.origin}/user/tests?test=${test.id}`;
+                                  if (navigator.share) {
+                                    await navigator.share({ title: test.title, url });
+                                  } else if (navigator.clipboard) {
+                                    await navigator.clipboard.writeText(url);
+                                  }
+                                } catch (err) {
+                                  console.warn('Share failed', err);
+                                } finally {
+                                  setOpenMenuId(null);
+                                }
+                              }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Share</button>
+                          </div>
                       )}
                     </div>
                   </div>

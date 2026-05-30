@@ -27,7 +27,7 @@ export function useAdminUsers(page = 1, limit = 50, search = "") {
     onError: (err) => {
       // You can trigger a toast notification here
       console.error("Failed to update role", err);
-      alert("Failed to update role");
+      console.warn("Failed to update role");
     },
   });
 

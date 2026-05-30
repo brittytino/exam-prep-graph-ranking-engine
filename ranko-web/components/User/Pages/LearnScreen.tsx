@@ -11,7 +11,9 @@ import {
   PieChart, Pie, Cell, ResponsiveContainer
 } from 'recharts';
 
+import { useQuery } from '@tanstack/react-query';
 import { useDashboard } from '@/features/dashboard/useDashboard';
+import { academicService } from '@/features/academic/academicService';
 
 const subjects = [
   { name: 'General Studies', topics: '1250+ Topics', progress: 78, icon: <Book className="text-blue-600" />, bg: 'bg-blue-100' },
@@ -51,17 +53,36 @@ export function LearnScreen() {
 
   const weakTopics = dashboardData?.weakTopics || [];
   
-  const subjectsDynamic = weakTopics.length > 0 ? weakTopics.map((topic, index) => {
+  const selectedExamId = (user as any)?.targetExams?.[0]?.examId;
+  const { data: graphData } = useQuery({
+    queryKey: ['academicGraph', selectedExamId],
+    queryFn: () => academicService.getAcademicGraph(selectedExamId),
+    enabled: !!selectedExamId,
+  });
+
+  const subjectsDynamic = (graphData && (graphData as any)[0]?.subjects) ? (graphData as any)[0].subjects.map((subject: any, index: number) => {
     const colors = [
       { bg: 'bg-blue-100', icon: <Book className="text-blue-600" /> },
       { bg: 'bg-orange-100', icon: <BrainCircuit className="text-orange-600" /> },
       { bg: 'bg-purple-100', icon: <GraduationCap className="text-purple-600" /> },
     ];
     const theme = colors[index % colors.length];
+    
+    // Find average progress across topics for this subject
+    const subjectTopics = subject.topics || [];
+    let progress = 0;
+    if (subjectTopics.length > 0 && weakTopics.length > 0) {
+      const topicStats = subjectTopics.map((t: any) => weakTopics.find((wt: any) => wt.id === t.id));
+      const validStats = topicStats.filter(Boolean);
+      if (validStats.length > 0) {
+        progress = Math.round(validStats.reduce((acc: number, curr: any) => acc + curr.accuracy, 0) / validStats.length);
+      }
+    }
+
     return {
-      name: topic.name_en || topic.name_ta,
-      topics: `${topic.attempt_count} Attempts`,
-      progress: Math.round(topic.accuracy),
+      name: subject.name_en || subject.name_ta,
+      topics: `${subjectTopics.length} Topics`,
+      progress,
       icon: theme.icon,
       bg: theme.bg
     };
@@ -145,7 +166,7 @@ export function LearnScreen() {
 
         {/* Subjects List */}
         <div className="space-y-4">
-          {subjectsDynamic.map((subject, i) => (
+          {subjectsDynamic.map((subject: any, i: number) => (
             <div key={i} className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-6 hover:shadow-md transition-shadow cursor-pointer group">
               <div className={`w-12 h-12 rounded-xl ${subject.bg} flex items-center justify-center`}>
                 {subject.icon}

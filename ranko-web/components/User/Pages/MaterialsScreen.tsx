@@ -65,7 +65,8 @@ export function MaterialsScreen() {
     return () => clearInterval(timer);
   }, []);
 
-  const { data: materialsData, isLoading } = useMaterials();
+  const kindFilter = activeTab === 1 || activeTab === 3 ? 'pdf' : activeTab === 2 ? 'video' : undefined;
+  const { data: materialsData, isLoading } = useMaterials({ kind: kindFilter });
   const [openingMaterial, setOpeningMaterial] = useState<string | null>(null);
 
   const handleOpenMaterial = async (id: string) => {
@@ -76,7 +77,7 @@ export function MaterialsScreen() {
         window.open(res.signedUrl, '_blank');
       }
     } catch (e) {
-      alert("Failed to open material");
+      console.warn("Failed to open material", e);
     } finally {
       setOpeningMaterial(null);
     }

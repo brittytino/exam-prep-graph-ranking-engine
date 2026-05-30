@@ -142,6 +142,87 @@ export async function getTopicLearningBundle(input: {
   };
 }
 
+export async function listMaterialBookmarks(userId: string, options?: { kind?: string; page?: number; limit?: number }) {
+  const page = options?.page ?? 1;
+  const limit = options?.limit ?? 50;
+  const offset = (page - 1) * limit;
+  const kindClause = options?.kind ? db`AND m.kind = ${options.kind}` : db``;
+
+  const bookmarks = await db`
+    SELECT
+      m.id,
+      m.topic_id,
+      m.creator_id,
+      m.title_ta,
+      m.title_en,
+      m.summary_ta,
+      m.summary_en,
+      m.kind,
+      m.language_mode,
+      m.cloudinary_public_id,
+      m.is_premium,
+      m.price_paise,
+      m.preview_pages,
+      m.total_pages,
+      m.status,
+      m.created_at,
+      m.updated_at,
+      e.name_en as exam_name,
+      t.name_en as topic_name,
+      bm.created_at as bookmarked_at
+    FROM material_bookmarks bm
+    INNER JOIN materials m ON m.id = bm.material_id
+    LEFT JOIN topics t ON t.id = m.topic_id
+    LEFT JOIN subjects s ON s.id = t.subject_id
+    LEFT JOIN exams e ON e.id = s.exam_id
+    WHERE bm.user_id = ${userId}
+    ${kindClause}
+    ORDER BY bm.created_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `;
+
+  const [countRow] = await (db`
+    SELECT COUNT(*) as total
+    FROM material_bookmarks bm
+    INNER JOIN materials m ON m.id = bm.material_id
+    LEFT JOIN topics t ON t.id = m.topic_id
+    LEFT JOIN subjects s ON s.id = t.subject_id
+    LEFT JOIN exams e ON e.id = s.exam_id
+    WHERE bm.user_id = ${userId}
+    ${kindClause}
+  ` as Promise<LearningCountRow[]>);
+
+  const totalCount = Number(countRow?.total ?? 0);
+
+  return {
+    data: (bookmarks as unknown as Array<LearningMaterialRow & { bookmarked_at: Date }>).map((item) => ({
+      id: item.id,
+      topicId: item.topic_id,
+      creatorId: item.creator_id,
+      titleTa: item.title_ta,
+      titleEn: item.title_en,
+      summaryTa: item.summary_ta ?? null,
+      summaryEn: item.summary_en ?? null,
+      kind: item.kind,
+      languageMode: item.language_mode,
+      cloudinaryPublicId: item.cloudinary_public_id,
+      isPremium: item.is_premium,
+      pricePaise: item.price_paise,
+      previewPages: item.preview_pages,
+      totalPages: item.total_pages ?? null,
+      status: item.status,
+      topicNameEn: item.topic_name ?? null,
+      topicNameTa: null,
+      examNameEn: item.exam_name ?? null,
+      bookmarkedAt: item.bookmarked_at.toISOString(),
+    })),
+    total: totalCount,
+    page,
+    limit,
+    totalPages: Math.ceil(totalCount / limit),
+  };
+}
+
 export async function toggleMaterialBookmark(userId: string, materialId: string) {
   const [existing] = await db`
     SELECT id FROM "MaterialBookmark" 
@@ -198,3 +279,74 @@ export async function getMaterialInteractions(userId: string, materialId: string
   };
 }
 
+export async function listMaterialDownloads(userId: string, options?: { kind?: string; page?: number; limit?: number }) {
+  const page = options?.page ?? 1;
+  const limit = options?.limit ?? 50;
+  const offset = (page - 1) * limit;
+
+  const kindClause = options?.kind ? db`AND m.kind = ${options.kind}` : db``;
+
+  const downloads = await db`
+    WITH recent_access AS (
+      SELECT material_id, MAX(created_at) as downloaded_at
+      FROM material_access_logs
+      WHERE user_id = ${userId}
+      GROUP BY material_id
+    )
+    SELECT
+      m.id,
+      m.topic_id,
+      m.creator_id,
+      m.title_ta,
+      m.title_en,
+      m.summary_ta,
+      m.summary_en,
+      m.kind,
+      m.language_mode,
+      m.cloudinary_public_id,
+      m.is_premium,
+      m.price_paise,
+      m.preview_pages,
+      m.total_pages,
+      m.status,
+      m.created_at,
+      m.updated_at,
+      e.name_en as exam_name,
+      t.name_en as topic_name,
+      ra.downloaded_at
+    FROM recent_access ra
+    INNER JOIN materials m ON m.id = ra.material_id
+    LEFT JOIN topics t ON t.id = m.topic_id
+    LEFT JOIN subjects s ON s.id = t.subject_id
+    LEFT JOIN exams e ON e.id = s.exam_id
+    WHERE 1=1 ${kindClause}
+    ORDER BY ra.downloaded_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `;
+
+  const [countRow] = await (db`
+    WITH recent_access AS (
+      SELECT material_id
+      FROM material_access_logs
+      WHERE user_id = ${userId}
+      GROUP BY material_id
+    )
+    SELECT COUNT(*) as total
+    FROM recent_access ra
+    INNER JOIN materials m ON m.id = ra.material_id
+    LEFT JOIN topics t ON t.id = m.topic_id
+    LEFT JOIN subjects s ON s.id = t.subject_id
+    LEFT JOIN exams e ON e.id = s.exam_id
+    WHERE 1=1 ${kindClause}
+  ` as Promise<LearningCountRow[]>);
+
+  const totalCount = Number(countRow?.total ?? 0);
+
+  return {
+    data: downloads as unknown as (LearningMaterialRow & { downloaded_at: Date; exam_name: string; topic_name: string })[],
+    total: totalCount,
+    page,
+    limit,
+    totalPages: Math.ceil(totalCount / limit)
+  };
+}

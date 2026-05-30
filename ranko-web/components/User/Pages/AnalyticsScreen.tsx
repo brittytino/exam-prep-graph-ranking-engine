@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BarChart3, TrendingUp, Award, Target, Timer,
   ChevronDown, Filter, Calendar, ChevronRight,
-  PieChart as PieChartIcon
+  PieChart as PieChartIcon, Brain
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -13,9 +13,11 @@ import {
 import { useDashboard } from '@/features/dashboard/useDashboard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { AiInsightsTab } from './AiInsightsTab';
 
 export function AnalyticsScreen() {
   const { data: analytics, isLoading } = useDashboard();
+  const [activeTab, setActiveTab] = useState<'overview' | 'insights'>('overview');
 
   if (isLoading) {
     return (
@@ -54,9 +56,34 @@ export function AnalyticsScreen() {
 
   return (
     <div className="space-y-6">
+      
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-100 pb-2">
+        <button 
+          onClick={() => setActiveTab('overview')}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === 'overview' ? 'bg-blue-600 text-white shadow-md shadow-blue-200' : 'text-gray-500 hover:bg-gray-50'
+          }`}
+        >
+          Overview
+        </button>
+        <button 
+          onClick={() => setActiveTab('insights')}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+            activeTab === 'insights' ? 'bg-purple-600 text-white shadow-md shadow-purple-200' : 'text-gray-500 hover:bg-gray-50'
+          }`}
+        >
+          <Brain size={16} />
+          AI Insights
+        </button>
+      </div>
 
-      {/* Top Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      {activeTab === 'insights' ? (
+        <AiInsightsTab />
+      ) : (
+        <>
+          {/* Top Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         {[
           { label: 'Tests Attempted', value: totalTests.toString(), trend: '-', icon: <BarChart3 size={18} />, color: 'text-blue-600', bg: 'bg-blue-50' },
           { label: 'Average Score', value: `${avgScore}%`, trend: '-', icon: <TrendingUp size={18} />, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -273,6 +300,8 @@ export function AnalyticsScreen() {
         </div>
 
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function useCreatorSubmissions(status?: string) {
     },
     onError: (err) => {
       console.error("Failed to approve submission", err);
-      alert("Failed to approve");
+      console.warn("Failed to approve submission");
     },
   });
 
