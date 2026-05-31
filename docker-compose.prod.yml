@@ -110,8 +110,8 @@ services:
   # ─────────────────────────────────────────────────
   ranko-api:
     build:
-      context: ./ranko-api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./ranko-api/Dockerfile
       target: runner
     container_name: ranko-api
     restart: unless-stopped
@@ -179,8 +179,8 @@ services:
   # ─────────────────────────────────────────────────
   ranko-worker:
     build:
-      context: ./ranko-api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./ranko-api/Dockerfile
       target: runner
     container_name: ranko-worker
     restart: unless-stopped
@@ -223,8 +223,8 @@ services:
   # ─────────────────────────────────────────────────
   ranko-web:
     build:
-      context: ./ranko-web
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./ranko-web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
         NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
