@@ -56,6 +56,8 @@ jobs:
         run: npm ci
       - name: Generate Prisma Client
         run: npx prisma generate --schema=ranko-api/prisma/schema.prisma
+      - name: Build Shared
+        run: npm run build -w @ranko/shared
       - name: Build Workspaces
         run: npm run build --workspaces --if-present
 
