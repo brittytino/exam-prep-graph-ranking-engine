@@ -1,43 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/src/common/auth";
+import { db } from "@/src/common/db";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await requireSession(request, ["student", "creator", "admin"]);
     
-    // Mock notifications
-    const notifications = [
-      {
-        id: "notif_1",
-        title: "Test Results Available",
-        message: "Your results for 'Polity - Chapter 3' are ready. You scored 85%!",
-        type: "success",
-        isRead: false,
-        createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString()
-      },
-      {
-        id: "notif_2",
-        title: "Revision Reminder",
-        message: "You have 15 cards due for review today in your Revision Center.",
-        type: "info",
-        isRead: false,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString()
-      },
-      {
-        id: "notif_3",
-        title: "Subscription Expiring Soon",
-        message: "Your Premium plan expires in 3 days. Renew now to avoid interruption.",
-        type: "warning",
-        isRead: true,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString()
-      }
-    ];
+    // Fetch real notifications for the user
+    const notifications = await db`
+      SELECT id, title, body as message, type, is_read as "isRead", created_at as "createdAt", action_url as "actionUrl"
+      FROM notifications
+      WHERE user_id = ${session.sub}
+      ORDER BY created_at DESC
+      LIMIT 20
+    `;
+
+    const resultCount = await db`
+      SELECT COUNT(*) as count 
+      FROM notifications 
+      WHERE user_id = ${session.sub} AND is_read = false
+    ` as any[];
+    const count = resultCount[0]?.count || 0;
 
     return NextResponse.json({
       success: true,
       data: {
         notifications,
-        unreadCount: 2
+        unreadCount: parseInt(count as string, 10)
       }
     });
   } catch (error) {
