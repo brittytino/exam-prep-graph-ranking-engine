@@ -98,6 +98,7 @@ jobs:
           ADMIN_MAIL: admin@example.com
           APP_BASE_URL: http://localhost:3001
           WEB_BASE_URL: http://localhost:3000
+          SKIP_ENV_VALIDATION: "1"
         run: npm run build
 
   docker-health:

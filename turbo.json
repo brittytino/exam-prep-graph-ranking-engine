@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["SKIP_ENV_VALIDATION", "DATABASE_URL", "REDIS_URL", "RABBITMQ_URL", "JWT_SECRET", "ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "ADMIN_MAIL", "APP_BASE_URL", "WEB_BASE_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
