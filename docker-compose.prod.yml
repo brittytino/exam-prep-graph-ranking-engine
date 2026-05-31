@@ -127,7 +127,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
-      JWT_SECRET: ${JWT_SECRET:-ranko-jwt-master-secret-2025-prod-secure-key-minimum-48-chars}
+      JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-ranko@admin}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-$$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm}
@@ -197,7 +197,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
-      JWT_SECRET: ${JWT_SECRET:-ranko-jwt-master-secret-2025-prod-secure-key-minimum-48-chars}
+      JWT_SECRET: ${JWT_SECRET}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
@@ -243,7 +243,7 @@ services:
       HOSTNAME: "0.0.0.0"
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
       INTERNAL_API_URL: http://ranko-api:3001
-      JWT_SECRET: ${JWT_SECRET:-ranko-jwt-master-secret-2025-prod-secure-key-minimum-48-chars}
+      JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

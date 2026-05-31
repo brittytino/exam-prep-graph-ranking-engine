@@ -69,7 +69,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
-      JWT_SECRET: ${JWT_SECRET:-ranko-jwt-master-secret-2025-prod-secure-key-minimum-48-chars}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-do-not-use-in-prod}
       JWT_EXPIRES_IN: 7d
       ADMIN_USERNAME: ranko@admin
       ADMIN_PASSWORD_HASH: $$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm
@@ -82,6 +82,16 @@ services:
       - ./node_modules:/app/root_node_modules
     ports:
       - "${API_PORT:-3001}:3001"
+    develop:
+      watch:
+        - action: sync
+          path: ./ranko-api/src
+          target: /app/src
+        - action: sync
+          path: ./ranko-api/app
+          target: /app/app
+        - action: rebuild
+          path: ./ranko-api/package.json
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,7 +116,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
-      JWT_SECRET: ${JWT_SECRET:-ranko-jwt-master-secret-2025-prod-secure-key-minimum-48-chars}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-do-not-use-in-prod}
       ADMIN_USERNAME: ranko@admin
       ADMIN_PASSWORD_HASH: $$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm
       ADMIN_MAIL: prod.ranko@gmail.com
@@ -147,6 +157,16 @@ services:
       - ./node_modules:/app/root_node_modules
     ports:
       - "${WEB_PORT:-3000}:3000"
+    develop:
+      watch:
+        - action: sync
+          path: ./ranko-web/app
+          target: /app/app
+        - action: sync
+          path: ./ranko-web/components
+          target: /app/components
+        - action: rebuild
+          path: ./ranko-web/package.json
     depends_on:
       ranko-api:
         condition: service_started

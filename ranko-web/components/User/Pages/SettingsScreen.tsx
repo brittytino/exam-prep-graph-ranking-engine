@@ -22,6 +22,41 @@ export function SettingsScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
+  const [settings, setSettings] = useState({
+    locale: 'en',
+    whatsappOptIn: false,
+    marketingEmails: false,
+  });
+
+  React.useEffect(() => {
+    fetch('/api/user/settings')
+      .then(res => res.json())
+      .then(data => {
+        if (data.settings) {
+          setSettings({
+            locale: data.settings.locale || 'en',
+            whatsappOptIn: !!data.settings.whatsappOptIn,
+            marketingEmails: !!data.settings.marketingEmails
+          });
+        }
+      })
+      .catch(console.error);
+  }, []);
+
+  const updateSetting = async (key: string, value: any) => {
+    const newSettings = { ...settings, [key]: value };
+    setSettings(newSettings);
+    try {
+      await fetch('/api/user/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value })
+      });
+    } catch (e) {
+      console.error('Failed to update setting', e);
+    }
+  };
+
   const handleSaveProfile = async () => {
     if (!editName.trim()) return;
     setIsSaving(true);
@@ -353,53 +388,64 @@ export function SettingsScreen() {
         </div>
 
         {/* App Preferences */}
-        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-           <div className="flex items-center gap-3 text-orange-500 mb-8">
-              <Settings size={18} />
-              <h3 className="font-bold text-sm uppercase tracking-widest">App Preferences</h3>
-           </div>
-           
-           <div className="space-y-6">
-              <button className="w-full flex items-center justify-between group">
-                 <div className="flex items-center gap-4">
-                    <div className="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center">
-                       <Globe size={16} />
-                    </div>
-                    <span className="text-[11px] font-bold text-[#0F172A]">Language</span>
-                 </div>
-                 <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase">English</span>
-                    <ChevronRight size={16} className="text-gray-300 group-hover:text-blue-600" />
-                 </div>
-              </button>
+         <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <div className="flex items-center gap-3 text-orange-500 mb-8">
+               <Settings size={18} />
+               <h3 className="font-bold text-sm uppercase tracking-widest">App Preferences</h3>
+            </div>
+            
+            <div className="space-y-6">
+               <button 
+                 onClick={() => updateSetting('locale', settings.locale === 'en' ? 'ta' : 'en')}
+                 className="w-full flex items-center justify-between group"
+               >
+                  <div className="flex items-center gap-4">
+                     <div className="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center">
+                        <Globe size={16} />
+                     </div>
+                     <span className="text-[11px] font-bold text-[#0F172A]">Language</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                     <span className="text-[10px] font-bold text-gray-400 uppercase">{settings.locale === 'ta' ? 'Tamil' : 'English'}</span>
+                     <ChevronRight size={16} className="text-gray-300 group-hover:text-blue-600" />
+                  </div>
+               </button>
 
-              <button className="w-full flex items-center justify-between group">
-                 <div className="flex items-center gap-4">
-                    <div className="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center">
-                       <Moon size={16} />
-                    </div>
-                    <span className="text-[11px] font-bold text-[#0F172A]">Theme</span>
-                 </div>
-                 <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase">Light</span>
-                    <ChevronRight size={16} className="text-gray-300 group-hover:text-blue-600" />
-                 </div>
-              </button>
+               <button 
+                 onClick={() => updateSetting('whatsappOptIn', !settings.whatsappOptIn)}
+                 className="w-full flex items-center justify-between group"
+               >
+                  <div className="flex items-center gap-4">
+                     <div className="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center">
+                        <Type size={16} />
+                     </div>
+                     <span className="text-[11px] font-bold text-[#0F172A]">WhatsApp Updates</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                     <div className={`w-8 h-4 rounded-full transition-colors relative ${settings.whatsappOptIn ? 'bg-emerald-500' : 'bg-gray-200'}`}>
+                        <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${settings.whatsappOptIn ? 'left-4.5 right-0.5 translate-x-[14px]' : 'left-0.5'}`} />
+                     </div>
+                  </div>
+               </button>
 
-              <button className="w-full flex items-center justify-between group">
-                 <div className="flex items-center gap-4">
-                    <div className="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center">
-                       <Type size={16} />
-                    </div>
-                    <span className="text-[11px] font-bold text-[#0F172A]">Font Size</span>
-                 </div>
-                 <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase">Medium</span>
-                    <ChevronRight size={16} className="text-gray-300 group-hover:text-blue-600" />
-                 </div>
-              </button>
-           </div>
-        </div>
+               <button 
+                 onClick={() => updateSetting('marketingEmails', !settings.marketingEmails)}
+                 className="w-full flex items-center justify-between group"
+               >
+                  <div className="flex items-center gap-4">
+                     <div className="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 flex items-center justify-center">
+                        <Globe size={16} />
+                     </div>
+                     <span className="text-[11px] font-bold text-[#0F172A]">Marketing Emails</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                     <div className={`w-8 h-4 rounded-full transition-colors relative ${settings.marketingEmails ? 'bg-emerald-500' : 'bg-gray-200'}`}>
+                        <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${settings.marketingEmails ? 'left-4.5 right-0.5 translate-x-[14px]' : 'left-0.5'}`} />
+                     </div>
+                  </div>
+               </button>
+            </div>
+         </div>
 
       </div>
     </div>

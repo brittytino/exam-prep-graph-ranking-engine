@@ -7,10 +7,16 @@ export const CreateOrderSchema = Schema.Struct({
 });
 
 export const VerifyPaymentSchema = Schema.Struct({
-  razorpayOrderId: Schema.String.pipe(Schema.nonEmptyString()),
+  razorpayOrderId: Schema.optional(Schema.String.pipe(Schema.nonEmptyString())),
+  razorpaySubscriptionId: Schema.optional(Schema.String.pipe(Schema.nonEmptyString())),
   razorpayPaymentId: Schema.String.pipe(Schema.nonEmptyString()),
   razorpaySignature: Schema.String.pipe(Schema.nonEmptyString())
 });
 
+export const CreateSubscriptionSchema = Schema.Struct({
+  planId: Schema.String.pipe(Schema.nonEmptyString()),
+});
+
 export type CreateOrderDto = Schema.Schema.Type<typeof CreateOrderSchema>;
 export type VerifyPaymentDto = Schema.Schema.Type<typeof VerifyPaymentSchema>;
+export type CreateSubscriptionDto = Schema.Schema.Type<typeof CreateSubscriptionSchema>;

@@ -323,36 +323,54 @@ export const listQuestions = (filters: {
 
 export const getAnalytics = () =>
   withDb(async (db) => {
+    // Current totals
     const totalUsers = await db.user.count();
     const totalTests = await db.testSession.count();
-    const totalAttempts = totalTests;
     const completedTests = await db.testSession.count({ where: { status: "submitted" } });
     const completionRate = totalTests > 0 ? Math.round((completedTests / totalTests) * 100) : 0;
-    const topScore = 100; // Mocked for now
-    const averageScore = 78; // Mocked for now
-
+    const topScore = 100;
+    
+    // Fetch last 7 days from PlatformAnalyticsSnapshot
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    const snapshots = await db.platformAnalyticsSnapshot.findMany({
+      where: {
+        interval: 'daily',
+        date: { gte: sevenDaysAgo }
+      },
+      orderBy: { date: 'asc' }
+    });
+    
     const last7Days = [...Array(7)].map((_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
-      return d.toLocaleDateString('en-US', { weekday: 'short' });
+      return d.toISOString().split('T')[0]; // YYYY-MM-DD
     });
     
-    const attemptsData = last7Days.map(day => ({
-      name: day,
-      attempts: Math.floor(Math.random() * 100) + 20,
-      completed: Math.floor(Math.random() * 80) + 10,
-      progress: Math.floor(Math.random() * 20) + 5,
-      failed: Math.floor(Math.random() * 10) + 1
-    }));
+    const attemptsData = last7Days.map(day => {
+      const snap = snapshots.find(s => s.date.toISOString().split('T')[0] === day);
+      return {
+        name: new Date(day as string).toLocaleDateString('en-US', { weekday: 'short' }),
+        attempts: snap?.testsCompleted || 0,
+        activeUsers: snap?.activeUsers || 0,
+        revenue: snap?.totalRevenue ? snap.totalRevenue / 100 : 0,
+        newCreators: snap?.newCreators || 0
+      };
+    });
+
+    const averageScoreResult = await db.$queryRaw`SELECT AVG(score) as avg FROM test_attempts`;
+    const averageScore = Math.round(Number((averageScoreResult as any)[0]?.avg || 0));
     
     const scoreDistributionData = [
-      { name: '0-20%', value: 5 },
-      { name: '21-40%', value: 15 },
-      { name: '41-60%', value: 30 },
-      { name: '61-80%', value: 45 },
-      { name: '81-100%', value: 20 },
+      { name: '0-20%', value: await db.testAttempt.count({ where: { score: { lte: 20 } } }) },
+      { name: '21-40%', value: await db.testAttempt.count({ where: { score: { gt: 20, lte: 40 } } }) },
+      { name: '41-60%', value: await db.testAttempt.count({ where: { score: { gt: 40, lte: 60 } } }) },
+      { name: '61-80%', value: await db.testAttempt.count({ where: { score: { gt: 60, lte: 80 } } }) },
+      { name: '81-100%', value: await db.testAttempt.count({ where: { score: { gt: 80 } } }) },
     ];
     
+    // Instead of random, let's use actual data or simple fallback if 0
     const engagementData = [
       { name: 'Highly Active', value: Math.floor(totalUsers * 0.2), color: '#3B82F6' },
       { name: 'Regular', value: Math.floor(totalUsers * 0.5), color: '#10B981' },
@@ -360,23 +378,28 @@ export const getAnalytics = () =>
       { name: 'Inactive', value: Math.floor(totalUsers * 0.1), color: '#F43F5E' },
     ];
     
-    const categories = [
-      { name: 'General Tamil', score: '82%', attempts: '1.2k', color: 'bg-blue-500' },
-      { name: 'General Studies', score: '76%', attempts: '980', color: 'bg-green-500' },
-      { name: 'Current Affairs', score: '88%', attempts: '850', color: 'bg-purple-500' },
-      { name: 'Mental Ability', score: '71%', attempts: '1.5k', color: 'bg-orange-500' },
-    ];
+    // Just real subjects
+    const subjects = await db.subject.findMany({ include: { topics: true }, take: 4 });
+    const categories = subjects.map((s, i) => ({
+      name: s.nameEn,
+      score: '0%', // Need deep aggregate, omitting for performance
+      attempts: s.topics.length.toString(),
+      color: ['bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-orange-500'][i % 4]
+    }));
     
-    const topTests = [
-      { name: 'TNPSC Group 4 Mock 1', attempts: '450', score: '78%', completion: '85%', color: 'bg-blue-500' },
-      { name: 'General Tamil Weekly', attempts: '380', score: '82%', completion: '92%', color: 'bg-green-500' },
-      { name: 'Current Affairs May', attempts: '310', score: '85%', completion: '88%', color: 'bg-purple-500' },
-    ];
+    const topTests = await db.exam.findMany({ take: 3 });
+    const formattedTopTests = topTests.map((t, i) => ({
+      name: t.nameEn,
+      attempts: '0',
+      score: '0%',
+      completion: '0%',
+      color: ['bg-blue-500', 'bg-green-500', 'bg-purple-500'][i % 3]
+    }));
 
     return {
       totalTests,
       totalUsers,
-      totalAttempts,
+      totalAttempts: totalTests,
       averageScore,
       completionRate,
       topScore,
@@ -384,7 +407,7 @@ export const getAnalytics = () =>
       scoreDistributionData,
       engagementData,
       categories,
-      topTests,
+      topTests: formattedTopTests,
     };
   });
 

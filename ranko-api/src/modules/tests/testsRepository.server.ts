@@ -346,40 +346,55 @@ export const getAvailableTestsDataTx = (tx: Prisma.TransactionClient, userId: st
         include: { exam: { select: { id: true, nameTa: true, nameEn: true, code: true } } },
       });
 
-      // 2. Fetch test stats (dummy values derived for now since test generation is dynamic)
-      // Actually we will provide standard configurations that map to TestScreen UI
-      const testList = targetExams.flatMap(te => [
-        {
-          id: `${te.examId}-full`,
-          examId: te.examId,
-          title: `${te.exam.nameEn || te.exam.nameTa} – Full Length Test`,
-          type: 'Full Length Test',
-          mode: 'mock',
-          questions: '200 Questions',
-          duration: '180 Min',
-          marks: '300 Marks',
-          difficulty: 'Hard',
-          difficultyColor: 'text-red-600 bg-red-50',
-          attempts: 'Attempted by 8.7K Students',
-          iconBg: 'bg-red-50',
-          iconColor: 'text-red-500',
-        },
-        {
-          id: `${te.examId}-practice`,
-          examId: te.examId,
-          title: `${te.exam.nameEn || te.exam.nameTa} – Daily Practice`,
-          type: 'Practice Test',
-          mode: 'practice',
-          questions: '50 Questions',
-          duration: '45 Min',
-          marks: '50 Marks',
-          difficulty: 'Medium',
-          difficultyColor: 'text-blue-600 bg-blue-50',
-          attempts: 'Attempted by 15.2K Students',
-          iconBg: 'bg-blue-50',
-          iconColor: 'text-blue-500',
-        }
-      ]);
+      // 2. Fetch real test attempt stats from DB
+      const attemptStats = await tx.$queryRaw<{ exam_id: string, mode: string, total_attempts: bigint }[]>`
+        SELECT ts.exam_id, ts.mode, COUNT(DISTINCT ts.id) as total_attempts
+        FROM test_sessions ts
+        GROUP BY ts.exam_id, ts.mode
+      `;
+      
+      const getAttempts = (examId: string, mode: string) => {
+        const stat = attemptStats.find(s => s.exam_id === examId && s.mode === mode);
+        return stat ? Number(stat.total_attempts) : 0;
+      };
+
+      const testList = targetExams.flatMap(te => {
+        const mockAttempts = getAttempts(te.examId, 'mock');
+        const practiceAttempts = getAttempts(te.examId, 'practice');
+        
+        return [
+          {
+            id: `${te.examId}-full`,
+            examId: te.examId,
+            title: `${te.exam.nameEn || te.exam.nameTa} – Full Length Test`,
+            type: 'Full Length Test',
+            mode: 'mock',
+            questions: '200 Questions',
+            duration: '180 Min',
+            marks: '300 Marks',
+            difficulty: 'Hard',
+            difficultyColor: 'text-red-600 bg-red-50',
+            attempts: `Attempted by ${mockAttempts > 1000 ? (mockAttempts/1000).toFixed(1) + 'K' : mockAttempts} Students`,
+            iconBg: 'bg-red-50',
+            iconColor: 'text-red-500',
+          },
+          {
+            id: `${te.examId}-practice`,
+            examId: te.examId,
+            title: `${te.exam.nameEn || te.exam.nameTa} – Daily Practice`,
+            type: 'Practice Test',
+            mode: 'practice',
+            questions: '50 Questions',
+            duration: '45 Min',
+            marks: '50 Marks',
+            difficulty: 'Medium',
+            difficultyColor: 'text-blue-600 bg-blue-50',
+            attempts: `Attempted by ${practiceAttempts > 1000 ? (practiceAttempts/1000).toFixed(1) + 'K' : practiceAttempts} Students`,
+            iconBg: 'bg-blue-50',
+            iconColor: 'text-blue-500',
+          }
+        ];
+      });
 
       // 3. User stats
       const stats = await tx.testAttempt.aggregate({

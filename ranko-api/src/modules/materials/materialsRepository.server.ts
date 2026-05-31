@@ -128,7 +128,7 @@ export const checkUserAccess = (
   materialId: string
 ): Effect.Effect<boolean, DatabaseError, Database> =>
   withDb(async (db) => {
-    const [purchase, subscription] = await Promise.all([
+    const [purchase, subscription, user, material] = await Promise.all([
       db.purchase.findFirst({
         where: { userId, itemType: "material", itemId: materialId, status: "paid" },
         select: { id: true },
@@ -137,7 +137,19 @@ export const checkUserAccess = (
         where: { userId, status: "active", expiresAt: { gt: new Date() } },
         select: { id: true },
       }),
+      db.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+      db.material.findUnique({
+        where: { id: materialId },
+        select: { creatorId: true },
+      }),
     ]);
+
+    if (user?.role === "admin" || material?.creatorId === userId) {
+      return true;
+    }
 
     return !!(purchase ?? subscription);
   });

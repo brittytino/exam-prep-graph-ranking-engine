@@ -9,18 +9,22 @@ export const CreateOrderRequestSchema = Schema.Struct({
 export type CreateOrderDto = Schema.Schema.Type<typeof CreateOrderRequestSchema>;
 
 export const VerifyPaymentRequestSchema = Schema.Struct({
-  razorpayOrderId: Schema.String,
+  razorpayOrderId: Schema.optional(Schema.String),
   razorpayPaymentId: Schema.String,
   razorpaySignature: Schema.String,
+  razorpaySubscriptionId: Schema.optional(Schema.String),
 });
 
 export type VerifyPaymentDto = Schema.Schema.Type<typeof VerifyPaymentRequestSchema>;
 
 export const CreateOrderResponseSchema = Schema.Struct({
-  orderId: Schema.String,
-  amount: Schema.Number,
-  currency: Schema.String,
-  keyId: Schema.String,
+  orderId: Schema.optional(Schema.String),
+  amount: Schema.optional(Schema.Number),
+  currency: Schema.optional(Schema.String),
+  keyId: Schema.optional(Schema.String),
+  key: Schema.optional(Schema.String),
+  isSubscription: Schema.optional(Schema.Boolean),
+  subscriptionId: Schema.optional(Schema.String),
 });
 
 export const VerifyPaymentResponseSchema = Schema.Struct({

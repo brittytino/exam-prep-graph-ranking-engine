@@ -125,9 +125,15 @@ export function AdminTransactions() {
                            <th className="px-8 py-5 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50">
+                       <tbody className="divide-y divide-gray-50">
                         {loading && <tr><td colSpan={10} className="text-center py-4 text-gray-400">Loading...</td></tr>}
-                        {!loading && transactions.map((item, i) => (
+                        {!loading && transactions.map((item, i) => {
+                          const date = item.createdAt || new Date().toISOString();
+                          const amount = item.amountPaise || 0;
+                          const email = item.user?.email || 'unknown@example.com';
+                          const name = item.user?.fullName || 'Unknown';
+                          
+                          return (
                           <tr 
                             key={item.id} 
                             onClick={() => setSelectedTxn(item)}
@@ -135,40 +141,47 @@ export function AdminTransactions() {
                           >
                              <td className="px-8 py-5 font-black text-gray-400">{item.id.substring(0,6)}</td>
                              <td className="px-4 py-5">
-                                <p className="font-bold text-gray-900 leading-tight">{format(new Date(item.created_at), 'MMM dd, yyyy')}</p>
-                                <p className="text-[10px] text-gray-400 font-bold">{format(new Date(item.created_at), 'hh:mm a')}</p>
+                                <p className="font-bold text-gray-900 leading-tight">{format(new Date(date), 'MMM dd, yyyy')}</p>
+                                <p className="text-[10px] text-gray-400 font-bold">{format(new Date(date), 'hh:mm a')}</p>
                              </td>
                              <td className="px-8 py-5">
-                                <span className="font-black text-gray-900 uppercase tracking-tight">{item.coupon_id ? item.coupon_id.substring(0,8) : '—'}</span>
+                                <span className="font-black text-gray-900 uppercase tracking-tight">{item.metadata?.couponCode || '—'}</span>
                              </td>
                              <td className="px-8 py-5">
                                 <div className="flex items-center gap-3">
-                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${item.user_email}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
+                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
                                    <div>
-                                      <p className="font-bold text-gray-900">{item.user_email?.split('@')[0] || 'Unknown'}</p>
-                                      <p className="text-[10px] text-gray-400 font-bold">{item.user_email}</p>
+                                      <p className="font-bold text-gray-900">{name}</p>
+                                      <p className="text-[10px] text-gray-400 font-bold">{email}</p>
                                    </div>
                                 </div>
                              </td>
                              <td className="px-8 py-5 text-center">
-                                <span className="font-black text-gray-900 uppercase tracking-tighter">{item.provider_order_id}</span>
+                                <p className="font-bold text-gray-900 leading-tight">#{item.referenceId || item.id.substring(0,8)}</p>
                              </td>
                              <td className="px-8 py-5">
-                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-blue-50 text-blue-600`}>{item.item_type}</span>
+                                <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${item.metadata?.couponCode ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-100 text-gray-600'}`}>
+                                   {item.metadata?.couponCode ? 'Discounted' : 'Standard'}
+                                </span>
                              </td>
-                             <td className="px-8 py-5 font-black text-gray-900">₹{item.amount_paise / 100}</td>
+                             <td className="px-8 py-5">
+                                <p className="font-black text-gray-900 leading-none mb-1">₹{amount / 100}</p>
+                                {item.metadata?.discountAmount && <p className="text-[10px] text-green-600 font-bold uppercase">-₹{(item.metadata.discountAmount || 0) / 100} off</p>}
+                             </td>
                              <td className="px-8 py-5 text-center">
-                                <StatusBadge status={item.status === 'captured' || item.status === 'completed' ? 'Completed' : item.status === 'refunded' ? 'Refunded' : 'Failed'} />
+                                <StatusBadge status={item.status === 'paid' || item.status === 'captured' ? 'Completed' : (item.status === 'failed' ? 'Failed' : 'Pending')} />
                              </td>
-                             <td className="px-8 py-5 font-bold text-gray-600">Razorpay</td>
+                             <td className="px-8 py-5">
+                                <span className="font-bold text-gray-600 text-xs">{item.paymentMethod || 'Razorpay'}</span>
+                             </td>
                              <td className="px-8 py-5 text-right">
-                                <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                   <button className="p-2 text-gray-300 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"><Eye size={16} /></button>
-                                   <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all"><MoreVertical size={16} /></button>
-                                </div>
+                                <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all">
+                                   <MoreVertical size={16} />
+                                </button>
                              </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                    </table>
                 </div>

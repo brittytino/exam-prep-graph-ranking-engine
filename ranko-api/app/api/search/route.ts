@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { searchContent, getAutocompleteSuggestions } from "@/src/modules/search/service";
 import { ok, fail } from "@/src/common/http";
 import { assertRateLimit, RATE_LIMITS } from "@/src/common/rate-limit";
+import { getSessionFromRequest } from "@/src/common/auth";
+import { prisma as db } from "@/src/common/prisma";
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,6 +31,13 @@ export async function GET(request: NextRequest) {
     }
 
     const result = await searchContent({ query, language, examId, scope, page, pageSize });
+
+    if (!autocomplete) {
+      const session = await getSessionFromRequest(request);
+      if (session?.sub) {
+        // Search history logging is disabled because searchHistory model was removed for production hardening
+      }
+    }
 
     return ok({
       items: result.items,

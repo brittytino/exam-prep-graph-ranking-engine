@@ -10,6 +10,7 @@ import {
 import { usePayments } from '@/features/payments/usePayments';
 import { useTransactions } from '@/features/payments/useTransactions';
 import { usePlans } from '@/features/payments/usePlans';
+import { useSubscriptions } from '@/features/payments/useSubscriptions';
 
 const defaultFeatures = [
    { text: 'Access to Premium Materials', included: true },
@@ -41,7 +42,9 @@ export function PaymentsScreen() {
    const { checkout, isProcessing, error } = usePayments();
    const { data: transactionsData, isLoading: isLoadingTx } = useTransactions();
    const { data: plansData, isLoading: isLoadingPlans } = usePlans();
+   const { data: subsData, cancelSubscription, isCancelling } = useSubscriptions();
    
+   const activeSubscription = subsData?.subscriptions?.find((s: any) => s.status === 'active');
    const transactionsList = transactionsData?.transactions || [];
 
    const renderPlans = () => {
@@ -218,7 +221,15 @@ export function PaymentsScreen() {
                                     <span className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase ${statusColor}`}>{tx.status}</span>
                                  </td>
                                  <td className="px-6 py-4">
-                                    <button className="text-blue-600 hover:text-blue-700 transition-colors"><Download size={18} /></button>
+                                    <a 
+                                      href={`/api/wallet/invoice?transactionId=${tx.id}`} 
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-blue-600 hover:text-blue-700 transition-colors inline-block"
+                                      title="Download Invoice"
+                                    >
+                                      <Download size={18} />
+                                    </a>
                                  </td>
                               </tr>
                            );
@@ -234,6 +245,40 @@ export function PaymentsScreen() {
 
          {/* Sidebar Content */}
          <div className="w-full lg:w-[400px] space-y-6">
+
+            {/* Active Subscription */}
+            {activeSubscription && (
+               <div className="bg-white rounded-3xl p-6 border-2 border-blue-600 shadow-xl shadow-blue-500/10">
+                  <div className="flex items-center justify-between mb-4">
+                     <div className="flex items-center gap-3 text-blue-600">
+                        <Award size={20} />
+                        <h3 className="font-bold text-sm uppercase tracking-widest">Active Plan</h3>
+                     </div>
+                     <span className="px-3 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase rounded-full">Active</span>
+                  </div>
+                  <h4 className="text-xl font-bold text-[#0F172A]">{activeSubscription.plan?.title_en || 'Premium Plan'}</h4>
+                  <p className="text-xs text-gray-500 font-medium mt-1">Renews on {new Date(activeSubscription.expiresAt).toLocaleDateString()}</p>
+                  
+                  <div className="mt-6 flex gap-3">
+                     <button className="flex-1 bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold hover:bg-blue-700 transition-all">
+                        Upgrade
+                     </button>
+                     {activeSubscription.autoRenew && (
+                       <button 
+                         onClick={() => {
+                           if (confirm('Are you sure you want to cancel your subscription? You will retain access until the end of your billing cycle.')) {
+                              cancelSubscription(activeSubscription.id);
+                           }
+                         }}
+                         disabled={isCancelling}
+                         className="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl text-xs font-bold hover:bg-red-100 transition-all disabled:opacity-50"
+                       >
+                          {isCancelling ? 'Cancelling...' : 'Cancel'}
+                       </button>
+                     )}
+                  </div>
+               </div>
+            )}
 
             {/* Wallet Balance */}
             <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">

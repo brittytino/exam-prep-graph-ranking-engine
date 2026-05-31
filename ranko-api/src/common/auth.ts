@@ -80,6 +80,25 @@ export async function requireSession(request: NextRequest, allowedRoles?: UserRo
   const session = await getSessionFromRequest(request);
   if (!session) throw new Error("Unauthorized");
 
+  // CSRF Protection for state-changing requests
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    const referer = request.headers.get("referer");
+    const requestOrigin = origin || (referer ? new URL(referer).origin : null);
+    
+    if (requestOrigin) {
+      try {
+        const allowedOrigins = [new URL(env.APP_BASE_URL).origin, new URL(env.WEB_BASE_URL).origin];
+        if (!allowedOrigins.includes(requestOrigin)) {
+          throw new Error("CSRF check failed: Invalid Origin");
+        }
+      } catch (e) {
+        // Fallback if URL parsing fails
+        if (e instanceof Error && e.message.includes('CSRF')) throw e;
+      }
+    }
+  }
+
   if (allowedRoles && allowedRoles.length > 0) {
     // Check live profile role — more reliable than JWT
     const profile = await getProfileFromSession(session.sub);

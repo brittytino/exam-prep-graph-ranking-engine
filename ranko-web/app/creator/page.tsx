@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { CreatorDashboard } from '@/components/Creator/Pages/CreatorDashboard';
+import dynamic from 'next/dynamic';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+
+const CreatorDashboard = dynamic(
+  () => import('@/components/Creator/Pages/CreatorDashboard').then(mod => mod.CreatorDashboard),
+  { loading: () => <LoadingSkeleton /> }
+);
 import { useCreatorOnboarding } from '@/features/creator/useCreatorOnboarding';
 import { useRouter } from 'next/navigation';
 

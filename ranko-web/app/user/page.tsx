@@ -1,4 +1,10 @@
-import { UserDashboard } from '@/components/User/Pages/UserDashboard';
+import dynamic from 'next/dynamic';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+
+const UserDashboard = dynamic(
+  () => import('@/components/User/Pages/UserDashboard').then(mod => mod.UserDashboard),
+  { loading: () => <LoadingSkeleton /> }
+);
 
 export default function DashboardPage() {
   return <UserDashboard />;

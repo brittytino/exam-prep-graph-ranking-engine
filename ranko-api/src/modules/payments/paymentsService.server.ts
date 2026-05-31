@@ -6,6 +6,7 @@ import { getCache, setCache, delCache } from "@/src/common/redis.server";
 import { withTransaction } from "@/src/common/prisma.server";
 import { enqueueEmail } from "@/src/jobs/queues";
 import { creditWalletEffect } from "@/src/modules/wallet/walletService.server";
+import { recordLedgerEntryTx } from "@/src/modules/ledger/service";
 import * as Repo from "./paymentsRepository.server";
 import {
   InvalidPaymentAmountError,
@@ -87,13 +88,86 @@ export const createOrderEffect = (userId: string, opts: CreateOrderDto) =>
     return { orderId: order.id, amount, currency: "INR", key: process.env["RAZORPAY_KEY_ID"] };
   });
 
+export const createSubscriptionEffect = (userId: string, opts: { planId: string }) =>
+  Effect.gen(function* () {
+    const plan = yield* Repo.getPlan(opts.planId);
+    if (!plan) return yield* Effect.fail(new ItemNotFoundError({ message: "Plan not found" }));
+    if (plan.amountPaise <= 0) return yield* Effect.fail(new InvalidPaymentAmountError({ message: "Free plan cannot be subscribed" }));
+
+    const razorpay = getRazorpayClient();
+    let meta = plan.metadataJson as any;
+    let rzpPlanId = meta?.razorpayPlanId;
+
+    if (!rzpPlanId) {
+      const rzpPlan = yield* Effect.tryPromise({
+        try: () =>
+          razorpay.plans.create({
+            item: {
+              name: plan.titleEn,
+              amount: plan.amountPaise,
+              currency: "INR",
+              description: `Subscription for ${plan.titleEn}`
+            },
+            period: plan.durationDays === 30 ? "monthly" : plan.durationDays === 365 ? "yearly" : "daily",
+            interval: plan.durationDays === 30 || plan.durationDays === 365 ? 1 : plan.durationDays
+          }),
+        catch: (e) => new RazorpayError({ message: "Failed to create Razorpay plan", details: e })
+      });
+      rzpPlanId = rzpPlan.id;
+      
+      yield* Effect.tryPromise(() => {
+        const { db } = require("@/src/common/db");
+        return db`UPDATE pricing_plans SET metadata_json = metadata_json || ${JSON.stringify({ razorpayPlanId: rzpPlanId })}::jsonb WHERE id = ${plan.id}::UUID`;
+      });
+    }
+
+    const subscription = yield* Effect.tryPromise({
+      try: () =>
+        razorpay.subscriptions.create({
+          plan_id: rzpPlanId,
+          total_count: 120, // 10 years if monthly
+          customer_notify: 1,
+          notes: { userId, planId: plan.id }
+        }),
+      catch: (e) => new RazorpayError({ message: "Failed to create Razorpay subscription", details: e })
+    });
+
+    // Create a transaction row for tracking the subscription creation intent
+    yield* Repo.createTransaction({
+      userId,
+      provider: "razorpay",
+      providerOrderId: subscription.id,
+      itemType: "subscription",
+      itemId: plan.id,
+      amountPaise: plan.amountPaise,
+      currency: "INR",
+      status: "created",
+      metadataJson: { subscriptionId: subscription.id, planId: plan.id },
+    });
+
+    return { subscriptionId: subscription.id, key: process.env["RAZORPAY_KEY_ID"] };
+  });
+
 export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
   Effect.gen(function* () {
-    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = opts;
+    const { razorpayOrderId, razorpaySubscriptionId, razorpayPaymentId, razorpaySignature } = opts;
+
+    let payload = "";
+    let providerOrderId = "";
+
+    if (razorpaySubscriptionId) {
+      payload = `${razorpayPaymentId}|${razorpaySubscriptionId}`;
+      providerOrderId = razorpaySubscriptionId;
+    } else if (razorpayOrderId) {
+      payload = `${razorpayOrderId}|${razorpayPaymentId}`;
+      providerOrderId = razorpayOrderId;
+    } else {
+      return yield* Effect.fail(new InvalidSignatureError({ message: "Missing order or subscription ID" }));
+    }
 
     const expectedSignature = crypto
       .createHmac("sha256", Redacted.value(env.RAZORPAY_KEY_SECRET))
-      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+      .update(payload)
       .digest("hex");
 
     const sigBuffer = Buffer.from(razorpaySignature);
@@ -123,7 +197,7 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
 
     try {
       const result = yield* withTransaction<{ alreadyProcessed: boolean; transactionId: string; itemType: string; itemId?: string; amountPaise: number; }, ItemNotFoundError>(async (tx) => {
-        const rows = await Repo.getTransactionForUpdateTx(tx, razorpayOrderId, userId);
+        const rows = await Repo.getTransactionForUpdateTx(tx, providerOrderId, userId);
         if (!rows.length) throw new ItemNotFoundError({ message: "Transaction not found" });
         const txRow = rows[0]!;
 
@@ -141,7 +215,45 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
             const creatorAmount = Math.floor((txRow.amount_paise * env.CREATOR_REVENUE_SPLIT_BPS) / 10000);
             const platformAmount = txRow.amount_paise - creatorAmount;
             await Repo.createCreatorEarningsTx(tx, creatorRows[0]!.creator_id, txRow.id, txRow.item_id, txRow.amount_paise, creatorAmount, platformAmount);
+            await recordLedgerEntryTx(tx, {
+              transactionId: txRow.id,
+              debitAccountCode: 'ASSET:RAZORPAY',
+              creditAccountCode: 'REVENUE:MATERIAL',
+              amountPaise: platformAmount,
+              description: `Platform revenue split for material ${txRow.item_id}`
+            });
+            await recordLedgerEntryTx(tx, {
+              transactionId: txRow.id,
+              debitAccountCode: 'ASSET:RAZORPAY',
+              creditAccountCode: 'LIABILITY:CREATOR_EARNINGS',
+              amountPaise: creatorAmount,
+              description: `Creator earning split for material ${txRow.item_id}`
+            });
+          } else {
+            await recordLedgerEntryTx(tx, {
+              transactionId: txRow.id,
+              debitAccountCode: 'ASSET:RAZORPAY',
+              creditAccountCode: 'REVENUE:MATERIAL',
+              amountPaise: txRow.amount_paise,
+              description: `Material purchase revenue ${txRow.item_id}`
+            });
           }
+        } else if (txRow.item_type === "wallet_topup") {
+          await recordLedgerEntryTx(tx, {
+            transactionId: txRow.id,
+            debitAccountCode: 'ASSET:RAZORPAY',
+            creditAccountCode: 'LIABILITY:USER_WALLET',
+            amountPaise: txRow.amount_paise,
+            description: `Wallet topup`
+          });
+        } else if (txRow.item_type === "subscription") {
+          await recordLedgerEntryTx(tx, {
+            transactionId: txRow.id,
+            debitAccountCode: 'ASSET:RAZORPAY',
+            creditAccountCode: 'REVENUE:SUBSCRIPTION',
+            amountPaise: txRow.amount_paise,
+            description: `Subscription revenue for plan ${txRow.item_id}`
+          });
         }
 
         return { alreadyProcessed: false, transactionId: txRow.id, itemType: txRow.item_type, itemId: txRow.item_id, amountPaise: txRow.amount_paise };
@@ -156,9 +268,9 @@ export const verifyPaymentEffect = (userId: string, opts: VerifyPaymentDto) =>
             idempotencyKey: `topup_${razorpayPaymentId}`,
             referenceId: result.transactionId,
             referenceType: "transaction",
-            metadata: { orderId: razorpayOrderId, paymentId: razorpayPaymentId },
+            metadata: { providerOrderId, paymentId: razorpayPaymentId },
           });
-        } else if (result.itemType === "plan") {
+        } else if (result.itemType === "subscription") {
           const plan = yield* Repo.getPlan(result.itemId as string);
           if (plan) {
             const now = new Date();

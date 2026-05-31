@@ -10,7 +10,7 @@ coverage/
 .env
 .env.local
 .env.*.local
-.env.example
+
 # Logs
 *.log
 
@@ -28,3 +28,6 @@ build/
 
 # Misc
 .DS_Store
+.turbo
+playwright-report/
+test-results/

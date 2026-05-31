@@ -1,4 +1,4 @@
-import { Worker, Job } from 'bullmq';
+import { Worker, Job, Queue } from 'bullmq';
 import { createRedisConnection, QUEUE_NAMES, EmailJobData, PaymentJobData, LeaderboardJobData, StreakJobData, ReferralJobData, SubscriptionJobData, enqueueEmail, initCron } from '@/src/jobs/queues';
 import { calculateSpacedRepetitionEffect } from '@/src/modules/intelligence/intelligenceService.server';
 import { Effect } from 'effect';
@@ -10,6 +10,9 @@ import { env } from '@/src/config/env';
 import { createLogger } from '@/src/common/logger';
 import { getRedis } from '@/src/common/redis';
 import http from 'http';
+import { snapshotWorker } from '@/src/modules/analytics/snapshotWorker';
+import { reportWorker } from '@/src/modules/reports/reportWorker';
+import { newsletterWorker } from '@/src/modules/newsletters/newsletterWorker';
 
 const log = createLogger('queue-worker');
 
@@ -408,10 +411,55 @@ const referralWorker = new Worker(
 const paymentWorker = new Worker(
   QUEUE_NAMES.PAYMENT,
   async (job: Job<PaymentJobData>) => {
-    const { paymentId, orderId, userId, amountPaise, itemType, itemId, rawPayload } = job.data;
-    log.info({ paymentId, orderId, userId, amountPaise, itemType, itemId }, 'Processing payment captured event');
+    const { paymentId, orderId, userId, amountPaise, itemType, itemId, rawPayload, eventType } = job.data;
+    log.info({ paymentId, orderId, userId, amountPaise, itemType, itemId, eventType }, 'Processing payment event');
 
     await prisma.$transaction(async (tx) => {
+      if (eventType.startsWith('subscription.')) {
+        const subId = orderId; // We mapped subscription ID to orderId in webhookService
+        const subscription = await tx.subscription.findFirst({
+          where: { transaction: { metadataJson: { path: ['subscriptionId'], equals: subId } } },
+          include: { plan: true, transaction: true }
+        });
+
+        if (!subscription) return log.warn({ subId }, 'Subscription not found for webhook');
+
+        if (eventType === 'subscription.charged') {
+          // Calculate new expiry
+          const durationDays = subscription.plan?.durationDays ?? 30;
+          const expiresAt = new Date();
+          expiresAt.setDate(expiresAt.getDate() + durationDays);
+
+          await tx.subscription.update({
+            where: { id: subscription.id },
+            data: { status: 'active', expiresAt }
+          });
+
+          // Create a fresh transaction for this recurring charge
+          const txId = await tx.transaction.create({
+            data: {
+              userId: subscription.userId,
+              provider: 'razorpay',
+              providerOrderId: subId, // Technically this is the sub ID, but we need a unique payment row
+              providerPaymentId: paymentId,
+              itemType: 'plan',
+              itemId: subscription.planId,
+              amountPaise,
+              currency: 'INR',
+              status: 'paid',
+              paidAt: new Date(),
+              metadataJson: rawPayload as Prisma.InputJsonValue,
+            },
+          });
+        } else if (eventType === 'subscription.cancelled' || eventType === 'subscription.halted') {
+          await tx.subscription.update({
+            where: { id: subscription.id },
+            data: { status: 'cancelled', cancelledAt: new Date() }
+          });
+        }
+        return;
+      }
+
       let transaction = await tx.transaction.findUnique({
         where: { provider_providerOrderId: { provider: 'razorpay', providerOrderId: orderId } },
       });
@@ -641,7 +689,53 @@ const cronWorker = new Worker(
       const runnable = Effect.provide(calculateSpacedRepetitionEffect(), DatabaseLive);
       await Effect.runPromise(runnable);
       log.info('Finished calculateSpacedRepetitionEffect');
+    } else if (job.name === 'update_analytics_snapshots') {
+      log.info('Triggering analytics snapshot aggregation');
+      await new Queue(QUEUE_NAMES.ANALYTICS, { connection: redisConnection }).add('generate_snapshots', {});
     }
+  },
+  { connection: redisConnection, concurrency: 1 }
+);
+
+// ─── Analytics Queue Worker ──────────────────────────────────────────────────
+
+const analyticsWorker = new Worker(
+  QUEUE_NAMES.ANALYTICS,
+  async (job: Job) => {
+    log.info('Running Analytics Snapshot Generator');
+    
+    await prisma.$transaction(async (tx) => {
+      // 1. Generate Platform Analytics Snapshot
+      const today = new Date();
+      today.setUTCHours(0,0,0,0);
+      
+      const totalUsers = await tx.user.count();
+      const activeUsers = await tx.userStreak.count({ where: { currentStreak: { gt: 0 } } });
+      const totalTestsCompleted = await tx.testSession.count({ where: { status: 'submitted' } });
+      const revenue = await tx.transaction.aggregate({
+        where: { status: 'paid' },
+        _sum: { amountPaise: true }
+      });
+
+      await tx.platformAnalyticsSnapshot.upsert({
+        where: { date_interval: { date: today, interval: 'daily' } },
+        update: {
+          activeUsers: activeUsers,
+          totalRevenue: revenue._sum.amountPaise || 0,
+          testsCompleted: totalTestsCompleted,
+        },
+        create: {
+          date: today,
+          interval: 'daily',
+          activeUsers: activeUsers,
+          totalRevenue: revenue._sum.amountPaise || 0,
+          testsCompleted: totalTestsCompleted,
+          newCreators: 0
+        }
+      });
+      
+      log.info('Platform analytics snapshot generated');
+    });
   },
   { connection: redisConnection, concurrency: 1 }
 );
@@ -676,6 +770,7 @@ process.on('SIGTERM', async () => {
     notificationsWorker.close(),
     subscriptionWorker.close(),
     cronWorker.close(),
+    analyticsWorker.close(),
   ]);
   await redisConnection.quit();
   log.info('BullMQ workers shutdown complete.');

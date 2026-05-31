@@ -32,19 +32,17 @@ export function usePayments() {
       }
 
       // 3. Open Razorpay Checkout
-      const options = {
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency,
+      const options: any = {
+        key: order.keyId || order.key,
         name: "Ranko",
         description: "Ranko Payment",
-        order_id: order.orderId,
         handler: async function (response: any) {
           try {
             // 4. Verify Payment on backend using Effect
             const verifyRes = await Effect.runPromise(
               paymentsService.verifyPayment({
                 razorpayOrderId: response.razorpay_order_id,
+                razorpaySubscriptionId: response.razorpay_subscription_id,
                 razorpayPaymentId: response.razorpay_payment_id,
                 razorpaySignature: response.razorpay_signature,
               })
@@ -64,6 +62,14 @@ export function usePayments() {
           color: "#2563EB",
         },
       };
+
+      if (order.isSubscription) {
+        options.subscription_id = order.subscriptionId;
+      } else {
+        options.order_id = order.orderId;
+        options.amount = order.amount;
+        options.currency = order.currency;
+      }
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", function (response: any) {

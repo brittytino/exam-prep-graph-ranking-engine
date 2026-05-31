@@ -15,8 +15,14 @@ export class PaymentsController {
       const body = await request.json();
       const parsed = Schema.decodeUnknownSync(CreateOrderSchema)(body);
 
-      const program = PaymentsService.createOrderEffect(userId, parsed).pipe(
-        Effect.map((result) => ok(result)),
+      const program: any = (parsed.itemType === "plan" && parsed.itemId)
+        ? PaymentsService.createSubscriptionEffect(userId, { planId: parsed.itemId }).pipe(
+            Effect.map((result) => ({ ...result, isSubscription: true }))
+          )
+        : PaymentsService.createOrderEffect(userId, parsed);
+
+      const finalProgram = program.pipe(
+        Effect.map((result: any) => ok(result)),
         Effect.catchAll((e) => {
           const err = e as { _tag?: string; message?: string; details?: unknown };
           switch (err._tag) {
@@ -31,7 +37,7 @@ export class PaymentsController {
         })
       );
 
-      return await PaymentsRuntime.runPromise(program);
+      return await PaymentsRuntime.runPromise(finalProgram);
     } catch (error) {
       return fail("Invalid request parameters", 400, "VALIDATION_ERROR", error);
     }

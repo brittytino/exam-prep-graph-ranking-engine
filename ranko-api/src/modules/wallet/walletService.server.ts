@@ -42,14 +42,14 @@ export const creditWalletEffect = (opts: WalletOpOptionsDto) =>
     }
 
     const txRecord = yield* withTransaction<unknown, WalletNotFoundError>(async (tx) => {
-      const existing = await Repo.checkIdempotencyTx(tx, opts.idempotencyKey);
-      if (existing) return existing;
-
       await Repo.ensureWalletTx(tx, opts.userId);
 
       const rows = await Repo.getWalletForUpdateTx(tx, opts.userId);
       if (!rows.length) throw new WalletNotFoundError({ message: "Wallet not found" });
       const walletRow = rows[0] as { balance_paise: number };
+
+      const existing = await Repo.checkIdempotencyTx(tx, opts.idempotencyKey);
+      if (existing) return existing;
 
       const newBalance = walletRow.balance_paise + opts.amountPaise;
 
@@ -79,12 +79,12 @@ export const debitWalletEffect = (opts: WalletOpOptionsDto) =>
     }
 
     const txRecord = yield* withTransaction<unknown, WalletNotFoundError | InsufficientBalanceError>(async (tx) => {
-      const existing = await Repo.checkIdempotencyTx(tx, opts.idempotencyKey);
-      if (existing) return existing;
-
       const rows = await Repo.getWalletForUpdateTx(tx, opts.userId);
       if (!rows.length) throw new WalletNotFoundError({ message: "Wallet not found" });
       const walletRow = rows[0] as { balance_paise: number };
+
+      const existing = await Repo.checkIdempotencyTx(tx, opts.idempotencyKey);
+      if (existing) return existing;
 
       if (walletRow.balance_paise < opts.amountPaise) {
         throw new InsufficientBalanceError({

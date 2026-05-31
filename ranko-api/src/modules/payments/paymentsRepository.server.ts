@@ -27,7 +27,7 @@ export const checkMaterialPurchased = (userId: string, itemId: string) =>
 export const getPlan = (code: string) =>
   withDb((db) => db.pricingPlan.findFirst({
     where: { code, isActive: true },
-    select: { id: true, amountPaise: true, code: true, durationDays: true, isTrial: true, trialDays: true },
+    select: { id: true, amountPaise: true, code: true, durationDays: true, isTrial: true, trialDays: true, metadataJson: true, titleEn: true },
   }));
 
 export const createTransaction = (data: Prisma.TransactionUncheckedCreateInput) =>

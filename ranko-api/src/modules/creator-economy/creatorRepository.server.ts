@@ -174,3 +174,28 @@ export const getWithdrawalsTx = (tx: Prisma.TransactionClient, userId: string) =
     },
     catch: (e) => new DatabaseError({ message: "Failed to fetch withdrawals", details: e }),
   });
+
+export const getWithdrawalForUpdateTx = (tx: Prisma.TransactionClient, withdrawalId: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      const rows = await tx.$queryRaw<RawWithdrawal[]>`
+        SELECT * FROM creator_withdrawals WHERE id = ${withdrawalId}::UUID FOR UPDATE
+      `;
+      return rows[0] || null;
+    },
+    catch: (e) => new DatabaseError({ message: "Failed to fetch withdrawal for update", details: e }),
+  });
+
+export const markWithdrawalPaidTx = (tx: Prisma.TransactionClient, withdrawalId: string, payoutId: string) =>
+  Effect.tryPromise({
+    try: async () => {
+      const rows = await tx.$queryRaw<RawWithdrawal[]>`
+        UPDATE creator_withdrawals
+        SET status = 'paid', razorpay_payout_id = ${payoutId}, processed_at = NOW(), updated_at = NOW()
+        WHERE id = ${withdrawalId}::UUID
+        RETURNING *
+      `;
+      return rows[0] || null;
+    },
+    catch: (e) => new DatabaseError({ message: "Failed to mark withdrawal as paid", details: e }),
+  });

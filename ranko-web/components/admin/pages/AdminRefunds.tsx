@@ -17,6 +17,7 @@ export function AdminRefunds() {
   const [refunds, setRefunds] = useState<any[]>([]);
   const [selectedRefund, setSelectedRefund] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [statusMsg, setStatusMsg] = useState<{type: 'success' | 'error', text: string} | null>(null);
 
   useEffect(() => {
     const fetchRefunds = async () => {
@@ -248,6 +249,34 @@ export function AdminRefunds() {
                       Print Receipt <Printer size={14} />
                    </button>
                 </div>
+                {statusMsg && (
+                   <div className={`mt-4 p-3 rounded-xl text-xs font-bold ${statusMsg.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                     {statusMsg.text}
+                   </div>
+                 )}
+
+                 {selectedRefund.status === 'paid' && (
+                  <button 
+                    onClick={async () => {
+                      if(confirm("Are you sure you want to issue a refund for this transaction?")) {
+                        setStatusMsg(null);
+                        try {
+                          const res = await adminApi.issueRefund({ transactionId: selectedRefund.id, reason: "Admin Approved Refund" });
+                          if(res.success) {
+                             setStatusMsg({ type: 'success', text: "Refund issued successfully" });
+                             setTimeout(() => window.location.reload(), 1500);
+                          } else {
+                             setStatusMsg({ type: 'error', text: "Refund failed: " + res.error });
+                          }
+                        } catch (e: any) {
+                          setStatusMsg({ type: 'error', text: "Failed to issue refund: " + e.message });
+                        }
+                      }
+                    }}
+                    className="w-full mt-4 flex items-center justify-center gap-2 py-3 bg-blue-600 rounded-xl text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-700 transition-all shadow-md shadow-blue-100">
+                    Approve & Issue Refund
+                  </button>
+                )}
              </div>
              ) : (
                 <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center h-[500px]">

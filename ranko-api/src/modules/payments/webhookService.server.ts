@@ -33,11 +33,20 @@ export const processWebhookEffect = (rawBody: string, signature: string | null, 
 
     if (provider === "razorpay") {
       event = payload["event"] as string;
-      const entity = (payload["payload"] as { payment?: { entity?: Record<string, unknown> } })?.payment?.entity;
-      if (!entity) return { received: true };
-      paymentId = entity["id"] as string;
-      orderId = entity["order_id"] as string;
-      amount = (entity["amount"] as number) ?? 0;
+      
+      if (event.startsWith("subscription.")) {
+        const subEntity = (payload["payload"] as any)?.subscription?.entity;
+        if (!subEntity) return { received: true };
+        paymentId = subEntity["id"] as string; // Use sub ID as idempotency key part
+        orderId = subEntity["id"] as string;
+        amount = 0;
+      } else {
+        const entity = (payload["payload"] as { payment?: { entity?: Record<string, unknown> } })?.payment?.entity;
+        if (!entity) return { received: true };
+        paymentId = entity["id"] as string;
+        orderId = (entity["order_id"] as string) || (entity["subscription_id"] as string);
+        amount = (entity["amount"] as number) ?? 0;
+      }
     } else {
       event = payload["type"] as string;
       const object = (payload["data"] as { object?: Record<string, unknown> })?.object;
@@ -49,9 +58,11 @@ export const processWebhookEffect = (rawBody: string, signature: string | null, 
 
     const idempotencyKey = `webhook:${event}:${paymentId}`;
     const redis = yield* Effect.tryPromise(() => import("@/src/common/redis").then(m => m.getRedis()));
-    const alreadyProcessed = yield* Effect.tryPromise(() => redis.get(idempotencyKey));
+    
+    // Attempt to acquire lock atomically. If it already exists, it's a duplicate.
+    const acquired = yield* Effect.tryPromise(() => redis.set(idempotencyKey, "processing", "EX", 86400, "NX"));
 
-    if (alreadyProcessed) {
+    if (!acquired) {
       return { received: true, duplicate: true };
     }
 
@@ -89,7 +100,7 @@ export const processWebhookEffect = (rawBody: string, signature: string | null, 
       })
     );
 
-    yield* Effect.tryPromise(() => redis.setex(idempotencyKey, 86400, "1"));
+    yield* Effect.tryPromise(() => redis.set(idempotencyKey, "completed", "EX", 86400));
 
     return { received: true };
   });

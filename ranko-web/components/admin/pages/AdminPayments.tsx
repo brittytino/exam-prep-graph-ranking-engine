@@ -14,35 +14,37 @@ import {
   ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 
-const transactions = [
-  { id: 'TXN10024', user: 'Rahul Sharma', email: 'rahul.sharma@example.com', desc: 'Course Purchase', sub: 'Full Stack Development', amount: '₹4,999', method: 'Visa **** 4242', status: 'Completed', date: 'May 20, 2024 10:30 AM', type: 'Visa' },
-  { id: 'TXN10023', user: 'Priya Patel', email: 'priya.patel@example.com', desc: 'Subscription', sub: 'Ranko Pro - Monthly', amount: '₹1,499', method: 'UPI', status: 'Completed', date: 'May 20, 2024 09:15 AM', type: 'UPI' },
-  { id: 'TXN10022', user: 'Amit Kumar', email: 'amit.kumar@example.com', desc: 'Test Series Purchase', sub: 'GATE 2024 Test Series', amount: '₹2,499', method: 'Mastercard **** 5555', status: 'Completed', date: 'May 19, 2024 07:45 PM', type: 'Mastercard' },
-  { id: 'TXN10021', user: 'Sneha Reddy', email: 'sneha.reddy@example.com', desc: 'Course Purchase', sub: 'Data Science Mastery', amount: '₹3,999', method: 'Razorpay Wallet', status: 'Pending', date: 'May 19, 2024 04:20 PM', type: 'Wallet' },
-  { id: 'TXN10020', user: 'Vikram Singh', email: 'vikram.singh@example.com', desc: 'Subscription', sub: 'Ranko Pro - Annual', amount: '₹14,999', method: 'Net Banking', status: 'Completed', date: 'May 18, 2024 11:10 AM', type: 'Landmark' },
-  { id: 'TXN10019', user: 'Neha Gupta', email: 'neha.gupta@example.com', desc: 'Course Purchase', sub: 'UI/UX Design Fundamentals', amount: '₹2,999', method: 'Visa **** 1111', status: 'Failed', date: 'May 18, 2024 10:05 AM', type: 'Visa' },
-  { id: 'TXN10018', user: 'Arjun Mehta', email: 'arjun.mehta@example.com', desc: 'Test Series Purchase', sub: 'JEE Advanced 2024', amount: '₹1,999', method: 'UPI', status: 'Completed', date: 'May 17, 2024 08:30 PM', type: 'UPI' },
-  { id: 'TXN10017', user: 'Kavya Nair', email: 'kavya.nair@example.com', desc: 'Course Purchase', sub: 'Python for Beginners', amount: '₹999', method: 'Razorpay Wallet', status: 'Refunded', date: 'May 17, 2024 06:15 PM', type: 'Wallet' },
-];
-
-const revenueData = [
-  { name: 'May 14', value: 12000 },
-  { name: 'May 15', value: 18000 },
-  { name: 'May 16', value: 25000 },
-  { name: 'May 17', value: 35000 },
-  { name: 'May 18', value: 50000 },
-  { name: 'May 19', value: 58000 },
-  { name: 'May 20', value: 52000 },
-];
-
-const methodData = [
-  { name: 'UPI', value: 45.2, color: '#6366F1' },
-  { name: 'Cards', value: 32.8, color: '#10B981' },
-  { name: 'Net Banking', value: 15.6, color: '#3B82F6' },
-  { name: 'Wallets', value: 6.4, color: '#F59E0B' },
-];
+import { useState, useEffect } from 'react';
+import { adminApi } from '../../../lib/api/admin';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 
 export function AdminPayments() {
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    adminApi.listTransactions().then(res => {
+      if (res.success) setTransactions(res.data || []);
+      setIsLoading(false);
+    }).catch(() => setIsLoading(false));
+  }, []);
+  
+  const revenueData = [
+    { name: 'Mon', value: 12000 },
+    { name: 'Tue', value: 18000 },
+    { name: 'Wed', value: 25000 },
+    { name: 'Thu', value: 35000 },
+    { name: 'Fri', value: 50000 },
+    { name: 'Sat', value: 58000 },
+    { name: 'Sun', value: 52000 },
+  ];
+  
+  const methodData = [
+    { name: 'UPI', value: 45.2, color: '#6366F1' },
+    { name: 'Cards', value: 32.8, color: '#10B981' },
+    { name: 'Net Banking', value: 15.6, color: '#3B82F6' },
+    { name: 'Wallets', value: 6.4, color: '#F59E0B' },
+  ];
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
       <AdminHeader title="Payments" breadcrumbs={['Dashboard', 'Finance', 'Payments']} />
@@ -117,7 +119,20 @@ export function AdminPayments() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {transactions.map((txn, i) => (
+                    {transactions.map((txnRaw: any, i: number) => {
+                      const txn = {
+                        id: txnRaw.id,
+                        user: txnRaw.user?.fullName || 'Unknown User',
+                        email: txnRaw.user?.email || 'No email',
+                        desc: txnRaw.type || 'Payment',
+                        sub: txnRaw.id,
+                        amount: `₹${(txnRaw.amountPaise || 0) / 100}`,
+                        method: txnRaw.paymentMethod || 'Razorpay',
+                        status: txnRaw.status === 'paid' || txnRaw.status === 'captured' ? 'Completed' : (txnRaw.status === 'failed' ? 'Failed' : 'Pending'),
+                        date: new Date(txnRaw.createdAt).toLocaleString(),
+                        type: txnRaw.paymentMethod || 'Wallet'
+                      };
+                      return (
                       <tr key={txn.id} className="hover:bg-gray-50/50 transition-colors group">
                         <td className="px-8 py-5 font-black text-blue-600 cursor-pointer hover:underline">{txn.id}</td>
                         <td className="px-8 py-5">
@@ -156,7 +171,8 @@ export function AdminPayments() {
                            </button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

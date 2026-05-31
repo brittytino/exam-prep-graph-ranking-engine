@@ -11,7 +11,7 @@ import {
 
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useDashboard } from '@/features/dashboard/useDashboard';
-import { useMaterials } from '@/features/materials/useMaterials';
+import { useIntelligence } from '@/features/dashboard/useIntelligence';
 import { useRouter } from 'next/navigation';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -20,16 +20,16 @@ export function UserDashboard() {
   const { user } = useAuth();
   const router = useRouter();
   
-  // Use targetExams[0] from user or let the backend decide
-  const { data, isLoading } = useDashboard();
+  const { data: dashboardData, isLoading: isDashboardLoading } = useDashboard();
+  const { data: intelligenceData, isLoading: isIntelligenceLoading } = useIntelligence();
   
   React.useEffect(() => {
-    if (data?.onboardingRequired) {
+    if (dashboardData?.onboardingRequired) {
       router.push('/onboarding');
     }
-  }, [data, router]);
+  }, [dashboardData, router]);
 
-  if (isLoading) {
+  if (isDashboardLoading || isIntelligenceLoading) {
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -42,14 +42,15 @@ export function UserDashboard() {
     );
   }
 
-  const currentStreak = data?.streak?.current_streak || 0;
-  const bestStreak = data?.streak?.best_streak || 0;
-  const weakTopics = data?.weakTopics || [];
-  const dailySession = data?.dailySession;
-  const recentAttempts = data?.recentAttempts || [];
-  const targetExams = data?.targetExams || [];
+  const currentStreak = dashboardData?.streak?.current_streak || 0;
+  const bestStreak = dashboardData?.streak?.best_streak || 0;
+  
+  // Merge weak topics from dashboard analytics + concept mastery
+  const weakTopics = dashboardData?.weakTopics || [];
+  
+  const dailySession = dashboardData?.dailySession;
+  const recentAttempts = dashboardData?.recentAttempts || [];
 
-  // Derive charts and stats dynamically
   const performanceData = recentAttempts.slice().reverse().map(attempt => ({
     name: new Date(attempt.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
     value: attempt.score
@@ -62,8 +63,10 @@ export function UserDashboard() {
   const avgScore = totalTests > 0
     ? Math.round(recentAttempts.reduce((acc, curr) => acc + curr.score, 0) / totalTests)
     : 0;
-  const { materials: recommendedMaterials, isLoading: isMaterialsLoading } = useMaterials({ limit: 2 });
-  const continueLearningMaterial = recommendedMaterials?.[0]; // Temporarily use the first recommended material
+
+  // Real intelligence data
+  const recommendedMaterials = intelligenceData?.recommendations || [];
+  const continueLearningMaterial = recommendedMaterials.find((r: any) => r.type === 'material');
   const upcomingTests: any[] = []; // No endpoint yet, zero mock data policy
 
   return (
@@ -136,12 +139,16 @@ export function UserDashboard() {
             <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] flex items-center justify-center text-[#166534] mb-3 shadow-sm border border-emerald-100/50">
               <BookOpen size={20} />
             </div>
-            <h3 className="font-bold text-[#0F172A] text-sm mb-0.5">Today&apos;s Concept</h3>
-            <p className="text-[#0F172A] font-black text-[17px] mb-1 leading-tight">Fundamental Rights</p>
-            <p className="text-[#64748B] text-xs font-medium mb-5">Indian Polity</p>
+            <h3 className="font-bold text-[#0F172A] text-sm mb-0.5">Focus Concept</h3>
+            <p className="text-[#0F172A] font-black text-[17px] mb-1 leading-tight truncate">
+              {intelligenceData?.weakConcepts?.[0]?.topic?.nameEn || "General Concepts"}
+            </p>
+            <p className="text-[#64748B] text-xs font-medium mb-5 truncate">
+              {intelligenceData?.weakConcepts?.[0]?.topic?.nameTa || "Revision Recommended"}
+            </p>
 
             <button className="flex items-center gap-1.5 text-[#1D4ED8] font-bold text-[16px] hover:underline group">
-              Continue Learning <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+              Start Practice <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
           <img
@@ -192,7 +199,7 @@ export function UserDashboard() {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-bold text-[#0F172A] text-[16px] mb-0.5">
-                    {continueLearningMaterial ? (continueLearningMaterial.titleEn || continueLearningMaterial.titleTa) : 'No recent material'}
+                    {continueLearningMaterial ? 'Continue from where you left off' : 'No recent material'}
                   </h4>
                   <p className="text-[#64748B] text-xs font-medium">Study Notes</p>
                 </div>
@@ -262,22 +269,21 @@ export function UserDashboard() {
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
               <h3 className="font-bold text-[#0F172A] text-[17px] mb-6">Recommended for You</h3>
               <div className="flex gap-4">
-                {isMaterialsLoading ? (
-                  <p className="text-gray-500 text-sm italic">Loading materials...</p>
+                {isIntelligenceLoading ? (
+                  <p className="text-gray-500 text-sm italic">Loading recommendations...</p>
                 ) : recommendedMaterials && recommendedMaterials.length > 0 ? (
-                  recommendedMaterials.map((material) => (
-                    <div key={material.id} className="flex-1 bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
+                  recommendedMaterials.map((rec: any, idx: number) => (
+                    <div key={rec.id || idx} className="flex-1 bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
                       <div className="h-24 bg-[#F8FAFC] relative flex items-center justify-center p-4">
-                        <span className={`absolute top-2 left-2 text-white text-[9px] font-bold px-1.5 py-0.5 rounded ${material.kind === 'video' ? 'bg-blue-600' : 'bg-red-500'}`}>
-                          {material.kind.toUpperCase()}
+                        <span className={`absolute top-2 left-2 text-white text-[9px] font-bold px-1.5 py-0.5 rounded ${rec.type === 'revision' ? 'bg-orange-500' : 'bg-blue-600'}`}>
+                          {rec.type.toUpperCase()}
                         </span>
                         <div className="w-12 h-12 flex items-center justify-center bg-white rounded-xl shadow-sm">
-                          {material.kind === 'video' ? <Play className="text-blue-500" /> : <FileText className="text-red-500" />}
+                          {rec.type === 'revision' ? <Check className="text-orange-500" /> : <FileText className="text-blue-500" />}
                         </div>
                       </div>
                       <div className="p-3">
-                        <h4 className="font-bold text-[#0F172A] text-xs mb-1 line-clamp-1">{material.titleEn || material.titleTa}</h4>
-                        <p className="text-gray-400 text-[10px] font-bold uppercase">{material.topicNameEn || 'General'}</p>
+                        <h4 className="font-bold text-[#0F172A] text-xs mb-1 line-clamp-2">{rec.reason}</h4>
                       </div>
                     </div>
                   ))

@@ -47,10 +47,39 @@ export async function processRefund(transactionId: string, reason?: string) {
     `;
     
     // Reverse creator earning if exists
-    await db`
-      DELETE FROM creator_earnings
-      WHERE purchase_id = (SELECT id FROM purchases WHERE transaction_id = ${tx.id} LIMIT 1)
-    `;
+    const earnings = await db`SELECT id, creator_user_id, creator_amount_paise FROM creator_earnings WHERE purchase_id = (SELECT id FROM purchases WHERE transaction_id = ${tx.id} LIMIT 1)` as any[];
+    
+    if (earnings.length > 0) {
+      const payout = earnings[0];
+      
+      // Update earning status
+      await db`
+        UPDATE creator_earnings SET status = 'refunded' WHERE id = ${payout.id}
+      `;
+      
+      // Debit creator wallet
+      await db`
+        UPDATE wallets SET balance_paise = balance_paise - ${payout.creator_amount_paise}, updated_at = NOW()
+        WHERE user_id = ${payout.creator_user_id}::UUID
+      `;
+      
+      // Record wallet transaction reversal
+      await db`
+        INSERT INTO wallet_transactions (
+          id, user_id, amount_paise, balance_after_paise, type, idempotency_key, reference_id, reference_type, created_at
+        ) VALUES (
+          gen_random_uuid(),
+          ${payout.creator_user_id}::UUID,
+          ${payout.creator_amount_paise},
+          (SELECT balance_paise FROM wallets WHERE user_id = ${payout.creator_user_id}::UUID),
+          'creator_earning_reversal',
+          ${`refund_reversal:${tx.id}`},
+          ${tx.id},
+          'refund',
+          NOW()
+        )
+      `;
+    }
   }
 
   // 5. Log Wallet Refund if it was a top-up
