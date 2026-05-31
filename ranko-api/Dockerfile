@@ -53,7 +53,6 @@ COPY --chown=nextjs:nodejs --from=builder /app/ranko-api/database ./ranko-api/da
 COPY --chown=nextjs:nodejs --from=builder /app/ranko-api/prisma ./ranko-api/prisma
 COPY --chown=nextjs:nodejs --from=builder /app/ranko-api/package.json ./ranko-api/package.json
 COPY --chown=nextjs:nodejs --from=deps /app/node_modules ./node_modules
-COPY --chown=nextjs:nodejs --from=deps /app/ranko-api/node_modules ./ranko-api/node_modules
 
 COPY --chown=nextjs:nodejs --from=builder /app/ranko-api/docker-entrypoint.prod.sh ./ranko-api/docker-entrypoint.prod.sh
 
