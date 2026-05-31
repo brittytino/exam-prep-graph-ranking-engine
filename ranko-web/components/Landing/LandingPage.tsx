@@ -120,7 +120,8 @@ const Navbar = () => {
   );
 };
 
-const Hero = () => {
+const Hero = ({ stats }: { stats: any }) => {
+
   return (
     <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
       {/* Background Glows */}
@@ -184,7 +185,7 @@ const Hero = () => {
                 ))}
               </div>
               <div>
-                <p className="text-sm font-black text-slate-900">50,000+ Aspirants</p>
+                <p className="text-sm font-black text-slate-900">{stats.users.toLocaleString() || "50,000+"} Aspirants</p>
                 <p className="text-xs font-bold text-slate-500">trust Ranko for their preparation</p>
               </div>
             </motion.div>
@@ -287,29 +288,8 @@ const Features = () => {
   );
 };
 
-const MobileShowcase = () => {
-  const [stats, setStats] = useState({
-    users: '50,000+',
-    attempts: '1,20,000+',
-    successRate: '92%',
-    avgRating: '4.8'
-  });
+const MobileShowcase = ({ stats }: { stats: any }) => {
 
-  useEffect(() => {
-    fetch('/api/public/stats')
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.users) {
-          setStats({
-            users: `${data.users.toLocaleString()}+`,
-            attempts: `${data.attempts.toLocaleString()}+`,
-            successRate: `${data.successRate}%`,
-            avgRating: `${data.avgRating}`
-          });
-        }
-      })
-      .catch(console.error);
-  }, []);
 
   return (
     <section className="py-24 bg-slate-50 overflow-hidden">
@@ -547,10 +527,29 @@ const Footer = () => {
 // --- Main Page ---
 
 export default function LandingPage() {
+  const [stats, setStats] = useState({
+    users: 0,
+    attempts: 0,
+    successRate: 0,
+    avgRating: 0,
+    studyHours: 0
+  });
+
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.users !== undefined) {
+          setStats(data);
+        }
+      })
+      .catch(console.error);
+  }, []);
+
   return (
     <div className="bg-white selection:bg-blue-100 selection:text-blue-900">
       <Navbar />
-      <Hero />
+      <Hero stats={stats} />
       
       {/* Featured In */}
       <section className="py-12 bg-white border-y border-slate-100 overflow-hidden">
@@ -567,7 +566,7 @@ export default function LandingPage() {
       </section>
 
       <Features />
-      <MobileShowcase />
+      <MobileShowcase stats={stats} />
       <Testimonials />
       <CTA />
       <Footer />

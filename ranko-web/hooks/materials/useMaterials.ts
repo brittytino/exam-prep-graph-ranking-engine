@@ -8,6 +8,7 @@ interface UseMaterialsParams {
   kind?: string;
   page?: number;
   limit?: number;
+  isPremium?: boolean;
 }
 
 export function useMaterials(params?: UseMaterialsParams) {

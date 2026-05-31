@@ -8,68 +8,61 @@ import {
    Check, X, MoreVertical, Award, Sparkles, AlertCircle
 } from 'lucide-react';
 import { usePayments } from '@/features/payments/usePayments';
+import { useTransactions } from '@/features/payments/useTransactions';
+import { usePlans } from '@/features/payments/usePlans';
 
-const plans = [
+const defaultFeatures = [
+   { text: 'Access to Premium Materials', included: true },
+   { text: 'Full Length Tests', included: true },
+   { text: 'Topic Tests', included: true },
+   { text: 'Advanced Analytics', included: true },
+   { text: 'Priority Support', included: true },
+];
+
+const fallbackPlans = [
    {
-      name: 'Basic',
-      price: '₹499',
-      period: '/month',
-      features: [
-         { text: 'Access to Basic Materials', included: true },
-         { text: '10 Full Length Tests / Month', included: true },
-         { text: 'Topic Tests', included: true },
-         { text: 'Basic Analytics', included: true },
-         { text: 'Priority Support', included: false },
-      ],
-      icon: <ShieldCheck size={24} className="text-blue-600" />,
-      bg: 'bg-white',
-      border: 'border-gray-100'
-   },
-   {
+      id: 'fallback-1',
       name: 'Premium',
       price: '₹999',
       period: '/month',
-      features: [
-         { text: 'All Basic features', included: true },
-         { text: 'Unlimited Topic Tests', included: true },
-         { text: 'Unlimited Full Length Tests', included: true },
-         { text: 'Advanced Analytics', included: true },
-         { text: 'Priority Support', included: true },
-      ],
+      code: 'premium-monthly',
+      features: defaultFeatures,
       icon: <Award size={24} className="text-blue-600" />,
-      bg: 'bg-white',
       border: 'border-blue-600',
       popular: true
-   },
-   {
-      name: 'Elite',
-      price: '₹1,799',
-      period: '/month',
-      features: [
-         { text: 'All Premium features', included: true },
-         { text: 'Personalised Study Plan', included: true },
-         { text: 'AI Recommendations', included: true },
-         { text: 'Performance Insights', included: true },
-         { text: '24/7 Dedicated Support', included: true },
-      ],
-      icon: <Sparkles size={24} className="text-blue-600" />,
-      bg: 'bg-white',
-      border: 'border-gray-100'
-   },
+   }
 ];
 
-const transactions = [
-   { date: '18 May 2024, 10:30 AM', desc: 'Premium Subscription', item: 'Premium Monthly', amount: '₹999.00', method: 'Visa •••• 4242', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
-   { date: '18 Apr 2024, 10:30 AM', desc: 'Premium Subscription', item: 'Premium Monthly', amount: '₹999.00', method: 'UPI', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
-   { date: '18 Mar 2024, 10:30 AM', desc: 'Premium Subscription', item: 'Premium Monthly', amount: '₹999.00', method: 'Wallet', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
-   { date: '05 Mar 2024, 02:15 PM', desc: 'Test Series Purchase', item: 'TNPSC Group 4 Test Series', amount: '₹299.00', method: 'Mastercard •••• 8888', status: 'Paid', statusColor: 'text-emerald-600 bg-emerald-50' },
-   { date: '20 Feb 2024, 11:45 AM', desc: 'Wallet Top-up', item: 'Added to Wallet', amount: '₹500.00', method: 'UPI', status: 'Success', statusColor: 'text-emerald-600 bg-emerald-50' },
-];
+
 
 export function PaymentsScreen() {
    const [activeTab, setActiveTab] = useState(0);
    const [openMenuId, setOpenMenuId] = useState<number | null>(null);
    const { checkout, isProcessing, error } = usePayments();
+   const { data: transactionsData, isLoading: isLoadingTx } = useTransactions();
+   const { data: plansData, isLoading: isLoadingPlans } = usePlans();
+   
+   const transactionsList = transactionsData?.transactions || [];
+
+   const renderPlans = () => {
+      if (!plansData?.plans || plansData.plans.length === 0) return fallbackPlans;
+      return plansData.plans.map((p, i) => {
+         const meta = p.metadata_json as any || {};
+         return {
+            id: p.id,
+            name: p.title_en,
+            code: p.code,
+            price: `₹${(p.amount_paise / 100).toFixed(0)}`,
+            period: `/${p.duration_days} days`,
+            features: meta.features || defaultFeatures,
+            icon: i === 1 ? <Award size={24} className="text-blue-600" /> : i === 2 ? <Sparkles size={24} className="text-blue-600" /> : <ShieldCheck size={24} className="text-blue-600" />,
+            border: i === 1 ? 'border-blue-600' : 'border-gray-100',
+            popular: i === 1
+         };
+      });
+   };
+
+   const displayPlans = renderPlans();
 
    const handlePlanSelect = (amount: number, planName: string) => {
       checkout({
@@ -118,8 +111,10 @@ export function PaymentsScreen() {
 
             {/* Plans Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-               {plans.map((plan, i) => (
-                  <div key={i} className={`bg-white rounded-3xl p-8 border-2 transition-all flex flex-col relative ${plan.border === 'border-blue-600' ? 'border-blue-600 shadow-xl shadow-blue-500/10 scale-105 z-10' : 'border-gray-50 shadow-sm hover:border-gray-100'}`}>
+               {isLoadingPlans ? (
+                  <div className="col-span-3 py-12 text-center text-gray-400 font-bold">Loading plans...</div>
+               ) : displayPlans.map((plan, i) => (
+                  <div key={plan.id || i} className={`bg-white rounded-3xl p-8 border-2 transition-all flex flex-col relative ${plan.border === 'border-blue-600' ? 'border-blue-600 shadow-xl shadow-blue-500/10 scale-105 z-10' : 'border-gray-50 shadow-sm hover:border-gray-100'}`}>
                      {plan.popular && (
                         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-600 text-white px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-blue-500/20">
                            Most Popular
@@ -133,10 +128,10 @@ export function PaymentsScreen() {
                         <span className="text-3xl font-black text-[#0F172A]">{plan.price}</span>
                         <span className="text-gray-400 text-sm font-bold uppercase">{plan.period}</span>
                      </div>
-                     <p className="text-gray-400 text-[10px] font-bold uppercase mb-8">Billed monthly</p>
+                     <p className="text-gray-400 text-[10px] font-bold uppercase mb-8">Billed per cycle</p>
 
                      <button 
-                       onClick={() => handlePlanSelect(parseInt(plan.price.replace('₹', '').replace(',', ''), 10), plan.name)}
+                       onClick={() => handlePlanSelect(parseInt(plan.price.replace('₹', '').replace(',', ''), 10), plan.code)}
                        disabled={isProcessing}
                        className={`w-full py-4 rounded-2xl font-bold mb-8 transition-all ${plan.popular ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700' : 'bg-gray-50 text-blue-600 hover:bg-blue-100'} disabled:opacity-50`}
                      >
@@ -144,7 +139,7 @@ export function PaymentsScreen() {
                      </button>
 
                      <div className="space-y-4 flex-1">
-                        {plan.features.map((feature, j) => (
+                        {plan.features.map((feature: any, j: number) => (
                            <div key={j} className="flex items-center gap-3">
                               <div className={`w-5 h-5 rounded-full flex items-center justify-center ${feature.included ? 'bg-emerald-50 text-emerald-500' : 'bg-gray-50 text-gray-300'}`}>
                                  {feature.included ? <Check size={12} strokeWidth={3} /> : <X size={12} strokeWidth={3} />}
@@ -203,21 +198,31 @@ export function PaymentsScreen() {
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-gray-50">
-                        {transactions.map((tx, i) => (
-                           <tr key={i} className="group hover:bg-gray-50/50 transition-colors">
-                              <td className="px-6 py-4 text-xs font-bold text-gray-400">{tx.date}</td>
-                              <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{tx.desc}</td>
-                              <td className="px-6 py-4 text-xs font-bold text-gray-500">{tx.item}</td>
-                              <td className="px-6 py-4 text-xs font-black text-[#0F172A]">{tx.amount}</td>
-                              <td className="px-6 py-4 text-xs font-bold text-gray-400 uppercase">{tx.method}</td>
-                              <td className="px-6 py-4">
-                                 <span className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase ${tx.statusColor}`}>{tx.status}</span>
-                              </td>
-                              <td className="px-6 py-4">
-                                 <button className="text-blue-600 hover:text-blue-700 transition-colors"><Download size={18} /></button>
-                              </td>
-                           </tr>
-                        ))}
+                        {transactionsList.length === 0 && !isLoadingTx ? (
+                           <tr><td colSpan={7} className="px-6 py-8 text-center text-gray-400 font-bold">No transactions found</td></tr>
+                        ) : transactionsList.map((tx: any, i: number) => {
+                           const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(tx.created_at));
+                           const amount = `₹${(tx.amount_paise / 100).toFixed(2)}`;
+                           const method = tx.payment_method || 'Online';
+                           const statusColor = tx.status === 'paid' ? 'text-emerald-600 bg-emerald-50' : tx.status === 'refunded' ? 'text-orange-600 bg-orange-50' : 'text-gray-600 bg-gray-50';
+                           const desc = tx.item_type === 'plan' ? 'Subscription' : tx.item_type === 'wallet_topup' ? 'Wallet Top-up' : 'Purchase';
+
+                           return (
+                              <tr key={tx.id || i} className="group hover:bg-gray-50/50 transition-colors">
+                                 <td className="px-6 py-4 text-xs font-bold text-gray-400">{date}</td>
+                                 <td className="px-6 py-4 text-xs font-bold text-[#0F172A]">{desc}</td>
+                                 <td className="px-6 py-4 text-xs font-bold text-gray-500">{tx.item_id || 'N/A'}</td>
+                                 <td className="px-6 py-4 text-xs font-black text-[#0F172A]">{amount}</td>
+                                 <td className="px-6 py-4 text-xs font-bold text-gray-400 uppercase">{method}</td>
+                                 <td className="px-6 py-4">
+                                    <span className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase ${statusColor}`}>{tx.status}</span>
+                                 </td>
+                                 <td className="px-6 py-4">
+                                    <button className="text-blue-600 hover:text-blue-700 transition-colors"><Download size={18} /></button>
+                                 </td>
+                              </tr>
+                           );
+                        })}
                      </tbody>
                   </table>
                </div>

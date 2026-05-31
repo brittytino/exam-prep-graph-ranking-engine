@@ -23,9 +23,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Invalid data", details: result.error.errors }, { status: 400 });
     }
     
+    const { expiresAt, ...rest } = result.data;
     const couponData = {
-      ...result.data,
-      expiresAt: result.data.expiresAt ? new Date(result.data.expiresAt) : null,
+      ...rest,
+      expiresAt: expiresAt ? new Date(expiresAt) : null,
     };
     
     const [coupon] = await createCoupon(couponData);

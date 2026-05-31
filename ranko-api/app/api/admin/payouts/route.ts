@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Withdrawal ID is required" }, { status: 400 });
     }
     
-    const payout = await processCreatorPayout(withdrawalId, session.userId);
+    const payout = await processCreatorPayout(withdrawalId, session.sub);
     return NextResponse.json({ success: true, data: payout });
   } catch (error) {
     return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Internal Server Error" }, { status: 500 });

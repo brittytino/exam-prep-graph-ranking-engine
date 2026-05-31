@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { logActivity } from "@/src/modules/activityLogs/activityLogsService.server";
-import { getSession } from "@/src/common/auth";
+import { getSessionFromRequest } from "@/src/common/auth";
 
 export async function withActivityLog(
   request: NextRequest, 
@@ -9,11 +9,11 @@ export async function withActivityLog(
   metadata: any = {}
 ) {
   try {
-    const session = await getSession(request);
-    const ipAddress = request.headers.get("x-forwarded-for") || request.ip || null;
+    const session = await getSessionFromRequest(request);
+    const ipAddress = request.headers.get("x-forwarded-for") || null;
     
     await logActivity({
-      userId: session?.userId,
+      userId: session?.sub ?? null,
       action,
       module,
       metadata,

@@ -19,6 +19,8 @@ export interface LearningMaterialRow {
   updated_at: Date;
   exam_name?: string | null;
   topic_name?: string | null;
+  preview_pages?: number | null;
+  total_pages?: number | null;
 }
 
 export interface LearningCountRow {

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { materialsService } from "./materialsService";
 import { useAuth } from "../../providers/AuthProvider";
 
-export function useMaterials(params?: { examId?: string; topicId?: string; kind?: string; page?: number; limit?: number }) {
+export function useMaterials(params?: { examId?: string; topicId?: string; kind?: string; page?: number; limit?: number; isPremium?: string }) {
   const { user } = useAuth();
   
   const query = useQuery({

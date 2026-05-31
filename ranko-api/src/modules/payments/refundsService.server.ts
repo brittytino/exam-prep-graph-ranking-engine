@@ -3,9 +3,10 @@ import { getRazorpayClient } from "@/src/common/razorpay";
 
 export async function processRefund(transactionId: string, reason?: string) {
   // 1. Get the transaction details
-  const [tx] = await db`
+  const txs = await db`
     SELECT * FROM transactions WHERE id = ${transactionId}
-  `;
+  ` as any[];
+  const tx = txs[0];
   
   if (!tx) throw new Error("Transaction not found");
   if (tx.status === "refunded") throw new Error("Already refunded");

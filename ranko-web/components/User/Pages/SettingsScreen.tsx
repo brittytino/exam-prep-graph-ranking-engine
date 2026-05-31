@@ -7,12 +7,44 @@ import {
   CreditCard, Edit2, Camera, Check,
   ChevronRight, Lock, Eye, Monitor,
   Trash2, Download, Globe, Moon, Type,
-  ArrowRight, Zap
+  ArrowRight, Zap, Loader2, AlertCircle
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 
 export function SettingsScreen() {
   const [activeTab, setActiveTab] = useState(0);
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Profile editing state
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState(user?.fullName || '');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim()) return;
+    setIsSaving(true);
+    setSaveStatus('idle');
+    try {
+      const res = await fetch('/api/auth/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName: editName.trim() }),
+      });
+      if (!res.ok) throw new Error('Failed to save profile');
+      setSaveStatus('success');
+      setIsEditing(false);
+      // Invalidate auth queries so the updated name is reflected everywhere
+      queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+      setTimeout(() => setSaveStatus('idle'), 3000);
+    } catch {
+      setSaveStatus('error');
+      setTimeout(() => setSaveStatus('idle'), 4000);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="flex flex-col lg:flex-row gap-6">
@@ -48,9 +80,20 @@ export function SettingsScreen() {
                     <p className="text-gray-400 text-xs font-medium">Update your personal details and profile information.</p>
                  </div>
               </div>
-              <button className="flex items-center gap-2 text-blue-600 text-xs font-bold border border-blue-100 px-4 py-2.5 rounded-xl hover:bg-blue-50 transition-all">
-                 <Edit2 size={14} /> Edit Profile
-              </button>
+              {!isEditing ? (
+                <button onClick={() => { setEditName(user?.fullName || ''); setIsEditing(true); }} className="flex items-center gap-2 text-blue-600 text-xs font-bold border border-blue-100 px-4 py-2.5 rounded-xl hover:bg-blue-50 transition-all">
+                   <Edit2 size={14} /> Edit Profile
+                </button>
+              ) : (
+                <div className="flex gap-2">
+                  <button onClick={() => setIsEditing(false)} className="flex items-center gap-2 text-gray-500 text-xs font-bold border border-gray-100 px-4 py-2.5 rounded-xl hover:bg-gray-50 transition-all">
+                    <X size={14} /> Cancel
+                  </button>
+                  <button onClick={handleSaveProfile} disabled={isSaving} className="flex items-center gap-2 text-white text-xs font-bold bg-blue-600 px-4 py-2.5 rounded-xl hover:bg-blue-700 transition-all disabled:opacity-60">
+                    {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save Changes
+                  </button>
+                </div>
+              )}
            </div>
            
            <div className="flex flex-col md:flex-row gap-12">
@@ -65,14 +108,34 @@ export function SettingsScreen() {
                  </button>
               </div>
               
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-12">
-                 <div>
-                    <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Full Name</p>
-                    <div className="flex justify-between items-center group cursor-pointer">
-                       <span className="text-sm font-bold text-[#0F172A]">{user?.fullName || 'Not provided'}</span>
-                       <Edit2 size={12} className="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
+              {saveStatus === 'success' && (
+                 <div className="mb-4 flex items-center gap-2 text-emerald-600 bg-emerald-50 rounded-xl px-4 py-2.5 text-xs font-bold">
+                   <Check size={14} /> Profile saved successfully!
                  </div>
+               )}
+               {saveStatus === 'error' && (
+                 <div className="mb-4 flex items-center gap-2 text-red-600 bg-red-50 rounded-xl px-4 py-2.5 text-xs font-bold">
+                   <AlertCircle size={14} /> Failed to save profile. Please try again.
+                 </div>
+               )}
+               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-12">
+                  <div>
+                     <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Full Name</p>
+                     {isEditing ? (
+                       <input
+                         type="text"
+                         value={editName}
+                         onChange={e => setEditName(e.target.value)}
+                         className="w-full text-sm font-bold text-[#0F172A] border border-blue-200 rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-100"
+                         placeholder="Enter your full name"
+                       />
+                     ) : (
+                       <div className="flex justify-between items-center group cursor-pointer">
+                          <span className="text-sm font-bold text-[#0F172A]">{user?.fullName || 'Not provided'}</span>
+                          <Edit2 size={12} className="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                       </div>
+                     )}
+                  </div>
                  <div>
                     <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest mb-1">Mobile Number</p>
                     <div className="flex items-center gap-2">

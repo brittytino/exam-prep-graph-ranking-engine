@@ -164,9 +164,9 @@ export function LearnScreen() {
           </div>
         </div>
 
-        {/* Subjects List */}
+        {/* Tab Content */}
         <div className="space-y-4">
-          {subjectsDynamic.map((subject: any, i: number) => (
+          {activeTab === 0 && subjectsDynamic.map((subject: any, i: number) => (
             <div key={i} className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-6 hover:shadow-md transition-shadow cursor-pointer group">
               <div className={`w-12 h-12 rounded-xl ${subject.bg} flex items-center justify-center`}>
                 {subject.icon}
@@ -184,6 +184,30 @@ export function LearnScreen() {
               <ChevronRight size={18} className="text-gray-300 group-hover:text-blue-500 transition-colors" />
             </div>
           ))}
+
+          {activeTab === 1 && (
+            <div className="p-12 text-center text-gray-500 bg-white border border-gray-100 rounded-2xl">
+              <Book size={48} className="mx-auto mb-4 text-gray-300" />
+              <p className="font-bold text-gray-700 text-lg">No courses purchased yet</p>
+              <p className="text-sm mt-1">Explore our premium plans to unlock full courses.</p>
+            </div>
+          )}
+          
+          {activeTab === 2 && (
+            <div className="p-12 text-center text-gray-500 bg-white border border-gray-100 rounded-2xl">
+              <BookOpen size={48} className="mx-auto mb-4 text-gray-300" />
+              <p className="font-bold text-gray-700 text-lg">No saved topics</p>
+              <p className="text-sm mt-1">Topics you save for later will appear here.</p>
+            </div>
+          )}
+
+          {activeTab === 3 && (
+            <div className="p-12 text-center text-gray-500 bg-white border border-gray-100 rounded-2xl">
+              <LayoutGrid size={48} className="mx-auto mb-4 text-gray-300" />
+              <p className="font-bold text-gray-700 text-lg">No notes available</p>
+              <p className="text-sm mt-1">Create notes during your study sessions.</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -241,8 +265,8 @@ export function LearnScreen() {
           </div>
 
           <div className="p-5 bg-[#F8FAFC] rounded-2xl flex justify-between items-center">
-            <span className="text-[13px] text-[#64748B] font-bold">Total Study Time</span>
-            <span className="text-[15px] font-black text-[#0F172A]">18h 42m</span>
+            <span className="text-[13px] text-[#64748B] font-bold">Total Tests Taken</span>
+            <span className="text-[15px] font-black text-[#0F172A]">{dashboardData?.overallStats?.totalTests || 0}</span>
           </div>
         </div>
 
@@ -315,31 +339,56 @@ export function LearnScreen() {
             </div>
           </div>
 
-          <p className="text-xs font-bold text-gray-400 mb-4 uppercase tracking-widest">May 2024</p>
+          <p className="text-xs font-bold text-gray-400 mb-4 uppercase tracking-widest">
+            {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </p>
 
           <div className="grid grid-cols-7 gap-y-4 text-center">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
               <span key={day} className="text-[10px] font-bold text-gray-300 uppercase">{day}</span>
             ))}
-            {[29, 30, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 1, 2].map((date, i) => {
-              const isCurrentMonth = i >= 2 && i <= 32;
-              const isToday = date === 18 && isCurrentMonth;
-              const isStreak = [13, 14, 15, 16, 17].includes(date) && isCurrentMonth;
+            {(() => {
+              const date = new Date();
+              const year = date.getFullYear();
+              const month = date.getMonth();
+              const today = date.getDate();
+              
+              const firstDay = new Date(year, month, 1).getDay(); // 0 is Sunday
+              const offset = firstDay === 0 ? 6 : firstDay - 1; // Start week on Monday
+              const daysInMonth = new Date(year, month + 1, 0).getDate();
+              const daysInPrevMonth = new Date(year, month, 0).getDate();
+              
+              const calendarDays = [];
+              for (let i = offset - 1; i >= 0; i--) {
+                calendarDays.push({ date: daysInPrevMonth - i, isCurrentMonth: false });
+              }
+              for (let i = 1; i <= daysInMonth; i++) {
+                calendarDays.push({ date: i, isCurrentMonth: true });
+              }
+              const remainingCells = 42 - calendarDays.length;
+              for (let i = 1; i <= remainingCells; i++) {
+                calendarDays.push({ date: i, isCurrentMonth: false });
+              }
+              
+              return calendarDays.map((cDay, i) => {
+                const isToday = cDay.date === today && cDay.isCurrentMonth;
+                const isStreak = false; // Wire to streak dates if available
 
-              return (
-                <div key={i} className="flex items-center justify-center relative">
-                  <span className={`text-[11px] font-bold ${!isCurrentMonth ? 'text-gray-100' : isToday ? 'text-white' : isStreak ? 'text-emerald-500' : 'text-gray-400'}`}>
-                    {date}
-                  </span>
-                  {isToday && (
-                    <div className="absolute inset-0 -m-1 bg-blue-600 rounded-lg -z-10 shadow-sm"></div>
-                  )}
-                  {isStreak && !isToday && (
-                    <div className="absolute bottom-0 w-1 h-1 bg-emerald-500 rounded-full translate-y-2"></div>
-                  )}
-                </div>
-              );
-            })}
+                return (
+                  <div key={i} className="flex items-center justify-center relative">
+                    <span className={`text-[11px] font-bold ${!cDay.isCurrentMonth ? 'text-gray-100' : isToday ? 'text-white' : isStreak ? 'text-emerald-500' : 'text-gray-400'}`}>
+                      {cDay.date}
+                    </span>
+                    {isToday && (
+                      <div className="absolute inset-0 -m-1 bg-blue-600 rounded-lg -z-10 shadow-sm"></div>
+                    )}
+                    {isStreak && !isToday && (
+                      <div className="absolute bottom-0 w-1 h-1 bg-emerald-500 rounded-full translate-y-2"></div>
+                    )}
+                  </div>
+                );
+              });
+            })()}
           </div>
         </div>
 

@@ -65,9 +65,22 @@ export function MaterialsScreen() {
     return () => clearInterval(timer);
   }, []);
 
+  // Filter state
+  const [selectedPriceFilter, setSelectedPriceFilter] = useState<'all' | 'free' | 'premium'>('all');
+  const [appliedFilters, setAppliedFilters] = useState<{ isPremium?: boolean }>({});
+
+  const isPremiumFilter = appliedFilters.isPremium;
   const kindFilter = activeTab === 1 || activeTab === 3 ? 'pdf' : activeTab === 2 ? 'video' : undefined;
-  const { data: materialsData, isLoading } = useMaterials({ kind: kindFilter });
+  const { data: materialsData, isLoading } = useMaterials({ kind: kindFilter, isPremium: isPremiumFilter });
+
   const [openingMaterial, setOpeningMaterial] = useState<string | null>(null);
+
+  const handleApplyFilters = () => {
+    const filters: { isPremium?: boolean } = {};
+    if (selectedPriceFilter === 'premium') filters.isPremium = true;
+    if (selectedPriceFilter === 'free') filters.isPremium = false;
+    setAppliedFilters(filters);
+  };
 
   const handleOpenMaterial = async (id: string) => {
     try {
@@ -82,6 +95,7 @@ export function MaterialsScreen() {
       setOpeningMaterial(null);
     }
   };
+
 
   const slide = bannerSlides[currentSlide];
   return (
@@ -280,8 +294,18 @@ export function MaterialsScreen() {
             <div>
               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-3">Price</label>
               <div className="grid grid-cols-2 gap-2">
-                {['All', 'Free', 'Premium', 'Paid'].map((p, i) => (
-                  <button key={p} className={`py-2.5 rounded-xl border text-[11px] font-bold uppercase tracking-wider transition-all ${i === 0 ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-100 text-gray-500 hover:border-gray-200'}`}>
+                            {['All', 'Free', 'Premium', 'Paid'].map((p, i) => (
+                  <button 
+                    key={p} 
+                    onClick={() => setSelectedPriceFilter(i === 0 ? 'all' : i === 1 ? 'free' : 'premium')}
+                    className={`py-2.5 rounded-xl border text-[11px] font-bold uppercase tracking-wider transition-all ${
+                      (i === 0 && selectedPriceFilter === 'all') ||
+                      (i === 1 && selectedPriceFilter === 'free') ||
+                      (i >= 2 && selectedPriceFilter === 'premium')
+                        ? 'bg-blue-600 border-blue-600 text-white' 
+                        : 'bg-white border-gray-100 text-gray-500 hover:border-gray-200'
+                    }`}
+                  >
                     {p}
                   </button>
                 ))}
@@ -300,7 +324,7 @@ export function MaterialsScreen() {
               </div>
             </div>
 
-            <button className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all active:scale-[0.98]">
+            <button onClick={handleApplyFilters} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all active:scale-[0.98]">
               Apply Filters
             </button>
           </div>

@@ -24,13 +24,15 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       return NextResponse.json({ success: false, error: "Invalid data", details: result.error.errors }, { status: 400 });
     }
 
+    const { expiresAt, ...rest } = result.data;
     const updateData = {
-      ...result.data,
-      ...(result.data.expiresAt !== undefined ? { expiresAt: result.data.expiresAt ? new Date(result.data.expiresAt) : null } : {})
+      ...rest,
+      ...(expiresAt !== undefined ? { expiresAt: expiresAt ? new Date(expiresAt) : null } : {})
     };
     
-    const [updated] = await updateCoupon(params.id, updateData);
-    if (!updated) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
+    const updateResult = await updateCoupon(params.id, updateData);
+    if (!updateResult) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
+    const [updated] = updateResult;
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {

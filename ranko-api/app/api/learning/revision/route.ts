@@ -3,7 +3,7 @@ import { requireSession } from "@/src/common/auth";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await requireSession(request, ["user", "creator", "admin"]);
+    const session = await requireSession(request, ["student", "creator", "admin"]);
     
     // Mock SM2 Revision data
     const mockRevisionCards = [

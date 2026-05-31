@@ -3,10 +3,10 @@ import { db } from "@/src/common/db";
 export async function createCoupon(data: {
   code: string;
   discountPercent: number;
-  maxDiscount?: number | null;
-  usageLimit?: number | null;
-  expiresAt?: Date | null;
-  isActive?: boolean;
+  maxDiscount?: number | null | undefined;
+  usageLimit?: number | null | undefined;
+  expiresAt?: Date | null | undefined;
+  isActive?: boolean | undefined;
 }) {
   return db`
     INSERT INTO coupons (code, discount_percent, max_discount, usage_limit, expires_at, is_active)
@@ -35,11 +35,11 @@ export async function getCouponByCode(code: string) {
 }
 
 export async function updateCoupon(id: string, data: {
-  discountPercent?: number;
-  maxDiscount?: number | null;
-  usageLimit?: number | null;
-  expiresAt?: Date | null;
-  isActive?: boolean;
+  discountPercent?: number | undefined;
+  maxDiscount?: number | null | undefined;
+  usageLimit?: number | null | undefined;
+  expiresAt?: Date | null | undefined;
+  isActive?: boolean | undefined;
 }) {
   const updates: string[] = [];
   const values: any[] = [];

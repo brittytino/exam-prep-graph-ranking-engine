@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     const page = Number(searchParams.get("page") ?? "1");
     const limit = Number(searchParams.get("limit") ?? "50");
 
-    const result = await listMaterialBookmarks(session.sub, { kind, page, limit });
+    const result = await listMaterialBookmarks(session.sub, { ...(kind ? { kind } : {}), page, limit });
     return ok(result, 200, {
       page: result.page,
       limit: result.limit,

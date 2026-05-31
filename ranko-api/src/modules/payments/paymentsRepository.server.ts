@@ -24,9 +24,9 @@ export const checkMaterialPurchased = (userId: string, itemId: string) =>
     where: { userId, itemType: "material", itemId, status: "paid" },
   }));
 
-export const getPlan = (id: string) =>
-  withDb((db) => db.pricingPlan.findUnique({
-    where: { id, isActive: true },
+export const getPlan = (code: string) =>
+  withDb((db) => db.pricingPlan.findFirst({
+    where: { code, isActive: true },
     select: { id: true, amountPaise: true, code: true, durationDays: true, isTrial: true, trialDays: true },
   }));
 

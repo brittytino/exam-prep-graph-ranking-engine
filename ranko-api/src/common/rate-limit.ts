@@ -75,4 +75,5 @@ export const RATE_LIMITS = {
   USERNAME_CHECK:  { limit: 30,  window: 60   }, // 30 username checks per min per IP
   SEARCH:          { limit: 20,  window: 60   }, // 20 searches per min per IP
   ADMIN:           { limit: 300, window: 60   }, // 300 admin requests per min
+  TEST_GENERATE:   { limit: 10,  window: 3600 }, // 10 test generations per hour per user
 } as const;

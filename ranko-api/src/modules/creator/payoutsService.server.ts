@@ -2,12 +2,13 @@ import { db } from "@/src/common/db";
 
 export async function processCreatorPayout(withdrawalId: string, adminId: string) {
   // 1. Get the withdrawal details
-  const [withdrawal] = await db`
+  const wRows = await db`
     SELECT w.*, c.bank_account_encrypted, c.ifsc, c.user_id 
     FROM creator_withdrawals w
     JOIN creators c ON c.id = w.creator_id
     WHERE w.id = ${withdrawalId}
-  `;
+  ` as any[];
+  const withdrawal = wRows[0];
   
   if (!withdrawal) throw new Error("Withdrawal request not found");
   if (withdrawal.status !== "approved") throw new Error("Withdrawal is not in 'approved' status");
