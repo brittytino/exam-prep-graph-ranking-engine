@@ -96,6 +96,14 @@ export default function LoginPage() {
         throw new Error(data?.error?.message || data?.error || 'Invalid OTP');
       }
 
+      if (process.env.NEXT_PUBLIC_IS_MOBILE === "true") {
+        const { Storage } = await import('../../lib/storage');
+        const token = data?.data?.token || data?.token;
+        if (token) {
+          await Storage.set("rk_session_token", token);
+        }
+      }
+
       const role = data?.data?.user?.role || data?.user?.role;
       setStep('success');
       setTimeout(() => {

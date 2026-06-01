@@ -33,12 +33,25 @@ export const request = <A, I, R>(
       "Content-Type": "application/json",
     };
 
+    const isMobile = typeof window !== "undefined" && process.env.NEXT_PUBLIC_IS_MOBILE === "true";
+    if (isMobile) {
+      try {
+        const { Storage } = yield* Effect.tryPromise(() => import("../storage"));
+        const token = yield* Effect.tryPromise(() => Storage.get("rk_session_token"));
+        if (token) {
+          defaultHeaders["Authorization"] = `Bearer ${token}`;
+        }
+      } catch (e) {
+        console.warn("Storage not available yet", e);
+      }
+    }
+
     const response = yield* Effect.tryPromise({
       try: async (signal) => {
         return fetch(url, {
           ...fetchOptions,
           signal: fetchOptions.signal || signal,
-          credentials: "include",
+          credentials: isMobile ? "omit" : "include",
           headers: {
             ...defaultHeaders,
             ...fetchOptions.headers,
@@ -55,6 +68,11 @@ export const request = <A, I, R>(
 
     if (response.status === 401) {
       if (typeof window !== "undefined") {
+        if (isMobile) {
+          import("../storage").then(({ Storage }) => {
+            Storage.remove("rk_session_token");
+          });
+        }
         window.dispatchEvent(new Event("auth:unauthorized"));
       }
       return yield* Effect.fail(new UnauthorizedError({ path }));

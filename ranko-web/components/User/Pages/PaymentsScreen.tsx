@@ -11,6 +11,7 @@ import { usePayments } from '@/features/payments/usePayments';
 import { useTransactions } from '@/features/payments/useTransactions';
 import { usePlans } from '@/features/payments/usePlans';
 import { useSubscriptions } from '@/features/payments/useSubscriptions';
+import { logger } from '@/lib/logger';
 
 const defaultFeatures = [
    { text: 'Access to Premium Materials', included: true },
@@ -73,7 +74,7 @@ export function PaymentsScreen() {
          itemId: planName.toLowerCase(), // In reality this would be an actual plan ID
          amountPaise: amount * 100
       }, () => {
-         console.log("Subscription successful");
+         logger.info("Subscription successful");
       });
    };
 
@@ -81,13 +82,13 @@ export function PaymentsScreen() {
       const amtStr = prompt("Enter amount to add to wallet (in ₹):");
       if (!amtStr) return;
       const amt = parseInt(amtStr, 10);
-      if (isNaN(amt) || amt <= 0) return console.warn("Invalid amount");
+      if (isNaN(amt) || amt <= 0) return logger.warn("Invalid amount");
 
       checkout({
          itemType: 'wallet_topup',
          amountPaise: amt * 100
       }, () => {
-         console.log("Wallet recharge successful");
+         logger.info("Wallet recharge successful");
       });
    };
 
@@ -342,8 +343,8 @@ export function PaymentsScreen() {
                             </button>
                                   {openMenuId === i && (
                                <div className="absolute right-0 top-6 mt-1 w-40 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20">
-                                  <button onClick={() => { console.log('Set as primary'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Set as Primary</button>
-                                  <button onClick={() => { console.log('Removed'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Remove</button>
+                                  <button onClick={() => { logger.info('Set as primary'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Set as Primary</button>
+                                  <button onClick={() => { logger.info('Removed'); setOpenMenuId(null); }} className="w-full text-left px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50">Remove</button>
                                </div>
                             )}
                          </div>

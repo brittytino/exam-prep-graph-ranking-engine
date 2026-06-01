@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Wallet, Download, IndianRupee, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useCreatorAnalytics } from '@/features/creator/useCreatorAnalytics';
 import { creatorApi } from '@/lib/api/creator';
+import { logger } from '@/lib/logger';
 
 export default function CreatorEarningsScreen() {
   const { data, isLoading, refetch } = useCreatorAnalytics();
@@ -16,23 +17,22 @@ export default function CreatorEarningsScreen() {
   const handleWithdrawal = async () => {
     const amount = Number(withdrawalAmount);
     if (!amount || amount < 500) {
-      console.warn("Minimum withdrawal is ₹500");
+      logger.warn("Minimum withdrawal is ₹500");
       return;
     }
     if (amount > pendingBalance) {
-      console.warn("Insufficient balance");
+      logger.warn("Insufficient balance");
       return;
     }
 
     try {
       setIsWithdrawing(true);
       await creatorApi.requestWithdrawal(amount * 100);
-      console.log("Withdrawal requested successfully!");
+      logger.info("Withdrawal requested successfully!");
       setWithdrawalAmount('');
       refetch();
     } catch (e: unknown) {
-      console.error(e);
-      console.warn((e as Error)?.message || "Withdrawal failed");
+      logger.error({ err: e }, "Withdrawal failed");
     } finally {
       setIsWithdrawing(false);
     }

@@ -1,48 +1,28 @@
-import { ReactNode } from "react";
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { ReactNode, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/auth/useAuth";
 
-type SessionPayload = {
-  sub: string;
-  email: string;
-  role: string;
-};
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const [isMounted, setIsMounted] = useState(false);
 
-import { decodeJwt } from "jose";
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
-async function getAdminSession(): Promise<SessionPayload | null> {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("rk_session")?.value;
-    
-    if (!token) {
-      console.log("[ADMIN_LAYOUT] No rk_session cookie found");
-      return null;
+  useEffect(() => {
+    if (isMounted && !isLoading) {
+      if (!user || user.role !== "admin") {
+        router.replace("/login?error=access_denied");
+      }
     }
+  }, [user, isLoading, isMounted, router]);
 
-    // Bypass signature verification temporarily to debug role check vs secret mismatch
-    const payload = decodeJwt(token) as SessionPayload;
-    console.log("[ADMIN_LAYOUT] Decoded payload (no verify):", payload);
-
-    if (payload.role !== "admin") {
-      console.log(`[ADMIN_LAYOUT] Rejecting: Role is ${payload.role}, not admin`);
-      return null;
-    }
-    
-    return payload;
-  } catch (error) {
-    console.error("[ADMIN_LAYOUT] Decode failed:", error);
-    return null;
-  }
-}
-
-export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const session = await getAdminSession();
-
-  if (!session) {
-    redirect("/login?error=access_denied");
+  if (!isMounted || isLoading || !user || user.role !== "admin") {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   }
 
   return (

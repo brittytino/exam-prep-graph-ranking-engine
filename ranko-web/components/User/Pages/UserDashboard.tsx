@@ -121,7 +121,7 @@ export function UserDashboard() {
 
             <button 
               className="flex items-center gap-2 text-[#1D4ED8] font-bold text-sm hover:bg-white transition-all bg-white/80 px-5 py-2.5 rounded-xl shadow-sm border border-white w-fit"
-              onClick={() => router.push(dailySession?.test_session_id ? `/test/live/${dailySession.test_session_id}` : '/daily')}
+              onClick={() => router.push(dailySession?.test_session_id ? `/test/live?sessionId=${dailySession.test_session_id}` : '/daily')}
             >
               {dailySession?.test_session_id ? "Resume Session" : "Start Now"} <ArrowRight size={14} />
             </button>

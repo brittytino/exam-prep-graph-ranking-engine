@@ -8,10 +8,16 @@ import {
   ChevronLeft, ChevronRight, Bookmark, AlertCircle, 
   Clock, CheckCircle, Flag, Play, LayoutGrid 
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export function LiveTestScreen({ sessionId }: { sessionId: string }) {
+export function LiveTestScreen({ sessionId: propSessionId }: { sessionId?: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const sessionId = propSessionId || searchParams.get("sessionId");
+
+  if (!sessionId) {
+    return <div>Invalid session ID</div>;
+  }
   const {
     session,
     isLoading,

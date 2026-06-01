@@ -44,11 +44,24 @@ export async function fetchApi<T>(
     "Content-Type": "application/json",
   };
 
+  const isMobile = typeof window !== "undefined" && process.env.NEXT_PUBLIC_IS_MOBILE === "true";
+  if (isMobile) {
+    try {
+      const { Storage } = await import("../storage");
+      const token = await Storage.get("rk_session_token");
+      if (token) {
+        defaultHeaders["Authorization"] = `Bearer ${token}`;
+      }
+    } catch (e) {
+      console.warn("Storage not available yet", e);
+    }
+  }
+
   try {
     const response = await fetch(url, {
       ...fetchOptions,
       signal: fetchOptions.signal || controller.signal,
-      credentials: "include", // Important for rk_session cookie
+      credentials: isMobile ? "omit" : "include", // Important for rk_session cookie
       headers: {
         ...defaultHeaders,
         ...fetchOptions.headers,
@@ -58,6 +71,10 @@ export async function fetchApi<T>(
     clearTimeout(id);
 
     if (response.status === 401 && typeof window !== "undefined") {
+      if (isMobile) {
+        const { Storage } = await import("../storage");
+        await Storage.remove("rk_session_token");
+      }
       // Basic 401 interceptor - emit an event or handle redirect
       window.dispatchEvent(new Event("auth:unauthorized"));
     }
