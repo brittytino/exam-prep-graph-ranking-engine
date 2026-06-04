@@ -1,0 +1,1366 @@
+// ══════════════════════════════════════════════════════
+//  Qubra — Production Prisma Schema
+//  Reflects all migrations 001-017
+// ══════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ───────────────────────────────────────────
+
+enum UserRole {
+  student
+  creator
+  admin
+
+  @@map("user_role")
+}
+
+enum MaterialKind {
+  pdf
+  note
+  video
+  concept
+
+  @@map("material_kind")
+}
+
+enum LanguageMode {
+  ta
+  en
+  bilingual
+
+  @@map("language_mode")
+}
+
+enum CreatorStatus {
+  pending
+  verified
+  rejected
+  suspended
+
+  @@map("creator_status")
+}
+
+enum ContentStatus {
+  draft
+  review
+  published
+  rejected
+  archived
+
+  @@map("content_status")
+}
+
+enum DifficultyLevel {
+  easy
+  medium
+  hard
+
+  @@map("difficulty_level")
+}
+
+enum SessionMode {
+  daily
+  practice
+  mock
+
+  @@map("session_mode")
+}
+
+enum PaymentStatus {
+  created
+  paid
+  failed
+  refunded
+
+  @@map("payment_status")
+}
+
+enum PurchaseStatus {
+  paid
+  cancelled
+  refunded
+
+  @@map("purchase_status")
+}
+
+enum SubscriptionStatus {
+  active
+  expired
+  cancelled
+
+  @@map("subscription_status")
+}
+
+enum WithdrawalStatus {
+  requested
+  approved
+  processing
+  paid
+  rejected
+
+  @@map("withdrawal_status")
+}
+
+enum TestSessionStatus {
+  active
+  submitted
+  expired
+  abandoned
+  terminated
+
+  @@map("test_session_status")
+}
+
+enum WalletTxType {
+  onboarding_bonus
+  purchase
+  top_up
+  reward
+  streak_reward
+  leaderboard_reward
+  referral_reward
+  refund
+  creator_earning
+  payout
+  admin_grant
+  adjustment
+
+  @@map("wallet_tx_type")
+}
+
+enum ReferralStatus {
+  pending
+  credited
+  rejected
+
+  @@map("referral_status")
+}
+
+enum RecommendationType {
+  material
+  test
+  revision
+  weak_topic
+
+  @@map("recommendation_type")
+}
+
+// ─── Core User Tables ────────────────────────────────
+
+model User {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String    @unique
+  fullName            String?   @map("full_name")
+  username            String?   @unique
+  phone               String?
+  whatsappOptIn       Boolean   @default(false) @map("whatsapp_opt_in")
+  role                UserRole  @default(student)
+  googleSub           String?   @map("google_sub")
+  profilePictureUrl   String?   @map("profile_picture_url")
+  locale              String?   @default("ta-IN")
+  dailyGoalMinutes    Int       @default(60) @map("daily_goal_minutes")
+  onboardingCompleted Boolean   @default(false) @map("onboarding_completed")
+  isActive            Boolean   @default(true) @map("is_active")
+  isSuspended         Boolean   @default(false) @map("is_suspended")
+  suspendedAt         DateTime? @map("suspended_at") @db.Timestamptz
+  suspendedBy         String?   @map("suspended_by") @db.Uuid
+  district            String?
+  burnoutScore        Decimal   @default(0) @map("burnout_score") @db.Decimal(5, 2)
+  testReadiness       Decimal   @default(0) @map("test_readiness") @db.Decimal(5, 2)
+  totpSecret          String?   @map("totp_secret")
+  totpEnabled         Boolean   @default(false) @map("totp_enabled")
+  backupCodes         String[]  @map("backup_codes")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Relations
+  authOtps                AuthOtp[]
+  targetExams             UserTargetExam[]
+  creator                 Creator?
+  testSessions            TestSession[]
+  testAttempts            TestAttempt[]
+  topicStats              UserTopicStat[]
+  streak                  UserStreak?
+  dailySessions           DailySession[]
+  transactions            Transaction[]
+  purchases               Purchase[]
+  subscriptions           Subscription[]
+  materialAccessLogs      MaterialAccessLog[]
+  integrityViolations     IntegrityViolation[]
+  notifications           Notification[]
+  notificationPrefs       NotificationPreference?
+  wallet                  Wallet?
+  walletTransactions      WalletTransaction[]
+  onboardingProgress      OnboardingProgress?
+  leaderboardProfile      LeaderboardProfile[]
+  activityLogs            ActivityLog[]
+  userDevices             UserDevice[]
+  referralCode            ReferralCode?
+  referralsMade           Referral[]                @relation("Referrer")
+  referralsReceived       Referral[]                @relation("Referee")
+  creatorEarnings         CreatorEarning[]
+  streakRewards           StreakReward[]
+  materialReadingProgress MaterialReadingProgress[]
+  bookmarks               MaterialBookmark[]
+  materialRatings         MaterialRating[]
+  viewerSessions          ViewerSession[]
+  piracyEvents            ContentPiracyEvent[]
+  conceptMastery          ConceptMastery[]
+  recommendations         Recommendation[]
+  revisionQueue           RevisionQueue[]
+  analyticsSnapshots      UserAnalyticsSnapshot[]
+
+  @@map("users")
+}
+
+model AuthOtp {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user       User?     @relation(fields: [email], references: [email], onDelete: Cascade)
+
+  @@index([email, createdAt(sort: Desc)])
+  @@map("auth_otps")
+}
+
+// ─── Academic Hierarchy ──────────────────────────────
+
+model Exam {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String    @unique
+  nameTa    String    @map("name_ta")
+  nameEn    String    @map("name_en")
+  examDate  DateTime? @map("exam_date") @db.Date
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  subjects        Subject[]
+  userTargetExams UserTargetExam[]
+  pricingPlans    PricingPlan[]
+  questions       Question[]
+  testSessions    TestSession[]
+  testAttempts    TestAttempt[]
+  topicStats      UserTopicStat[]
+  dailySessions   DailySession[]
+  leaderboard     LeaderboardProfile[]
+
+  @@map("exams")
+}
+
+model Subject {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  examId    String   @map("exam_id") @db.Uuid
+  code      String
+  nameTa    String   @map("name_ta")
+  nameEn    String   @map("name_en")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  exam   Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  topics Topic[]
+
+  @@unique([examId, code])
+  @@index([examId])
+  @@map("subjects")
+}
+
+model Topic {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId String   @map("subject_id") @db.Uuid
+  code      String
+  nameTa    String   @map("name_ta")
+  nameEn    String   @map("name_en")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  subject            Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  materials          Material[]
+  questions          Question[]
+  topicStats         UserTopicStat[]
+  testSessionItems   TestSessionItem[]
+  testAttemptAnswers TestAttemptAnswer[]
+  creatorSubmissions CreatorSubmission[]
+  conceptMasteries   ConceptMastery[]
+  revisionQueues     RevisionQueue[]
+
+  @@unique([subjectId, code])
+  @@index([subjectId])
+  @@map("topics")
+}
+
+model UserTargetExam {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  examId    String   @map("exam_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, examId])
+  @@map("user_target_exams")
+}
+
+// ─── Content / Materials ─────────────────────────────
+
+model Material {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  topicId            String        @map("topic_id") @db.Uuid
+  creatorId          String?       @map("creator_id") @db.Uuid
+  titleTa            String        @map("title_ta")
+  titleEn            String?       @map("title_en")
+  summaryTa          String?       @map("summary_ta")
+  summaryEn          String?       @map("summary_en")
+  kind               MaterialKind
+  languageMode       LanguageMode  @map("language_mode")
+  cloudinaryPublicId String        @map("cloudinary_public_id")
+  isPremium          Boolean       @default(false) @map("is_premium")
+  pricePaise         Int           @default(0) @map("price_paise")
+  previewPages       Int           @default(3) @map("preview_pages")
+  totalPages         Int?          @map("total_pages")
+  status             ContentStatus @default(draft)
+  publishedAt        DateTime?     @map("published_at") @db.Timestamptz
+  metadataJson       Json          @default("{}") @map("metadata_json")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  topic              Topic                     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  accessLogs         MaterialAccessLog[]
+  accessTokens       MaterialAccessToken[]
+  readingProgress    MaterialReadingProgress[]
+  bookmarks          MaterialBookmark[]
+  ratings            MaterialRating[]
+  creatorSubmissions CreatorSubmission?
+  creatorEarnings    CreatorEarning[]
+  dailySessions      DailySession[]
+  viewerSessions     ViewerSession[]
+  piracyEvents       ContentPiracyEvent[]
+  accessPolicy       ContentAccessPolicy?
+
+  @@index([topicId])
+  @@index([status])
+  @@index([creatorId])
+  @@map("materials")
+}
+
+model MaterialAccessToken {
+  token      String   @id
+  userId     String   @map("user_id") @db.Uuid
+  materialId String   @map("material_id") @db.Uuid
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("material_access_tokens")
+}
+
+model MaterialReadingProgress {
+  userId       String   @map("user_id") @db.Uuid
+  materialId   String   @map("material_id") @db.Uuid
+  lastPageRead Int      @default(1) @map("last_page_read")
+  totalPages   Int?     @map("total_pages")
+  completed    Boolean  @default(false)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@id([userId, materialId])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("material_reading_progress")
+}
+
+model MaterialBookmark {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  materialId String   @map("material_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+  @@map("material_bookmarks")
+}
+
+model MaterialRating {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  materialId String   @map("material_id") @db.Uuid
+  rating     Int // 1-5
+  review     String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+  @@map("material_ratings")
+}
+
+model MaterialAccessLog {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  materialId         String    @map("material_id") @db.Uuid
+  signedUrlExpiresAt DateTime? @map("signed_url_expires_at") @db.Timestamptz
+  watermarkText      String?   @map("watermark_text")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([materialId, createdAt(sort: Desc)])
+  @@map("material_access_logs")
+}
+
+// ─── Questions & Tests ───────────────────────────────
+
+model Question {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  topicId       String          @map("topic_id") @db.Uuid
+  examId        String          @map("exam_id") @db.Uuid
+  difficulty    DifficultyLevel
+  languageMode  LanguageMode    @map("language_mode")
+  questionTa    String          @map("question_ta")
+  questionEn    String?         @map("question_en")
+  optionsTa     String[]        @map("options_ta")
+  optionsEn     String[]        @map("options_en")
+  answerIndex   Int             @map("answer_index")
+  explanationTa String?         @map("explanation_ta")
+  explanationEn String?         @map("explanation_en")
+  marks         Decimal         @default(1) @db.Decimal(6, 2)
+  negativeMarks Decimal         @default(0) @map("negative_marks") @db.Decimal(6, 2)
+  isPyq         Boolean         @default(false) @map("is_pyq")
+  pyqYear       Int?            @map("pyq_year")
+  isActive      Boolean         @default(true) @map("is_active")
+  isDisputed    Boolean         @default(false) @map("is_disputed")
+  metadataJson  Json            @default("{}") @map("metadata_json")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  topic              Topic               @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  exam               Exam                @relation(fields: [examId], references: [id], onDelete: Cascade)
+  testSessionItems   TestSessionItem[]
+  testAttemptAnswers TestAttemptAnswer[]
+
+  @@index([examId, topicId])
+  @@index([isActive])
+  @@map("questions")
+}
+
+model TestSession {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String            @map("user_id") @db.Uuid
+  examId          String            @map("exam_id") @db.Uuid
+  mode            SessionMode
+  language        LanguageMode
+  totalQuestions  Int               @map("total_questions")
+  durationMinutes Int               @default(10) @map("duration_minutes")
+  serverDeadline  DateTime?         @map("server_deadline") @db.Timestamptz
+  tabFingerprint  String?           @map("tab_fingerprint")
+  ipAddress       String?           @map("ip_address")
+  status          TestSessionStatus @default(active)
+  warningCount    Int               @default(0) @map("warning_count")
+  configJson      Json              @default("{}") @map("config_json")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  completedAt     DateTime?         @map("completed_at") @db.Timestamptz
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam          Exam              @relation(fields: [examId], references: [id], onDelete: Cascade)
+  items         TestSessionItem[]
+  attempt       TestAttempt?
+  dailySessions DailySession[]
+
+  @@index([userId, examId, createdAt(sort: Desc)])
+  @@index([userId, status])
+  @@map("test_sessions")
+}
+
+model TestSessionItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId  String   @map("session_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  topicId    String   @map("topic_id") @db.Uuid
+  sortOrder  Int      @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session  TestSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  topic    Topic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionId])
+  @@index([sessionId, sortOrder])
+  @@map("test_session_items")
+}
+
+model TestAttempt {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId      String   @unique @map("session_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  examId         String   @map("exam_id") @db.Uuid
+  score          Decimal  @db.Decimal(8, 2)
+  maxScore       Decimal  @map("max_score") @db.Decimal(8, 2)
+  attemptedCount Int      @map("attempted_count")
+  correctCount   Int      @map("correct_count")
+  wrongCount     Int      @map("wrong_count")
+  elapsedSeconds Int      @map("elapsed_seconds")
+  accuracy       Decimal  @db.Decimal(5, 2)
+  percentile     Decimal? @db.Decimal(5, 2)
+  rankAtSubmit   Int?     @map("rank_at_submit")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session TestSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam    Exam                @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers TestAttemptAnswer[]
+
+  @@index([userId, examId, createdAt(sort: Desc)])
+  @@map("test_attempts")
+}
+
+model TestAttemptAnswer {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attemptId     String   @map("attempt_id") @db.Uuid
+  questionId    String   @map("question_id") @db.Uuid
+  topicId       String   @map("topic_id") @db.Uuid
+  selectedIndex Int?     @map("selected_index")
+  correctIndex  Int      @map("correct_index")
+  isCorrect     Boolean  @map("is_correct")
+  marksAwarded  Decimal  @map("marks_awarded") @db.Decimal(6, 2)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  attempt  TestAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  topic    Topic       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@map("test_attempt_answers")
+}
+
+model UserTopicStat {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  examId       String   @map("exam_id") @db.Uuid
+  topicId      String   @map("topic_id") @db.Uuid
+  attemptCount Int      @default(0) @map("attempt_count")
+  correctCount Int      @default(0) @map("correct_count")
+  accuracy     Decimal  @default(0) @db.Decimal(5, 2)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam  Exam  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, examId, topicId])
+  @@index([userId, examId, accuracy])
+  @@map("user_topic_stats")
+}
+
+// ─── Gamification ────────────────────────────────────
+
+model UserStreak {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @unique @map("user_id") @db.Uuid
+  currentStreak  Int       @default(0) @map("current_streak")
+  bestStreak     Int       @default(0) @map("best_streak")
+  lastActiveDate DateTime? @map("last_active_date") @db.Date
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_streaks")
+}
+
+model StreakReward {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  rewardDate  DateTime @map("reward_date") @db.Date
+  streakDays  Int      @map("streak_days")
+  amountPaise Int      @map("amount_paise")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, rewardDate])
+  @@map("streak_rewards")
+}
+
+model DailySession {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  examId             String   @map("exam_id") @db.Uuid
+  sessionDate        DateTime @map("session_date") @db.Date
+  testSessionId      String?  @map("test_session_id") @db.Uuid
+  conceptMaterialId  String?  @map("concept_material_id") @db.Uuid
+  streakAfterSession Int      @default(0) @map("streak_after_session")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam        Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  testSession TestSession? @relation(fields: [testSessionId], references: [id])
+  material    Material?    @relation(fields: [conceptMaterialId], references: [id])
+
+  @@unique([userId, examId, sessionDate])
+  @@map("daily_sessions")
+}
+
+model LeaderboardProfile {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  examId       String   @map("exam_id") @db.Uuid
+  displayName  String?  @map("display_name")
+  avatarUrl    String?  @map("avatar_url")
+  district     String?
+  isVisible    Boolean  @default(true) @map("is_visible")
+  dailyScore   Int      @default(0) @map("daily_score")
+  weeklyScore  Int      @default(0) @map("weekly_score")
+  monthlyScore Int      @default(0) @map("monthly_score")
+  allTimeScore Int      @default(0) @map("all_time_score")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, examId])
+  @@index([examId, isVisible, weeklyScore(sort: Desc)])
+  @@index([examId, isVisible, monthlyScore(sort: Desc)])
+  @@index([examId, isVisible, dailyScore(sort: Desc)])
+  @@map("leaderboard_profiles")
+}
+
+model LeaderboardSnapshot {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  examId       String   @map("exam_id") @db.Uuid
+  weekStart    DateTime @map("week_start") @db.Date
+  weekEnd      DateTime @map("week_end") @db.Date
+  topUsersJson Json     @map("top_users_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([examId, weekStart(sort: Desc)])
+  @@map("leaderboard_snapshots")
+}
+
+// ─── Wallet & Payments ───────────────────────────────
+
+model Wallet {
+  userId       String   @id @map("user_id") @db.Uuid
+  balancePaise Int      @default(0) @map("balance_paise")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  amountPaise       Int          @map("amount_paise") // positive = credit, negative = debit
+  balanceAfterPaise Int          @map("balance_after_paise")
+  type              WalletTxType
+  referenceId       String?      @map("reference_id") @db.Uuid
+  referenceType     String?      @map("reference_type")
+  idempotencyKey    String       @unique @map("idempotency_key")
+  metadata          Json         @default("{}")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, map: "wallet_transactions_user_fkey")
+  wallet Wallet @relation(fields: [userId], references: [userId], onDelete: Cascade, map: "wallet_transactions_wallet_fkey")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([idempotencyKey])
+  @@map("wallet_transactions")
+}
+
+model PricingPlan {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  examId       String?  @map("exam_id") @db.Uuid
+  code         String   @unique
+  titleTa      String   @map("title_ta")
+  titleEn      String   @map("title_en")
+  amountPaise  Int      @map("amount_paise")
+  durationDays Int      @map("duration_days")
+  isTrial      Boolean  @default(false) @map("is_trial")
+  trialDays    Int      @default(0) @map("trial_days")
+  isActive     Boolean  @default(true) @map("is_active")
+  metadataJson Json     @default("{}") @map("metadata_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  exam          Exam?          @relation(fields: [examId], references: [id], onDelete: SetNull)
+  subscriptions Subscription[]
+
+  @@map("pricing_plans")
+}
+
+model Transaction {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  provider          String
+  providerOrderId   String        @map("provider_order_id")
+  providerPaymentId String?       @map("provider_payment_id")
+  itemType          String        @map("item_type")
+  itemId            String        @map("item_id") @db.Uuid
+  amountPaise       Int           @map("amount_paise")
+  currency          String        @default("INR")
+  status            PaymentStatus @default(created)
+  metadataJson      Json          @default("{}") @map("metadata_json")
+  paidAt            DateTime?     @map("paid_at") @db.Timestamptz
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purchases      Purchase[]
+  subscriptions  Subscription[]
+  creatorEarning CreatorEarning[]
+  ledgerEntries  LedgerEntry[]
+
+  @@unique([provider, providerOrderId])
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("transactions")
+}
+
+model Purchase {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  itemType      String         @map("item_type")
+  itemId        String         @map("item_id") @db.Uuid
+  transactionId String         @map("transaction_id") @db.Uuid
+  status        PurchaseStatus @default(paid)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemType, itemId, status])
+  @@map("purchases")
+}
+
+model Subscription {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String             @map("user_id") @db.Uuid
+  planId            String             @map("plan_id") @db.Uuid
+  transactionId     String             @map("transaction_id") @db.Uuid
+  status            SubscriptionStatus
+  startsAt          DateTime           @map("starts_at") @db.Timestamptz
+  expiresAt         DateTime           @map("expires_at") @db.Timestamptz
+  trialEndsAt       DateTime?          @map("trial_ends_at") @db.Timestamptz
+  cancelledAt       DateTime?          @map("cancelled_at") @db.Timestamptz
+  gracePeriodEndsAt DateTime?          @map("grace_period_ends_at") @db.Timestamptz
+  autoRenew         Boolean            @default(true) @map("auto_renew")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan        PricingPlan @relation(fields: [planId], references: [id])
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt(sort: Desc)])
+  @@map("subscriptions")
+}
+
+// ─── Creator Economy ─────────────────────────────────
+
+model Creator {
+  id                     String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                 String        @unique @map("user_id") @db.Uuid
+  status                 CreatorStatus @default(pending)
+  bio                    String?
+  panNumber              String?       @map("pan_number")
+  bankAccountEncrypted   String?       @map("bank_account_encrypted")
+  ifsc                   String?
+  withdrawalMinimumPaise Int           @default(50000) @map("withdrawal_minimum_paise")
+  tier                   String        @default("verified") // verified, pro, elite
+  verifiedAt             DateTime?     @map("verified_at") @db.Timestamptz
+  verifiedBy             String?       @map("verified_by") @db.Uuid
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissions  CreatorSubmission[]
+  withdrawals  CreatorWithdrawal[]
+  kycDocuments CreatorKycDocument[]
+
+  @@map("creators")
+}
+
+model CreatorKycDocument {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorId          String   @map("creator_id") @db.Uuid
+  docType            String   @map("doc_type") // aadhaar, pan, education_proof, etc.
+  cloudinaryPublicId String   @map("cloudinary_public_id")
+  verificationStatus String   @default("pending") @map("verification_status")
+  reviewedBy         String?  @map("reviewed_by") @db.Uuid
+  reviewNotes        String?  @map("review_notes")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@map("creator_kyc_documents")
+}
+
+model CreatorSubmission {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorId           String        @map("creator_id") @db.Uuid
+  topicId             String        @map("topic_id") @db.Uuid
+  titleTa             String        @map("title_ta")
+  titleEn             String?       @map("title_en")
+  kind                MaterialKind
+  cloudinaryPublicId  String        @map("cloudinary_public_id")
+  fileHash            String?       @map("file_hash") // SHA256 for duplicate detection
+  languageMode        LanguageMode  @map("language_mode")
+  pricePaise          Int           @default(0) @map("price_paise")
+  isPremium           Boolean       @default(false) @map("is_premium")
+  metadataJson        Json          @default("{}") @map("metadata_json")
+  status              ContentStatus @default(review)
+  reviewNotes         String?       @map("review_notes")
+  reviewedBy          String?       @map("reviewed_by") @db.Uuid
+  reviewedAt          DateTime?     @map("reviewed_at") @db.Timestamptz
+  publishedMaterialId String?       @unique @map("published_material_id") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  creator           Creator   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  topic             Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  publishedMaterial Material? @relation(fields: [publishedMaterialId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("creator_submissions")
+}
+
+model CreatorEarning {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorUserId       String   @map("creator_user_id") @db.Uuid
+  purchaseId          String   @map("purchase_id") @db.Uuid
+  materialId          String   @map("material_id") @db.Uuid
+  grossAmountPaise    Int      @map("gross_amount_paise")
+  creatorAmountPaise  Int      @map("creator_amount_paise")
+  platformAmountPaise Int      @map("platform_amount_paise")
+  status              String   @default("credited")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  creatorUser User        @relation(fields: [creatorUserId], references: [id], onDelete: Cascade)
+  purchase    Transaction @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  material    Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorUserId, materialId, purchaseId])
+  @@index([creatorUserId, createdAt(sort: Desc)])
+  @@map("creator_earnings")
+}
+
+model CreatorWithdrawal {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorUserId    String           @map("creator_user_id") @db.Uuid
+  amountPaise      Int              @map("amount_paise")
+  status           WithdrawalStatus @default(requested)
+  razorpayPayoutId String?          @map("razorpay_payout_id")
+  notes            String?
+  processedBy      String?          @map("processed_by") @db.Uuid
+  processedAt      DateTime?        @map("processed_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  creator Creator @relation(fields: [creatorUserId], references: [userId], onDelete: Cascade)
+
+  @@index([creatorUserId, status, createdAt(sort: Desc)])
+  @@map("creator_withdrawals")
+}
+
+// ─── Notifications ───────────────────────────────────
+
+model Notification {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  title     String
+  body      String
+  isRead    Boolean  @default(false) @map("is_read")
+  actionUrl String?  @map("action_url")
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  userId          String   @id @map("user_id") @db.Uuid
+  emailEnabled    Boolean  @default(true) @map("email_enabled")
+  pushEnabled     Boolean  @default(true) @map("push_enabled")
+  streakReminders Boolean  @default(true) @map("streak_reminders")
+  testReminders   Boolean  @default(true) @map("test_reminders")
+  walletAlerts    Boolean  @default(true) @map("wallet_alerts")
+  marketingEmails Boolean  @default(false) @map("marketing_emails")
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model NotificationLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  channel     String
+  template    String
+  payloadJson Json     @map("payload_json")
+  status      String   @default("queued")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("notification_logs")
+}
+
+// ─── Referral System ─────────────────────────────────
+
+model ReferralCode {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  code      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referrals Referral[]
+
+  @@map("referral_codes")
+}
+
+model Referral {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referrerId String         @map("referrer_id") @db.Uuid
+  refereeId  String         @unique @map("referee_id") @db.Uuid // one referral per user
+  code       String
+  status     ReferralStatus @default(pending)
+  creditedAt DateTime?      @map("credited_at") @db.Timestamptz
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  referrer     User         @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee      User         @relation("Referee", fields: [refereeId], references: [id], onDelete: Cascade)
+  referralCode ReferralCode @relation(fields: [code], references: [code], onDelete: Cascade)
+
+  @@map("referrals")
+}
+
+// ─── Onboarding ──────────────────────────────────────
+
+model OnboardingProgress {
+  userId        String    @id @map("user_id") @db.Uuid
+  stepCompleted Int       @default(0) @map("step_completed")
+  step1Data     Json?     @map("step_1_data")
+  step2Data     Json?     @map("step_2_data")
+  step3Data     Json?     @map("step_3_data")
+  step4Data     Json?     @map("step_4_data")
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("onboarding_progress")
+}
+
+// ─── Admin / Integrity ───────────────────────────────
+
+model AuditLog {
+  id           BigInt   @id @default(autoincrement())
+  adminId      String   @map("admin_id") @db.Uuid
+  action       String
+  targetType   String?  @map("target_type")
+  targetId     String?  @map("target_id") @db.Uuid
+  payload      Json     @default("{}")
+  previousHash String?  @map("previous_hash") // SHA256 of previous row
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([adminId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
+
+model FeatureFlag {
+  key               String   @id
+  enabled           Boolean  @default(false)
+  rolloutPercentage Int      @default(0) @map("rollout_percentage")
+  targetSegment     Json?    @map("target_segment")
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("feature_flags")
+}
+
+model IntegrityViolation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  sessionId     String?  @map("session_id") @db.Uuid
+  materialId    String?  @map("material_id") @db.Uuid
+  violationType String   @map("violation_type")
+  severity      String   @default("low")
+  metadataJson  Json     @default("{}") @map("metadata_json")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([violationType, severity, createdAt(sort: Desc)])
+  @@map("integrity_violations")
+}
+
+// ─── Activity & Devices ──────────────────────────────
+
+model ActivityLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  eventType  String   @map("event_type") // test_completed, material_viewed, material_bookmarked, etc.
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([eventType, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("activity_logs")
+}
+
+model UserDevice {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  fingerprint String
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
+  @@index([userId, lastSeenAt(sort: Desc)])
+  @@map("user_devices")
+}
+
+// ─── Content Protection & DRM ─────────────────────────
+
+enum ViewerSessionStatus {
+  active
+  expired
+  terminated
+  suspicious
+
+  @@map("viewer_session_status")
+}
+
+enum PiracyEventType {
+  screenshot_attempt
+  recording_detected
+  devtools_open
+  tamper_detected
+  iframe_embed
+  automation_detected
+  url_share_attempt
+  concurrent_limit_exceeded
+  session_replay_attempt
+
+  @@map("piracy_event_type")
+}
+
+enum PiracySeverity {
+  low
+  medium
+  high
+  critical
+
+  @@map("piracy_severity")
+}
+
+model ViewerSession {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String              @map("user_id") @db.Uuid
+  materialId        String              @map("material_id") @db.Uuid
+  sessionToken      String              @unique @map("session_token")
+  deviceFingerprint String?             @map("device_fingerprint")
+  ipAddress         String?             @map("ip_address")
+  userAgent         String?             @map("user_agent")
+  watermarkPayload  Json                @default("{}") @map("watermark_payload")
+  status            ViewerSessionStatus @default(active)
+  piracyRiskScore   Int                 @default(0) @map("piracy_risk_score")
+  pagesViewed       Int                 @default(0) @map("pages_viewed")
+  lastHeartbeatAt   DateTime?           @map("last_heartbeat_at") @db.Timestamptz
+  expiresAt         DateTime            @map("expires_at") @db.Timestamptz
+  terminatedAt      DateTime?           @map("terminated_at") @db.Timestamptz
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material     Material             @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  piracyEvents ContentPiracyEvent[]
+  auditLogs    ForensicAuditLog[]
+
+  @@index([userId, materialId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("viewer_sessions")
+}
+
+model ContentPiracyEvent {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId  String          @map("session_id") @db.Uuid
+  userId     String          @map("user_id") @db.Uuid
+  materialId String          @map("material_id") @db.Uuid
+  eventType  PiracyEventType @map("event_type")
+  severity   PiracySeverity  @default(low)
+  metadata   Json            @default("{}")
+  ipAddress  String?         @map("ip_address")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  session  ViewerSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material      @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, severity, createdAt(sort: Desc)])
+  @@index([sessionId, eventType])
+  @@index([severity, createdAt(sort: Desc)])
+  @@map("content_piracy_events")
+}
+
+model ForensicAuditLog {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId         String?  @map("session_id") @db.Uuid
+  userId            String?  @map("user_id") @db.Uuid
+  materialId        String?  @map("material_id") @db.Uuid
+  action            String
+  watermarkSnapshot Json     @default("{}") @map("watermark_snapshot")
+  ipAddress         String?  @map("ip_address")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session ViewerSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([materialId, createdAt(sort: Desc)])
+  @@map("forensic_audit_log")
+}
+
+model ContentAccessPolicy {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  materialId         String   @unique @map("material_id") @db.Uuid
+  maxConcurrentViews Int      @default(2) @map("max_concurrent_views")
+  sessionTtlMinutes  Int      @default(120) @map("session_ttl_minutes")
+  appOnlyAccess      Boolean  @default(false) @map("app_only_access")
+  screenshotBlocking Boolean  @default(true) @map("screenshot_blocking")
+  watermarkEnabled   Boolean  @default(true) @map("watermark_enabled")
+  moireEnabled       Boolean  @default(true) @map("moire_enabled")
+  securityLevel      Int      @default(1) @map("security_level") // 1=standard, 2=high, 3=maximum
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@map("content_access_policies")
+}
+
+// ─── Phase 4 Intelligence Systems ──────────────────────
+
+model ConceptMastery {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  topicId      String   @map("topic_id") @db.Uuid
+  masteryScore Decimal  @default(0) @map("mastery_score") @db.Decimal(5, 2)
+  confidence   Decimal  @default(0) @db.Decimal(5, 2)
+  decayFactor  Decimal  @default(1) @map("decay_factor") @db.Decimal(5, 2)
+  lastTestedAt DateTime @default(now()) @map("last_tested_at") @db.Timestamptz
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, topicId])
+  @@index([userId, masteryScore])
+  @@map("concept_mastery")
+}
+
+model Recommendation {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String             @map("user_id") @db.Uuid
+  type          RecommendationType
+  targetId      String             @map("target_id") @db.Uuid
+  priorityScore Int                @default(0) @map("priority_score")
+  reason        String?
+  isDismissed   Boolean            @default(false) @map("is_dismissed")
+  expiresAt     DateTime?          @map("expires_at") @db.Timestamptz
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, priorityScore(sort: Desc)])
+  @@index([userId, isDismissed])
+  @@map("recommendations")
+}
+
+model RevisionQueue {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  topicId      String   @map("topic_id") @db.Uuid
+  intervalDays Int      @default(1) @map("interval_days")
+  easeFactor   Decimal  @default(2.5) @map("ease_factor") @db.Decimal(5, 2)
+  nextReviewAt DateTime @map("next_review_at") @db.Date
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([nextReviewAt])
+  @@index([userId, nextReviewAt])
+  @@map("revision_queue")
+}
+
+// ─── Coupons ─────────────────────────────────────────
+
+model Coupon {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String    @unique
+  discountPercent Int       @map("discount_percent")
+  maxDiscount     Int?      @map("max_discount") // max discount in paise
+  usageLimit      Int?      @map("usage_limit")
+  usageCount      Int       @default(0) @map("usage_count")
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("coupons")
+}
+
+// ─── Analytics & Admin Workflow Models ───────────────
+
+model UserAnalyticsSnapshot {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  date             DateTime @db.Date
+  interval         String   @default("daily") // daily, weekly, monthly
+  score            Decimal  @default(0) @db.Decimal(5, 2)
+  accuracy         Decimal  @default(0) @db.Decimal(5, 2)
+  timeSpentSeconds Int      @default(0) @map("time_spent_seconds")
+  weakTopicsJson   Json     @default("[]") @map("weak_topics_json")
+  masteryJson      Json     @default("[]") @map("mastery_json")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, interval])
+  @@map("user_analytics_snapshots")
+}
+
+model PlatformAnalyticsSnapshot {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  date           DateTime @db.Date
+  interval       String   @default("daily") // daily, weekly, monthly
+  activeUsers    Int      @default(0) @map("active_users")
+  totalRevenue   Int      @default(0) @map("total_revenue")
+  newCreators    Int      @default(0) @map("new_creators")
+  testsCompleted Int      @default(0) @map("tests_completed")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([date, interval])
+  @@map("platform_analytics_snapshots")
+}
+
+model Newsletter {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subject     String
+  contentHtml String    @map("content_html")
+  audience    Json      @default("{}") // filters for audience segment
+  status      String    @default("draft") // draft, scheduled, sending, sent, failed
+  scheduledAt DateTime? @map("scheduled_at") @db.Timestamptz
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("newsletters")
+}
+
+model ScheduledReport {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  type       String // users, payments, creators, tests, revenue
+  format     String // csv, excel, pdf
+  recurrence String // daily, weekly, monthly
+  adminEmail String   @map("admin_email")
+  nextRunAt  DateTime @map("next_run_at") @db.Timestamptz
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("scheduled_reports")
+}
+
+// ─── Double-Entry Ledger ──────────────────────────────
+
+enum LedgerAccountType {
+  asset
+  liability
+  equity
+  revenue
+  expense
+
+  @@map("ledger_account_type")
+}
+
+model LedgerAccount {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String            @unique
+  code      String            @unique
+  type      LedgerAccountType
+  currency  String            @default("INR")
+  isActive  Boolean           @default(true) @map("is_active")
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  debitEntries  LedgerEntry[] @relation("DebitAccount")
+  creditEntries LedgerEntry[] @relation("CreditAccount")
+
+  @@map("ledger_accounts")
+}
+
+model LedgerEntry {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  transactionId   String   @map("transaction_id") @db.Uuid
+  debitAccountId  String   @map("debit_account_id") @db.Uuid
+  creditAccountId String   @map("credit_account_id") @db.Uuid
+  amountPaise     Int      @map("amount_paise")
+  currency        String   @default("INR")
+  description     String?
+  metadataJson    Json     @default("{}") @map("metadata_json")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  debitAccount  LedgerAccount @relation("DebitAccount", fields: [debitAccountId], references: [id])
+  creditAccount LedgerAccount @relation("CreditAccount", fields: [creditAccountId], references: [id])
+  transaction   Transaction   @relation(fields: [transactionId], references: [id])
+
+  @@index([transactionId])
+  @@index([debitAccountId])
+  @@index([creditAccountId])
+  @@map("ledger_entries")
+}

@@ -1,7 +1,7 @@
 # ADR 004: Migration to Centrifugo for Realtime
 
 ## Context
-Ranko requires realtime bidirectional syncing for active test sessions and leaderboards. Phase 1-7 utilized native Node.js Server-Sent Events (SSE). At 10,000 concurrent users, Node.js exhausts its heap memory buffering sockets, and Nginx runs out of file descriptors, crashing the entire API.
+Qubra requires realtime bidirectional syncing for active test sessions and leaderboards. Phase 1-7 utilized native Node.js Server-Sent Events (SSE). At 10,000 concurrent users, Node.js exhausts its heap memory buffering sockets, and Nginx runs out of file descriptors, crashing the entire API.
 
 ## Decision
 We adopted **Centrifugo (Go)** as a dedicated realtime gateway.

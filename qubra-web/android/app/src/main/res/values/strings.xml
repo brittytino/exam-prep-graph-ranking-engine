@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Qubra</string>
+    <string name="title_activity_main">Qubra</string>
+    <string name="package_name">com.qubra.app</string>
+    <string name="custom_url_scheme">com.qubra.app</string>
+</resources>

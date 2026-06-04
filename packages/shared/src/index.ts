@@ -10,3 +10,4 @@ export * from "./schemas/leaderboard";
 export * from "./schemas/admin";
 export * from "./schemas/protectedContent";
 export * from "./schemas/integrity";
+export * from "./config/branding";

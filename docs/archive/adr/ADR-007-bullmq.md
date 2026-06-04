@@ -1,7 +1,7 @@
 # ADR 007: Background Jobs via BullMQ
 
 ## Context
-Ranko must process millions of background jobs daily, specifically the Spaced Repetition (SM-2) interval calculations, delayed email triggers, and asynchronous Creator Payout processing. 
+Qubra must process millions of background jobs daily, specifically the Spaced Repetition (SM-2) interval calculations, delayed email triggers, and asynchronous Creator Payout processing. 
 
 ## Decision
 We adopted **BullMQ**, backed by Redis, as our job queuing framework.
@@ -11,5 +11,5 @@ We adopted **BullMQ**, backed by Redis, as our job queuing framework.
 **Cons:** Tightly coupled to Redis memory limits. If the queue length exceeds Redis RAM, the system crashes.
 
 ## Alternatives Rejected
-- **AWS SQS:** Rejected. While SQS is infinitely scalable and doesn't suffer from RAM limits, it severely limits job scheduling (maximum delay is 15 minutes). Ranko's SM-2 algorithm requires scheduling jobs days or weeks into the future.
+- **AWS SQS:** Rejected. While SQS is infinitely scalable and doesn't suffer from RAM limits, it severely limits job scheduling (maximum delay is 15 minutes). Qubra's SM-2 algorithm requires scheduling jobs days or weeks into the future.
 - **RabbitMQ:** Rejected to avoid introducing a third database/broker technology into the stack, keeping operational overhead low.

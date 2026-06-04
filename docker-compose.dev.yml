@@ -1,27 +1,27 @@
 services:
   postgres:
     image: postgres:16.1-alpine
-    container_name: ranko-postgres-dev
+    container_name: qubra-postgres-dev
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ranko}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}
-      POSTGRES_DB: ${POSTGRES_DB:-ranko}
+      POSTGRES_USER: ${POSTGRES_USER:-qubra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qubra_secret_change_in_prod}
+      POSTGRES_DB: ${POSTGRES_DB:-qubra}
     volumes:
       - postgres_data_dev:/var/lib/postgresql/data
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ranko} -d ${POSTGRES_DB:-ranko}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qubra} -d ${POSTGRES_DB:-qubra}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - ranko-net-dev
+      - qubra-net-dev
 
   redis:
     image: redis:7.2-alpine
-    container_name: ranko-redis-dev
+    container_name: qubra-redis-dev
     restart: unless-stopped
     command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes
     volumes:
@@ -34,15 +34,15 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - ranko-net-dev
+      - qubra-net-dev
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    container_name: ranko-rabbitmq-dev
+    container_name: qubra-rabbitmq-dev
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ranko}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-ranko_secret_change_in_prod}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-qubra}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-qubra_secret_change_in_prod}
     volumes:
       - rabbitmq_data_dev:/var/lib/rabbitmq
     ports:
@@ -54,30 +54,30 @@ services:
       timeout: 10s
       retries: 5
     networks:
-      - ranko-net-dev
+      - qubra-net-dev
 
-  ranko-api:
+  qubra-api:
     build:
-      context: ./ranko-api
+      context: ./qubra-api
       dockerfile: Dockerfile.dev
-    container_name: ranko-api-dev
+    container_name: qubra-api-dev
     restart: unless-stopped
     environment:
       NODE_ENV: development
       TZ: Asia/Kolkata
       PORT: 3001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-qubra}:${POSTGRES_PASSWORD:-qubra_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-qubra}
       REDIS_URL: redis://redis:6379
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-qubra}:${RABBITMQ_PASS:-qubra_secret_change_in_prod}@rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET:-dev-secret-do-not-use-in-prod}
       JWT_EXPIRES_IN: 7d
-      ADMIN_USERNAME: ranko@admin
+      ADMIN_USERNAME: qubra@admin
       ADMIN_PASSWORD_HASH: $$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm
-      ADMIN_MAIL: prod.ranko@gmail.com
+      ADMIN_MAIL: prod.qubra@gmail.com
       APP_BASE_URL: http://localhost:3001
       WEB_BASE_URL: http://localhost:3000
     volumes:
-      - ./ranko-api:/app
+      - ./qubra-api:/app
       - /app/node_modules
       - ./node_modules:/app/root_node_modules
     ports:
@@ -85,13 +85,13 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./ranko-api/src
+          path: ./qubra-api/src
           target: /app/src
         - action: sync
-          path: ./ranko-api/app
+          path: ./qubra-api/app
           target: /app/app
         - action: rebuild
-          path: ./ranko-api/package.json
+          path: ./qubra-api/package.json
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,30 +100,30 @@ services:
       rabbitmq:
         condition: service_healthy
     networks:
-      - ranko-net-dev
+      - qubra-net-dev
 
-  ranko-worker:
+  qubra-worker:
     build:
-      context: ./ranko-api
+      context: ./qubra-api
       dockerfile: Dockerfile.dev
-    container_name: ranko-worker-dev
+    container_name: qubra-worker-dev
     restart: unless-stopped
     command: ["npm", "run", "worker"]
     environment:
       NODE_ENV: development
       TZ: Asia/Kolkata
       WORKER_MODE: "true"
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-qubra}:${POSTGRES_PASSWORD:-qubra_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-qubra}
       REDIS_URL: redis://redis:6379
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-qubra}:${RABBITMQ_PASS:-qubra_secret_change_in_prod}@rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET:-dev-secret-do-not-use-in-prod}
-      ADMIN_USERNAME: ranko@admin
+      ADMIN_USERNAME: qubra@admin
       ADMIN_PASSWORD_HASH: $$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm
-      ADMIN_MAIL: prod.ranko@gmail.com
+      ADMIN_MAIL: prod.qubra@gmail.com
       APP_BASE_URL: http://localhost:3001
       WEB_BASE_URL: http://localhost:3000
     volumes:
-      - ./ranko-api:/app
+      - ./qubra-api:/app
       - /app/node_modules
       - ./node_modules:/app/root_node_modules
     depends_on:
@@ -134,13 +134,13 @@ services:
       rabbitmq:
         condition: service_healthy
     networks:
-      - ranko-net-dev
+      - qubra-net-dev
 
-  ranko-web:
+  qubra-web:
     build:
-      context: ./ranko-web
+      context: ./qubra-web
       dockerfile: Dockerfile.dev
-    container_name: ranko-web-dev
+    container_name: qubra-web-dev
     restart: unless-stopped
     environment:
       NODE_ENV: development
@@ -148,11 +148,11 @@ services:
       PORT: 3000
       HOSTNAME: "0.0.0.0"
       NEXT_PUBLIC_API_URL: http://localhost:3001
-      INTERNAL_API_URL: http://ranko-api:3001
+      INTERNAL_API_URL: http://qubra-api:3001
       APP_BASE_URL: http://localhost:3001
       WEB_BASE_URL: http://localhost:3000
     volumes:
-      - ./ranko-web:/app
+      - ./qubra-web:/app
       - /app/node_modules
       - ./node_modules:/app/root_node_modules
     ports:
@@ -160,18 +160,18 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./ranko-web/app
+          path: ./qubra-web/app
           target: /app/app
         - action: sync
-          path: ./ranko-web/components
+          path: ./qubra-web/components
           target: /app/components
         - action: rebuild
-          path: ./ranko-web/package.json
+          path: ./qubra-web/package.json
     depends_on:
-      ranko-api:
+      qubra-api:
         condition: service_started
     networks:
-      - ranko-net-dev
+      - qubra-net-dev
 
 volumes:
   postgres_data_dev:
@@ -182,5 +182,5 @@ volumes:
     driver: local
 
 networks:
-  ranko-net-dev:
+  qubra-net-dev:
     driver: bridge

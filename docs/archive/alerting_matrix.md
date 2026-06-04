@@ -1,4 +1,4 @@
-# Ranko Alerting Matrix
+# Qubra Alerting Matrix
 
 | Alert Name | Metric / Condition | Threshold | Channel | Action / Runbook |
 | :--- | :--- | :--- | :--- | :--- |

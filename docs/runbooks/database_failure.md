@@ -21,10 +21,10 @@
 If the database instance has crashed entirely and won't restart:
 1. Promote the read-replica to primary via the AWS RDS / GCP Cloud SQL console.
 2. Update the `DATABASE_URL` environment variable across the cluster.
-3. Restart all `ranko-api` and `ranko-worker` containers to flush old connections.
+3. Restart all `qubra-api` and `qubra-worker` containers to flush old connections.
 
 ## Verification
-- Run `curl -I https://api.ranko.com/health` to verify 200 OK.
+- Run `curl -I https://api.qubra.com/health` to verify 200 OK.
 - Monitor `pg_stat_activity` to ensure connections stabilize around 10-20.
 
 ## Escalation

@@ -1,11 +1,11 @@
 {
-  "name": "ranko-monorepo",
+  "name": "qubra-monorepo",
   "version": "1.0.0",
   "private": true,
   "packageManager": "npm@10.8.2",
   "workspaces": [
-    "ranko-api",
-    "ranko-web",
+    "qubra-api",
+    "qubra-web",
     "packages/shared"
   ],
   "scripts": {
@@ -16,9 +16,9 @@
     "lint": "npx turbo run lint",
     "typecheck": "npx turbo run typecheck",
     "clean": "docker compose down -v --remove-orphans && npm run clean --workspaces --if-present",
-    "migrate": "npm run migrate --workspace=@ranko/api",
-    "worker": "npm run worker --workspace=@ranko/api",
-    "test:e2e": "npm run test:e2e --workspace=@ranko/web",
+    "migrate": "npm run migrate --workspace=@qubra/api",
+    "worker": "npm run worker --workspace=@qubra/api",
+    "test:e2e": "npm run test:e2e --workspace=@qubra/web",
     "test:unit": "npm run test --workspaces --if-present"
   },
   "engines": {

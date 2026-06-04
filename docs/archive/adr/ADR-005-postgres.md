@@ -1,7 +1,7 @@
 # ADR 005: PostgreSQL Relational Data Modeling
 
 ## Context
-Ranko manages highly structured relational data (Users, Subscriptions, Tests, Answers, Wallets) requiring strict ACID compliance. 
+Qubra manages highly structured relational data (Users, Subscriptions, Tests, Answers, Wallets) requiring strict ACID compliance. 
 
 ## Decision
 We adopted **PostgreSQL** as the primary datastore, utilizing declarative table partitioning (`RANGE` by month) for high-velocity logs (`test_attempt_answers`) and `PgBouncer` for connection multiplexing.

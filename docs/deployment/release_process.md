@@ -1,4 +1,4 @@
-# Ranko Release Process (Blue-Green)
+# Qubra Release Process (Blue-Green)
 
 ## Pre-Deployment Checklist
 - [ ] All unit and integration tests pass (`npm run test`).

@@ -19,5 +19,5 @@
 2. The system will self-heal. Active test sessions will use the `IndexedDB` offline cache on the frontend and resync when Redis comes back up.
 
 ## Verification
-- Run `curl -I https://api.ranko.com/health`
+- Run `curl -I https://api.qubra.com/health`
 - Submit a mock test session and verify no 500 errors.

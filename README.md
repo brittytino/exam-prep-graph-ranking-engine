@@ -1,14 +1,14 @@
-# Ranko
+# Qubra
 
-Ranko is a highly scalable, enterprise-grade educational platform featuring comprehensive testing, study materials, creator earnings, and progress tracking.
+Qubra is a highly scalable, enterprise-grade educational platform featuring comprehensive testing, study materials, creator earnings, and progress tracking.
 
 ## Architecture
 
-Ranko is built as a robust monorepo powered by Turborepo. It consists of the following workspaces:
+Qubra is built as a robust monorepo powered by Turborepo. It consists of the following workspaces:
 
-- **`@ranko/api`**: The backend Next.js application handling the core business logic, webhooks, and database communication. Utilizes Prisma ORM, PostgreSQL, Redis, and RabbitMQ.
-- **`@ranko/web`**: The Next.js frontend consumer application.
-- **`@ranko/shared`**: Shared TypeScript utilities, DTOs, and schemas shared between the frontend and backend.
+- **`@qubra/api`**: The backend Next.js application handling the core business logic, webhooks, and database communication. Utilizes Prisma ORM, PostgreSQL, Redis, and RabbitMQ.
+- **`@qubra/web`**: The Next.js frontend consumer application.
+- **`@qubra/shared`**: Shared TypeScript utilities, DTOs, and schemas shared between the frontend and backend.
 
 ## Prerequisites
 
@@ -21,7 +21,7 @@ Ranko is built as a robust monorepo powered by Turborepo. It consists of the fol
 
    ```bash
    git clone <repository_url>
-   cd ranko
+   cd qubra
    ```
 
 2. **Install dependencies:**
@@ -47,9 +47,9 @@ Ranko is built as a robust monorepo powered by Turborepo. It consists of the fol
 5. **Run database migrations and generate the Prisma Client:**
 
    ```bash
-   npx turbo run build --filter=@ranko/shared
-   npx prisma generate --schema=ranko-api/prisma/schema.prisma
-   npx prisma migrate deploy --schema=ranko-api/prisma/schema.prisma
+   npx turbo run build --filter=@qubra/shared
+   npx prisma generate --schema=qubra-api/prisma/schema.prisma
+   npx prisma migrate deploy --schema=qubra-api/prisma/schema.prisma
    ```
 
 6. **Start the development servers:**

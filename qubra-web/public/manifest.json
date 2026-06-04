@@ -1,0 +1,21 @@
+{
+  "name": "Qubra EdTech Platform",
+  "short_name": "Qubra",
+  "description": "Learn, Practice, and Succeed with Qubra",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3B82F6",
+  "icons": [
+    {
+      "src": "/assets/Qubra-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/Qubra-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

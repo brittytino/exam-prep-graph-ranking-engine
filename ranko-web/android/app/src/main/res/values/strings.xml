@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Ranko</string>
-    <string name="title_activity_main">Ranko</string>
-    <string name="package_name">com.ranko.app</string>
-    <string name="custom_url_scheme">com.ranko.app</string>
-</resources>

@@ -1,7 +1,7 @@
 # ADR 006: Redis Topology Separation
 
 ## Context
-Redis powers multiple distinct workloads in Ranko:
+Redis powers multiple distinct workloads in Qubra:
 1. **Session & Security:** Caching OTPs, JWT invalidations, and Sliding-Window Rate Limits.
 2. **Leaderboards:** Fast in-memory Sorted Sets (`ZADD`, `ZREVRANGE`).
 3. **Event Bus & Queues:** Pub/Sub for CQRS and BullMQ job management.

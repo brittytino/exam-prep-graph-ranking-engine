@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════
-#  Ranko — Production Docker Compose
+#  Qubra — Production Docker Compose
 #  Usage:
 #    docker compose up -d
 # ═══════════════════════════════════════════════════
@@ -10,7 +10,7 @@ services:
   # ─────────────────────────────────────────────────
   postgres:
     image: postgres:16.1-alpine
-    container_name: ranko-postgres
+    container_name: qubra-postgres
     restart: unless-stopped
     logging:
       driver: json-file
@@ -18,21 +18,21 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ranko}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}
-      POSTGRES_DB: ${POSTGRES_DB:-ranko}
+      POSTGRES_USER: ${POSTGRES_USER:-qubra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qubra_secret_change_in_prod}
+      POSTGRES_DB: ${POSTGRES_DB:-qubra}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ranko} -d ${POSTGRES_DB:-ranko}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qubra} -d ${POSTGRES_DB:-qubra}"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
     networks:
-      - ranko-net
+      - qubra-net
     deploy:
       resources:
         limits:
@@ -44,7 +44,7 @@ services:
   # ─────────────────────────────────────────────────
   redis:
     image: redis:7.2-alpine
-    container_name: ranko-redis
+    container_name: qubra-redis
     restart: unless-stopped
     logging:
       driver: json-file
@@ -63,7 +63,7 @@ services:
       retries: 10
       start_period: 15s
     networks:
-      - ranko-net
+      - qubra-net
     deploy:
       resources:
         limits:
@@ -75,7 +75,7 @@ services:
   # ─────────────────────────────────────────────────
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    container_name: ranko-rabbitmq
+    container_name: qubra-rabbitmq
     restart: unless-stopped
     logging:
       driver: json-file
@@ -83,8 +83,8 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ranko}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-ranko_secret_change_in_prod}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-qubra}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-qubra_secret_change_in_prod}
       RABBITMQ_DEFAULT_VHOST: /
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
@@ -98,7 +98,7 @@ services:
       retries: 10
       start_period: 45s
     networks:
-      - ranko-net
+      - qubra-net
     deploy:
       resources:
         limits:
@@ -106,14 +106,14 @@ services:
           cpus: "0.5"
 
   # ─────────────────────────────────────────────────
-  #  ranko-api  (Next.js backend — port 3001)
+  #  qubra-api  (Next.js backend — port 3001)
   # ─────────────────────────────────────────────────
-  ranko-api:
+  qubra-api:
     build:
       context: .
-      dockerfile: ./ranko-api/Dockerfile
+      dockerfile: ./qubra-api/Dockerfile
       target: runner
-    container_name: ranko-api
+    container_name: qubra-api
     restart: unless-stopped
     logging:
       driver: json-file
@@ -124,14 +124,14 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       TZ: Asia/Kolkata
       PORT: 3001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-qubra}:${POSTGRES_PASSWORD:-qubra_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-qubra}
       REDIS_URL: redis://redis:6379
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-qubra}:${RABBITMQ_PASS:-qubra_secret_change_in_prod}@rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-ranko@admin}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-qubra@admin}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-$$2a$$12$$nufRTId0.nTOne0zFKjHS.uBCWsLTNWiy/pqVtdZ95Wd4NaHGPRhm}
-      ADMIN_MAIL: ${ADMIN_MAIL:-prod.ranko@gmail.com}
+      ADMIN_MAIL: ${ADMIN_MAIL:-prod.qubra@gmail.com}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3001}
@@ -140,7 +140,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-Ranko <noreply@ranko.app>}
+      SMTP_FROM: ${SMTP_FROM:-Qubra <noreply@qubra.app>}
       OTP_EXPIRES_MINUTES: ${OTP_EXPIRES_MINUTES:-10}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
@@ -167,7 +167,7 @@ services:
       retries: 5
       start_period: 60s
     networks:
-      - ranko-net
+      - qubra-net
     deploy:
       resources:
         limits:
@@ -175,14 +175,14 @@ services:
           cpus: "1.0"
 
   # ─────────────────────────────────────────────────
-  #  ranko-worker  (background queue processor)
+  #  qubra-worker  (background queue processor)
   # ─────────────────────────────────────────────────
-  ranko-worker:
+  qubra-worker:
     build:
       context: .
-      dockerfile: ./ranko-api/Dockerfile
+      dockerfile: ./qubra-api/Dockerfile
       target: runner
-    container_name: ranko-worker
+    container_name: qubra-worker
     restart: unless-stopped
     logging:
       driver: json-file
@@ -194,9 +194,9 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       TZ: Asia/Kolkata
       WORKER_MODE: "true"
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ranko}:${POSTGRES_PASSWORD:-ranko_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-ranko}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-qubra}:${POSTGRES_PASSWORD:-qubra_secret_change_in_prod}@postgres:5432/${POSTGRES_DB:-qubra}
       REDIS_URL: redis://redis:6379
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-ranko}:${RABBITMQ_PASS:-ranko_secret_change_in_prod}@rabbitmq:5672
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-qubra}:${RABBITMQ_PASS:-qubra_secret_change_in_prod}@rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
@@ -208,10 +208,10 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      ranko-api:
+      qubra-api:
         condition: service_healthy
     networks:
-      - ranko-net
+      - qubra-net
     deploy:
       resources:
         limits:
@@ -219,17 +219,17 @@ services:
           cpus: "0.5"
 
   # ─────────────────────────────────────────────────
-  #  ranko-web  (Next.js frontend — port 3000)
+  #  qubra-web  (Next.js frontend — port 3000)
   # ─────────────────────────────────────────────────
-  ranko-web:
+  qubra-web:
     build:
       context: .
-      dockerfile: ./ranko-web/Dockerfile
+      dockerfile: ./qubra-web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
         NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
-        INTERNAL_API_URL: ${INTERNAL_API_URL:-http://ranko-api:3001}
-    container_name: ranko-web
+        INTERNAL_API_URL: ${INTERNAL_API_URL:-http://qubra-api:3001}
+    container_name: qubra-web
     restart: unless-stopped
     logging:
       driver: json-file
@@ -242,7 +242,7 @@ services:
       PORT: 3000
       HOSTNAME: "0.0.0.0"
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
-      INTERNAL_API_URL: http://ranko-api:3001
+      INTERNAL_API_URL: http://qubra-api:3001
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -253,7 +253,7 @@ services:
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:
-      ranko-api:
+      qubra-api:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/login || exit 1"]
@@ -262,7 +262,7 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - ranko-net
+      - qubra-net
     deploy:
       resources:
         limits:
@@ -274,7 +274,7 @@ services:
   # ─────────────────────────────────────────────────
   adminer:
     image: adminer:latest
-    container_name: ranko-adminer
+    container_name: qubra-adminer
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -282,7 +282,7 @@ services:
       ADMINER_DEFAULT_SERVER: postgres
       ADMINER_DESIGN: 'lucas-theme'
     networks:
-      - ranko-net
+      - qubra-net
 
 # ─────────────────────────────────────────────────
 #  Volumes
@@ -299,6 +299,6 @@ volumes:
 #  Networks
 # ─────────────────────────────────────────────────
 networks:
-  ranko-net:
+  qubra-net:
     driver: bridge
-    name: ranko-network
+    name: qubra-network

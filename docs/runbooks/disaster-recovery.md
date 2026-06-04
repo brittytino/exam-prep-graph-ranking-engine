@@ -1,4 +1,4 @@
-# Ranko Disaster Recovery Playbook
+# Qubra Disaster Recovery Playbook
 
 This document outlines the standard operating procedures for catastrophic failures, data loss, and severe service degradation.
 

@@ -1,13 +1,13 @@
-# Ranko Master Documentation
+# Qubra Master Documentation
 
 **Version:** 1.0.0
 **Target Capacity:** 10,000 Concurrent Users
 
 ## Product Overview
-Ranko is a state-wide competitive exam preparation platform tailored for Tamil Nadu students. It provides hyper-localized mock exams, Spaced Repetition (SM-2) revision queues, and a robust Creator Economy where verified educators can upload tests and earn a 70% revenue share from student subscriptions.
+Qubra is a state-wide competitive exam preparation platform tailored for Tamil Nadu students. It provides hyper-localized mock exams, Spaced Repetition (SM-2) revision queues, and a robust Creator Economy where verified educators can upload tests and earn a 70% revenue share from student subscriptions.
 
 ## Architecture Overview
-Ranko utilizes a decoupled, event-driven microservice architecture tailored for extreme traffic spikes (Exam Day loads).
+Qubra utilizes a decoupled, event-driven microservice architecture tailored for extreme traffic spikes (Exam Day loads).
 
 - **Frontend:** Next.js (React) deployed on edge compute.
 - **Backend API:** Node.js (Express/Effect TS) monolith for stateless transactional HTTP requests.
@@ -29,12 +29,12 @@ PostgreSQL connections are aggressively buffered by `PgBouncer` running in Trans
 - **DRM:** PDF/Video assets are served via short-lived AWS S3 Presigned URLs.
 
 ## Realtime Overview
-Due to the Node.js event-loop and memory limitations, Server-Sent Events (SSE) are **deprecated**. Ranko uses a dedicated Centrifugo WebSocket gateway. The Node.js API is completely stateless; it emits events to Centrifugo via Redis Pub/Sub, and Centrifugo broadcasts them to connected clients.
+Due to the Node.js event-loop and memory limitations, Server-Sent Events (SSE) are **deprecated**. Qubra uses a dedicated Centrifugo WebSocket gateway. The Node.js API is completely stateless; it emits events to Centrifugo via Redis Pub/Sub, and Centrifugo broadcasts them to connected clients.
 
 ## Analytics Overview
-To protect the primary OLTP (transactional) database from locking, Ranko implements CQRS.
-1. `ranko-api` inserts raw test answers and emits a `test_submitted` event.
-2. A background `ranko-worker` computes Mastery and Leaderboard changes.
+To protect the primary OLTP (transactional) database from locking, Qubra implements CQRS.
+1. `qubra-api` inserts raw test answers and emits a `test_submitted` event.
+2. A background `qubra-worker` computes Mastery and Leaderboard changes.
 3. Dashboards read from `Materialized Views` (e.g., `mv_global_leaderboard`) hosted on the PostgreSQL Read-Replicas.
 
 ## Creator Economy Overview
