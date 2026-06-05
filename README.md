@@ -1,4 +1,4 @@
-# Qubra
+# Qubra V1
 
 Qubra is a highly scalable, enterprise-grade educational platform featuring comprehensive testing, study materials, creator earnings, and progress tracking.
 
