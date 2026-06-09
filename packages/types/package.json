@@ -1,0 +1,11 @@
+{
+  "name": "@qubra/types",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

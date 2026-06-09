@@ -2,30 +2,29 @@
   "name": "qubra-monorepo",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "npm@10.8.2",
-  "workspaces": [
-    "qubra-api",
-    "qubra-web",
-    "packages/shared"
-  ],
+  "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "docker compose -f docker-compose.dev.yml up",
     "dev:build": "docker compose -f docker-compose.dev.yml up --build",
     "prod": "docker compose -f docker-compose.prod.yml up -d",
-    "build": "npx turbo run build",
-    "lint": "npx turbo run lint",
-    "typecheck": "npx turbo run typecheck",
-    "clean": "docker compose down -v --remove-orphans && npm run clean --workspaces --if-present",
-    "migrate": "npm run migrate --workspace=@qubra/api",
-    "worker": "npm run worker --workspace=@qubra/api",
-    "test:e2e": "npm run test:e2e --workspace=@qubra/web",
-    "test:unit": "npm run test --workspaces --if-present"
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "clean": "docker compose down -v --remove-orphans && pnpm -r run clean",
+    "db:generate": "turbo run db#generate",
+    "db:migrate": "pnpm --filter @qubra/db migrate",
+    "db:studio": "pnpm --filter @qubra/db studio",
+    "migrate": "pnpm --filter @qubra/api migrate",
+    "worker": "pnpm --filter @qubra/api worker",
+    "test:e2e": "pnpm --filter @qubra/web test:e2e",
+    "test:unit": "pnpm -r test"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.7",
+    "turbo": "^2.0.0"
   }
 }

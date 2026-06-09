@@ -3,7 +3,7 @@
   "globalEnv": ["SKIP_ENV_VALIDATION", "DATABASE_URL", "REDIS_URL", "RABBITMQ_URL", "JWT_SECRET", "ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "ADMIN_MAIL", "APP_BASE_URL", "WEB_BASE_URL"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "@qubra/db#generate"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "lint": {
@@ -11,11 +11,24 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "dependsOn": ["@qubra/db#generate"]
     },
     "typecheck": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "@qubra/db#generate"],
       "outputs": []
+    },
+    "@qubra/db#generate": {
+      "cache": true,
+      "outputs": ["node_modules/.prisma/client/**"]
+    },
+    "workers#build": {
+      "dependsOn": ["^build", "@qubra/db#generate"],
+      "outputs": ["dist/**"]
+    },
+    "ai#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
     }
   }
 }

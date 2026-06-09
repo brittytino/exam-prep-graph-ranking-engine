@@ -1,0 +1,16 @@
+{
+  "name": "@qubra/workers",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@qubra/types": "workspace:*",
+    "@qubra/shared": "workspace:*",
+    "@qubra/db": "workspace:*",
+    "@qubra/ai": "workspace:*",
+    "bullmq": "^5.77.0",
+    "ioredis": "^5.4.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

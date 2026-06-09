@@ -1,0 +1,13 @@
+{
+  "name": "@qubra/ai",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@qubra/types": "workspace:*",
+    "@qubra/shared": "workspace:*",
+    "@google/genai": "latest"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
