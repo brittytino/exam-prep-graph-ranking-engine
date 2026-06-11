@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Plus, Upload, Search, Filter, ChevronDown, 
   MoreVertical, ChevronLeft, ChevronRight,
@@ -33,7 +32,6 @@ export function AdminQuestions({ setActiveTab }: { setActiveTab: (tab: string) =
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Questions" breadcrumbs={['Dashboard', 'Tests', 'TNPSC Group 4 Full Test 01', 'Questions']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

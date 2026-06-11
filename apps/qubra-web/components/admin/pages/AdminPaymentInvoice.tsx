@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Download, Share2, MoreVertical, CheckCircle2, 
   FileText, Printer, ArrowRight, Headphones,
@@ -12,7 +11,6 @@ import {
 export function AdminPaymentInvoice() {
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Invoice" breadcrumbs={['Dashboard', 'Finance', 'Payments', 'TXN10023', 'Invoice']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -45,10 +43,10 @@ export function AdminPaymentInvoice() {
                       <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
                          <Globe className="text-white" size={24} />
                       </div>
-                      <span className="text-2xl font-black text-gray-900 tracking-tighter">Qubra</span>
+                      <span className="text-2xl font-black text-gray-900 tracking-tighter">Ranko</span>
                    </div>
                    <div className="space-y-1">
-                      <p className="text-[11px] font-black text-gray-900 uppercase tracking-widest">Qubra EdTech Pvt. Ltd.</p>
+                      <p className="text-[11px] font-black text-gray-900 uppercase tracking-widest">Ranko EdTech Pvt. Ltd.</p>
                       <p className="text-[10px] text-gray-400 font-bold leading-relaxed uppercase tracking-widest">123, Knowledge Park, Sector 62,<br/>Noida, Uttar Pradesh – 201309, India</p>
                       <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mt-2">GSTIN: 09AABCDE1234F1Z5</p>
                    </div>
@@ -118,7 +116,7 @@ export function AdminPaymentInvoice() {
                       <tr className="hover:bg-gray-50/30 transition-colors">
                          <td className="px-6 py-5 text-[11px] font-black text-gray-900 uppercase tracking-tighter">1</td>
                          <td className="px-6 py-5">
-                            <p className="text-[11px] font-black text-gray-900 uppercase tracking-tighter mb-0.5">Qubra Pro - Monthly Subscription</p>
+                            <p className="text-[11px] font-black text-gray-900 uppercase tracking-tighter mb-0.5">Ranko Pro - Monthly Subscription</p>
                             <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">May 20, 2024 – Jun 20, 2024</p>
                          </td>
                          <td className="px-6 py-5 text-center text-[10px] font-bold text-gray-500">998431</td>
@@ -157,7 +155,7 @@ export function AdminPaymentInvoice() {
                 <div className="max-w-[300px]">
                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Notes</p>
                    <p className="text-[10px] text-gray-400 font-bold leading-relaxed uppercase tracking-widest mb-4">This is a computer generated invoice and does not require a signature.</p>
-                   <p className="text-[10px] text-gray-400 font-bold leading-relaxed uppercase tracking-widest">For any queries, contact us at<br/><span className="text-gray-900 lowercase font-black">support@qubra.com</span></p>
+                   <p className="text-[10px] text-gray-400 font-bold leading-relaxed uppercase tracking-widest">For any queries, contact us at<br/><span className="text-gray-900 lowercase font-black">support@ranko.com</span></p>
                 </div>
                 <div className="w-80 space-y-3">
                    <SummaryRow label="Subtotal" value="₹1,399.00" />
@@ -180,7 +178,7 @@ export function AdminPaymentInvoice() {
              </div>
 
              <div className="text-center">
-                <p className="text-[11px] font-black text-gray-300 uppercase tracking-widest">Thank you for choosing Qubra!</p>
+                <p className="text-[11px] font-black text-gray-300 uppercase tracking-widest">Thank you for choosing Ranko!</p>
              </div>
           </div>
 

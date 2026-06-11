@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
+import React, { useState } from 'react';
 import { 
   Search, Filter, ChevronDown, Plus, FileText, 
   BarChart3, Users, Zap, TrendingUp, PieChart as PieChartIcon, 
@@ -12,36 +11,26 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, 
   ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
-import { adminApi } from '../../../lib/api/admin';
+import { useAdminReports } from '@/features/admin/reports/useAdminReports';
 
 export function AdminReports() {
   const [activeTab, setActiveTab] = useState('All Reports');
-  const [reportsData, setReportsData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading } = useAdminReports();
 
-  useEffect(() => {
-    const fetchReports = async () => {
-      try {
-        const res = await adminApi.getReports();
-        if (res.success) {
-          setReportsData(res.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchReports();
-  }, []);
+  if (isLoading || !data) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-[#F8FAFC]">
+        <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
-  const reportsOverviewData = reportsData?.reportsOverviewData || [];
-  const formatData = reportsData?.formatData || [];
-  const customReports = reportsData?.customReports || [];
+  const reportsOverviewData = data.reportsOverviewData || [];
+  const formatData = data.formatData || [];
+  const customReports = data.customReports || [];
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Reports" breadcrumbs={['Dashboard', 'Analytics', 'Reports']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -124,19 +113,23 @@ export function AdminReports() {
                      <ReportMetric label="Scheduled Reports" value="24" trend="+20.0%" color="green" />
                   </div>
                   <div className="h-64 w-full">
-                     <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={reportsOverviewData}>
-                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                           <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8', fontWeight: 'bold' }} dy={10} />
-                           <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8', fontWeight: 'bold' }} />
-                           <Tooltip 
-                              contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '10px', fontWeight: 'bold' }}
-                           />
-                           <Line type="monotone" dataKey="generated" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-                           <Line type="monotone" dataKey="downloads" stroke="#10B981" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-                           <Line type="monotone" dataKey="users" stroke="#F59E0B" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-                        </LineChart>
-                     </ResponsiveContainer>
+                     {reportsOverviewData.length > 0 ? (
+                       <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={(data?.reportsOverviewData as any[]) || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8', fontWeight: 'bold' }} dy={10} />
+                             <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94A3B8', fontWeight: 'bold' }} />
+                             <Tooltip 
+                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '10px', fontWeight: 'bold' }}
+                             />
+                             <Line type="monotone" dataKey="generated" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                             <Line type="monotone" dataKey="downloads" stroke="#10B981" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                             <Line type="monotone" dataKey="users" stroke="#F59E0B" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                          </LineChart>
+                       </ResponsiveContainer>
+                     ) : (
+                       <div className="flex items-center justify-center h-full text-sm font-bold text-gray-400">No data available</div>
+                     )}
                   </div>
                </div>
 
@@ -145,29 +138,35 @@ export function AdminReports() {
                   <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter mb-8">Reports by Format</h3>
                   <div className="flex items-center gap-8 mb-8">
                      <div className="h-48 w-48 relative shrink-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                           <PieChart>
-                              <Pie
-                                 data={formatData}
-                                 innerRadius={50}
-                                 outerRadius={70}
-                                 paddingAngle={5}
-                                 dataKey="value"
-                                 stroke="none"
-                              >
-                                 {formatData.map((entry: any, index: number) => (
-                                    <Cell key={`cell-${index}`} fill={entry.color} />
-                                 ))}
-                              </Pie>
-                           </PieChart>
-                        </ResponsiveContainer>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center">
-                           <span className="text-xl font-black text-gray-900 leading-none">156</span>
-                           <span className="text-[8px] font-black text-gray-400 uppercase tracking-tighter">Total Reports</span>
-                        </div>
+                        {formatData.length > 0 ? (
+                          <>
+                             <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                   <Pie
+                                      data={(data?.formatData as any[]) || []}
+                                      innerRadius={50}
+                                      outerRadius={70}
+                                      paddingAngle={5}
+                                      dataKey="value"
+                                      stroke="none"
+                                   >
+                                      {formatData.map((entry: any, index: number) => (
+                                         <Cell key={`cell-${index}`} fill={entry.color} />
+                                      ))}
+                                   </Pie>
+                                </PieChart>
+                             </ResponsiveContainer>
+                             <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className="text-xl font-black text-gray-900 leading-none">{formatData.reduce((acc: number, item: any) => acc + item.value, 0)}</span>
+                                <span className="text-[8px] font-black text-gray-400 uppercase tracking-tighter">Total Reports</span>
+                             </div>
+                          </>
+                        ) : (
+                          <div className="flex items-center justify-center h-full text-xs font-bold text-gray-400">No data</div>
+                        )}
                      </div>
                      <div className="flex-1 space-y-3">
-                        {formatData.map((item: any) => (
+                        {formatData.map(item => (
                            <div key={item.name} className="flex justify-between items-center group">
                               <div className="flex items-center gap-2">
                                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
@@ -205,7 +204,7 @@ export function AdminReports() {
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-gray-50">
-                        {customReports.map((report: any, i: number) => (
+                        {customReports.length > 0 ? customReports.map((report: any, i: number) => (
                            <tr key={i} className="hover:bg-gray-50/50 transition-colors group">
                               <td className="px-8 py-5 font-bold text-gray-700">{report.name}</td>
                               <td className="px-8 py-5 font-bold text-gray-500 uppercase tracking-tighter text-[10px]">{report.type}</td>
@@ -227,7 +226,13 @@ export function AdminReports() {
                                  </div>
                               </td>
                            </tr>
-                        ))}
+                        )) : (
+                           <tr>
+                              <td colSpan={6} className="px-8 py-12 text-center">
+                                 <p className="text-sm font-bold text-gray-400">No custom reports found</p>
+                              </td>
+                           </tr>
+                        )}
                      </tbody>
                   </table>
                </div>

@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   CheckCircle2, Plus, Eye, ArrowRight, Calendar, 
   Users, Send, BarChart2, History, Copy, 
@@ -12,7 +11,6 @@ import {
 export function AdminAnnouncementsSuccess() {
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Announcement Published" breadcrumbs={['Dashboard', 'Engagement', 'Announcements', 'Published']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
-import React, { useState, useEffect } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
+import React, { useState } from 'react';
 import { 
   Plus, Search, Filter, ChevronDown, Calendar, 
   MoreVertical, ChevronLeft, ChevronRight,
@@ -9,35 +8,24 @@ import {
   TrendingUp, TrendingDown, Clock, Copy,
   ArrowRight, BarChart2, Info, Edit3
 } from 'lucide-react';
-import { adminApi } from '../../../lib/api/admin';
-import { format } from 'date-fns';
+
+const coupons = [
+  { code: 'WELCOME20', desc: 'Welcome Offer', type: 'Percentage', discount: '20% OFF', max: 'Max ₹500', usage: 'Unlimited', redemptions: '245', rate: '24.5%', status: 'Active', validity: 'May 01, 2024 to May 31, 2024' },
+  { code: 'RANKO100', desc: 'Flat ₹100 Off', type: 'Fixed Amount', discount: '₹100 OFF', max: 'Min. order ₹999', usage: 'Unlimited', redemptions: '187', rate: '18.7%', status: 'Active', validity: 'May 01, 2024 to May 25, 2024' },
+  { code: 'EXTRA15', desc: 'Extra 15% Off', type: 'Percentage', discount: '15% OFF', max: 'Max ₹300', usage: '500', redemptions: '156', rate: '31.2%', status: 'Active', validity: 'May 10, 2024 to Jun 10, 2024' },
+  { code: 'NEWUSER50', desc: 'New User Offer', type: 'Fixed Amount', discount: '₹50 OFF', max: 'Min. order ₹499', usage: '300', redemptions: '98', rate: '32.7%', status: 'Active', validity: 'May 15, 2024 to May 31, 2024' },
+  { code: 'SUMMER25', desc: 'Summer Special', type: 'Percentage', discount: '25% OFF', max: 'Max ₹750', usage: '1000', redemptions: '312', rate: '31.2%', status: 'Scheduled', validity: 'Jun 01, 2024 to Jun 30, 2024' },
+  { code: 'RANKO200', desc: 'Flat ₹200 Off', type: 'Fixed Amount', discount: '₹200 OFF', max: 'Min. order ₹1499', usage: 'Unlimited', redemptions: '0', rate: '0%', status: 'Scheduled', validity: 'Jun 05, 2024 to Jun 20, 2024' },
+  { code: 'FREESHIP', desc: 'Free Shipping', type: 'Free Shipping', discount: 'Free Shipping', max: 'Min. order ₹299', usage: 'Unlimited', redemptions: '432', rate: '43.2%', status: 'Expired', validity: 'Apr 01, 2024 to Apr 30, 2024' },
+  { code: 'HOLIDAY10', desc: 'Holiday Offer', type: 'Percentage', discount: '10% OFF', max: 'Max ₹200', usage: '500', redemptions: '15', rate: '3%', status: 'Expired', validity: 'Dec 20, 2023 to Dec 31, 2023' },
+];
 
 export function AdminCoupons() {
   const [activeTab, setActiveTab] = useState('All Coupons');
-  const [coupons, setCoupons] = useState<any[]>([]);
-  const [selectedCoupon, setSelectedCoupon] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchCoupons = async () => {
-      try {
-        const res = await adminApi.listCoupons();
-        if (res.success) {
-          setCoupons(res.data);
-          if (res.data.length > 0) setSelectedCoupon(res.data[0]);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchCoupons();
-  }, []);
+  const [selectedCoupon, setSelectedCoupon] = useState(coupons[0]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Coupons & Offers" breadcrumbs={['Dashboard', 'Finance', 'Coupons & Offers']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -53,11 +41,11 @@ export function AdminCoupons() {
 
         {/* Metric Cards */}
         <div className="grid grid-cols-5 gap-6 mb-8">
-          <StatCard title="Total Coupons" value={coupons.length.toString()} sub="+0 this month" icon={<Ticket className="text-blue-600" />} color="bg-blue-50" />
-          <StatCard title="Active Coupons" value={coupons.filter(c => c.isActive).length.toString()} sub="" icon={<CheckCircle2 className="text-green-600" />} color="bg-green-50" />
-          <StatCard title="Total Redemptions" value="0" sub="+0 vs last month" icon={<RotateCcw className="text-orange-600" />} color="bg-orange-50" />
-          <StatCard title="Total Discount Given" value="₹0" sub="+0 vs last month" icon={<DollarSign className="text-purple-600" />} color="bg-purple-50" />
-          <StatCard title="Expired Coupons" value={coupons.filter(c => !c.isActive).length.toString()} sub="" icon={<Clock className="text-rose-600" />} color="bg-rose-50" />
+          <StatCard title="Total Coupons" value="28" sub="+8 this month" icon={<Ticket className="text-blue-600" />} color="bg-blue-50" />
+          <StatCard title="Active Coupons" value="16" sub="57.1% of total" icon={<CheckCircle2 className="text-green-600" />} color="bg-green-50" />
+          <StatCard title="Total Redemptions" value="1,245" sub="+18.6% vs last month" icon={<RotateCcw className="text-orange-600" />} color="bg-orange-50" />
+          <StatCard title="Total Discount Given" value="₹42,680" sub="+22.4% vs last month" icon={<DollarSign className="text-purple-600" />} color="bg-purple-50" />
+          <StatCard title="Expired Coupons" value="12" sub="42.9% of total" icon={<Clock className="text-rose-600" />} color="bg-rose-50" />
         </div>
 
         {/* Tabs */}
@@ -119,42 +107,44 @@ export function AdminCoupons() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {loading && <tr><td colSpan={8} className="text-center py-4 text-gray-400">Loading coupons...</td></tr>}
-                        {!loading && coupons.map((item, i) => (
+                        {coupons.map((item, i) => (
                           <tr 
                             key={i} 
                             onClick={() => setSelectedCoupon(item)}
-                            className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedCoupon?.id === item.id ? 'bg-blue-50/30' : ''}`}
+                            className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedCoupon.code === item.code ? 'bg-blue-50/30' : ''}`}
                           >
                              <td className="px-8 py-5">
                                 <div>
                                    <p className="font-black text-gray-900 group-hover:text-blue-600 transition-colors uppercase tracking-tight">{item.code}</p>
-                                   <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Percentage</p>
+                                   <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{item.desc}</p>
                                 </div>
                              </td>
                              <td className="px-8 py-5">
-                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-blue-50 text-blue-600`}>
-                                   Percentage
-                                </span>
+                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest ${
+                                   item.type === 'Percentage' ? 'bg-blue-50 text-blue-600' :
+                                   item.type === 'Fixed Amount' ? 'bg-indigo-50 text-indigo-600' :
+                                   'bg-rose-50 text-rose-600'
+                                }`}>{item.type}</span>
                              </td>
                              <td className="px-8 py-5">
-                                <p className="font-black text-gray-900">{item.discountPercent}% OFF</p>
-                                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{item.maxDiscount ? `Max ₹${item.maxDiscount/100}` : 'No Max'}</p>
+                                <p className="font-black text-gray-900">{item.discount}</p>
+                                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{item.max}</p>
                              </td>
                              <td className="px-8 py-5 text-center">
-                                <p className="font-black text-gray-900 uppercase tracking-tighter">{item.usageLimit ?? 'Unlimited'}</p>
-                                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">usage limit</p>
+                                <p className="font-black text-gray-900 uppercase tracking-tighter">{item.usage}</p>
+                                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">usage</p>
                              </td>
                              <td className="px-8 py-5">
-                                <p className="font-black text-gray-900">{item.usageCount}</p>
-                                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">used</p>
+                                <p className="font-black text-gray-900">{item.redemptions}</p>
+                                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">{item.rate} used</p>
                              </td>
                              <td className="px-8 py-5 text-center">
-                                <StatusBadge status={item.isActive ? 'Active' : 'Expired'} />
+                                <StatusBadge status={item.status} />
                              </td>
                              <td className="px-8 py-5">
                                 <p className="text-[10px] font-black text-gray-900 uppercase tracking-widest leading-relaxed">
-                                   {item.expiresAt ? format(new Date(item.expiresAt), 'MMM dd, yyyy') : 'No Expiry'}
+                                   {item.validity.split(' to ')[0]}<br/>
+                                   <span className="text-gray-400">to {item.validity.split(' to ')[1]}</span>
                                 </p>
                              </td>
                              <td className="px-8 py-5 text-right">
@@ -169,10 +159,17 @@ export function AdminCoupons() {
                    </table>
                 </div>
                 <div className="px-8 py-4 border-t border-gray-50 flex items-center justify-between bg-white">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing {coupons.length} coupons</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing 1 to 8 of 28 coupons</p>
                   <div className="flex items-center gap-2">
                     <button className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 text-gray-400 transition-all"><ChevronLeft size={16} /></button>
+                    {[1, 2, 3, 4].map(p => (
+                      <button key={p} className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-xs ${p === 1 ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'}`}>{p}</button>
+                    ))}
                     <button className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 text-gray-400 transition-all"><ChevronRight size={16} /></button>
+                    <div className="ml-4 flex items-center gap-2 border border-gray-100 rounded-xl px-3 py-1.5 cursor-pointer hover:bg-gray-50">
+                      <span className="text-xs text-gray-700 font-black uppercase tracking-widest">10 / page</span>
+                      <ChevronDown size={14} className="text-gray-400" />
+                    </div>
                   </div>
                 </div>
              </div>
@@ -180,12 +177,11 @@ export function AdminCoupons() {
 
           {/* Right Sidebar */}
           <div className="w-96 shrink-0 space-y-6">
-             {selectedCoupon ? (
              <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
                 <div className="flex justify-between items-center mb-8">
                    <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">Coupon Details</h3>
                    <div className="flex items-center gap-2">
-                      <StatusBadge status={selectedCoupon.isActive ? 'Active' : 'Expired'} />
+                      <StatusBadge status={selectedCoupon.status} />
                       <button className="p-1.5 text-gray-300 hover:text-gray-900 transition-colors"><MoreVertical size={16} /></button>
                    </div>
                 </div>
@@ -196,30 +192,33 @@ export function AdminCoupons() {
                    </div>
                    <div className="flex items-center gap-4">
                       <div className="text-right">
-                         <p className="text-lg font-black text-blue-600 uppercase tracking-tighter">{selectedCoupon.discountPercent}% OFF</p>
-                         <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Percentage</p>
+                         <p className="text-lg font-black text-blue-600 uppercase tracking-tighter">{selectedCoupon.discount.split(' ')[0]}</p>
+                         <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">{selectedCoupon.discount.split(' ')[1]}</p>
                       </div>
                       <button className="p-2 text-gray-300 hover:text-blue-600 hover:bg-white rounded-lg transition-all"><Copy size={16} /></button>
                    </div>
                 </div>
 
                 <div className="space-y-4">
+                   <DetailRow label="Coupon Name" value={selectedCoupon.desc} />
                    <DetailRow label="Coupon Code" value={selectedCoupon.code} />
-                   <DetailRow label="Discount Type" value="Percentage" />
-                   <DetailRow label="Discount Value" value={`${selectedCoupon.discountPercent}%`} />
-                   <DetailRow label="Maximum Discount" value={selectedCoupon.maxDiscount ? `₹${selectedCoupon.maxDiscount/100}` : 'No Max'} />
-                   <DetailRow label="Usage Limit" value={selectedCoupon.usageLimit ?? 'Unlimited'} />
-                   <DetailRow label="Total Redemptions" value={selectedCoupon.usageCount} />
-                   <DetailRow label="Created On" value={format(new Date(selectedCoupon.createdAt), 'MMM dd, yyyy')} />
-                   <DetailRow label="Valid Till" value={selectedCoupon.expiresAt ? format(new Date(selectedCoupon.expiresAt), 'MMM dd, yyyy') : 'No Expiry'} />
+                   <DetailRow label="Discount Type" value={selectedCoupon.type} />
+                   <DetailRow label="Discount Value" value={selectedCoupon.discount.split(' ')[0]} />
+                   <DetailRow label="Maximum Discount" value={selectedCoupon.max.split(' ')[1]} />
+                   <DetailRow label="Minimum Order Value" value={selectedCoupon.max.split(' ')[2] === 'order' ? selectedCoupon.max.split(' ')[3] : '—'} />
+                   <DetailRow label="Total Usage" value={selectedCoupon.usage} />
+                   <DetailRow label="Total Redemptions" value={selectedCoupon.redemptions} />
+                   <DetailRow label="Created On" value="May 01, 2024" />
+                   <DetailRow label="Valid From" value="May 01, 2024" />
+                   <DetailRow label="Valid Till" value={selectedCoupon.validity.split(' to ')[1]} />
                 </div>
 
                 <div className="mt-8 pt-8 border-t border-gray-50">
                    <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-6">Performance Overview</h4>
                    <div className="space-y-6">
-                      <MetricItem icon={<RotateCcw size={14} />} label="Redemptions" value={selectedCoupon.usageCount} sub="Times used" color="blue" />
-                      <MetricItem icon={<DollarSign size={14} />} label="Discount Given" value="—" sub="N/A" color="green" />
-                      <MetricItem icon={<TrendingUp size={14} />} label="Avg. Order Value" value="—" sub="N/A" color="orange" />
+                      <MetricItem icon={<RotateCcw size={14} />} label="Redemptions" value={selectedCoupon.redemptions} sub={`${selectedCoupon.rate} of usage`} color="blue" />
+                      <MetricItem icon={<DollarSign size={14} />} label="Discount Given" value="₹12,250" sub="24.5% of usage" color="green" />
+                      <MetricItem icon={<TrendingUp size={14} />} label="Avg. Order Value" value="₹1,245" sub="+12.5% vs last month" color="orange" />
                    </div>
                 </div>
 
@@ -227,12 +226,6 @@ export function AdminCoupons() {
                    View Full Report <BarChart2 size={14} />
                 </button>
              </div>
-             ) : (
-                <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center h-[500px]">
-                   <Ticket className="w-12 h-12 text-gray-200 mb-4" />
-                   <p className="text-sm font-bold text-gray-400">Select a coupon to view details</p>
-                </div>
-             )}
           </div>
         </div>
       </main>

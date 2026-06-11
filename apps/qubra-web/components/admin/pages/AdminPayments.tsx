@@ -1,53 +1,51 @@
-"use client";
+'use client';
 
-import React from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
+import React, { useState, useMemo } from 'react';
 import { 
   Plus, Download, Search, Filter, ChevronDown, 
   MoreVertical, ChevronLeft, ChevronRight,
   TrendingUp, TrendingDown, DollarSign, CheckCircle2,
   Clock, RotateCcw, CreditCard, Wallet, Landmark,
-  ArrowRight, FileText, Settings
+  ArrowRight, FileText, Settings, X, FileBox
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, 
   ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 
-import { useState, useEffect } from 'react';
-import { adminApi } from '../../../lib/api/admin';
-import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+const INITIAL_TRANSACTIONS: any[] = [];
+const revenueData: any[] = [];
+const methodData: any[] = [];
+
+import { useAdminTransactions } from '@/features/admin/transactions/useAdminTransactions';
 
 export function AdminPayments() {
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [methodFilter, setMethodFilter] = useState('All Methods');
 
-  useEffect(() => {
-    adminApi.listTransactions().then(res => {
-      if (res.success) setTransactions(res.data || []);
-      setIsLoading(false);
-    }).catch(() => setIsLoading(false));
-  }, []);
-  
-  const revenueData = [
-    { name: 'Mon', value: 12000 },
-    { name: 'Tue', value: 18000 },
-    { name: 'Wed', value: 25000 },
-    { name: 'Thu', value: 35000 },
-    { name: 'Fri', value: 50000 },
-    { name: 'Sat', value: 58000 },
-    { name: 'Sun', value: 52000 },
-  ];
-  
-  const methodData = [
-    { name: 'UPI', value: 45.2, color: '#6366F1' },
-    { name: 'Cards', value: 32.8, color: '#10B981' },
-    { name: 'Net Banking', value: 15.6, color: '#3B82F6' },
-    { name: 'Wallets', value: 6.4, color: '#F59E0B' },
-  ];
+  const { data: transactions, isLoading, error } = useAdminTransactions();
+
+  const filteredTransactions = useMemo(() => {
+    return (transactions || []).filter((txn: any) => {
+      const matchesSearch = txn.id.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            (txn.user?.fullName || '').toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const mappedStatus = txn.status.charAt(0).toUpperCase() + txn.status.slice(1);
+      const matchesStatus = statusFilter === 'All Status' || mappedStatus === statusFilter;
+      
+      // Map API provider to method filter
+      let matchesMethod = true;
+      if (methodFilter === 'Cards') matchesMethod = txn.provider === 'stripe' || txn.provider === 'razorpay';
+      if (methodFilter === 'UPI') matchesMethod = txn.provider === 'upi';
+      if (methodFilter === 'Wallets') matchesMethod = txn.provider === 'wallet';
+      
+      return matchesSearch && matchesStatus && matchesMethod;
+    });
+  }, [transactions, searchQuery, statusFilter, methodFilter]);
+
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Payments" breadcrumbs={['Dashboard', 'Finance', 'Payments']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -83,11 +81,24 @@ export function AdminPayments() {
               <input 
                 type="text" 
                 placeholder="Search transactions..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
               />
             </div>
-            <FilterDropdown label="All Status" />
-            <FilterDropdown label="All Payment Methods" />
+            
+            <FilterDropdown 
+              label={statusFilter} 
+              options={['All Status', 'Completed', 'Pending', 'Failed', 'Refunded']} 
+              onSelect={setStatusFilter} 
+            />
+            
+            <FilterDropdown 
+              label={methodFilter} 
+              options={['All Methods', 'UPI', 'Cards', 'Wallets', 'Net Banking']} 
+              onSelect={setMethodFilter} 
+            />
+            
             <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all cursor-pointer">
                <Clock size={16} className="text-gray-400" />
                May 14 - May 20, 2024
@@ -103,8 +114,8 @@ export function AdminPayments() {
         <div className="flex gap-8">
           <div className="flex-1 min-w-0 space-y-8">
             {/* Table */}
-            <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
+            <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col min-h-[500px]">
+              <div className="overflow-x-auto flex-1">
                 <table className="w-full text-sm text-left">
                   <thead className="text-[10px] text-gray-400 uppercase tracking-widest font-black bg-gray-50/30 border-b border-gray-50">
                     <tr>
@@ -119,75 +130,88 @@ export function AdminPayments() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {transactions.map((txnRaw: any, i: number) => {
-                      const txn = {
-                        id: txnRaw.id,
-                        user: txnRaw.user?.fullName || 'Unknown User',
-                        email: txnRaw.user?.email || 'No email',
-                        desc: txnRaw.type || 'Payment',
-                        sub: txnRaw.id,
-                        amount: `₹${(txnRaw.amountPaise || 0) / 100}`,
-                        method: txnRaw.paymentMethod || 'Razorpay',
-                        status: txnRaw.status === 'paid' || txnRaw.status === 'captured' ? 'Completed' : (txnRaw.status === 'failed' ? 'Failed' : 'Pending'),
-                        date: new Date(txnRaw.createdAt).toLocaleString(),
-                        type: txnRaw.paymentMethod || 'Wallet'
-                      };
-                      return (
-                      <tr key={txn.id} className="hover:bg-gray-50/50 transition-colors group">
-                        <td className="px-8 py-5 font-black text-blue-600 cursor-pointer hover:underline">{txn.id}</td>
-                        <td className="px-8 py-5">
-                          <div className="flex items-center gap-3">
-                             <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${txn.user}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
-                             <div>
-                                <p className="font-bold text-gray-900">{txn.user}</p>
-                                <p className="text-[10px] text-gray-400 font-bold">{txn.email}</p>
-                             </div>
+                    {isLoading ? (
+                      <tr>
+                        <td colSpan={8}>
+                          <div className="flex items-center justify-center py-20">
+                             <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
                           </div>
                         </td>
-                        <td className="px-8 py-5">
-                          <p className="font-black text-gray-900">{txn.desc}</p>
-                          <p className="text-[10px] text-gray-400 font-bold">{txn.sub}</p>
-                        </td>
-                        <td className="px-8 py-5 font-black text-gray-900">{txn.amount}</td>
-                        <td className="px-8 py-5">
-                           <div className="flex items-center gap-2">
-                              {txn.type === 'Visa' || txn.type === 'Mastercard' ? <CreditCard size={14} className="text-blue-500" /> : 
-                               txn.type === 'UPI' ? <CheckCircle2 size={14} className="text-green-500" /> :
-                               txn.type === 'Wallet' ? <Wallet size={14} className="text-orange-500" /> :
-                               <Landmark size={14} className="text-indigo-500" />}
-                              <span className="font-bold text-gray-600">{txn.method}</span>
-                           </div>
-                        </td>
-                        <td className="px-8 py-5 text-center">
-                          <StatusBadge status={txn.status} />
-                        </td>
-                        <td className="px-8 py-5">
-                          <p className="font-black text-gray-900">{txn.date.split(' ').slice(0,3).join(' ')}</p>
-                          <p className="text-[10px] text-gray-400 font-bold">{txn.date.split(' ').slice(3).join(' ')}</p>
-                        </td>
-                        <td className="px-8 py-5 text-right">
-                           <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all">
-                              <MoreVertical size={16} />
-                           </button>
+                      </tr>
+                    ) : error ? (
+                      <tr>
+                        <td colSpan={8}>
+                          <div className="flex flex-col items-center justify-center py-20 text-center text-red-500">
+                             <p>Error loading transactions.</p>
+                          </div>
                         </td>
                       </tr>
-                      );
-                    })}
+                    ) : filteredTransactions.length > 0 ? (
+                      filteredTransactions.map((txn: any, i: number) => {
+                        const amountStr = `₹${(txn.amountPaise / 100).toLocaleString()}`;
+                        const statusStr = txn.status.charAt(0).toUpperCase() + txn.status.slice(1);
+                        return (
+                          <tr key={txn.id} className="hover:bg-gray-50/50 transition-colors group">
+                            <td className="px-8 py-5 font-black text-blue-600 cursor-pointer hover:underline">{txn.id.slice(0, 8).toUpperCase()}</td>
+                            <td className="px-8 py-5">
+                              <div className="flex items-center gap-3">
+                                 <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${txn.user?.fullName || txn.id}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
+                                 <div>
+                                    <p className="font-bold text-gray-900">{txn.user?.fullName || 'Unknown'}</p>
+                                 </div>
+                              </div>
+                            </td>
+                            <td className="px-8 py-5">
+                              <p className="font-black text-gray-900">{txn.itemType}</p>
+                            </td>
+                            <td className="px-8 py-5 font-black text-gray-900">{amountStr}</td>
+                            <td className="px-8 py-5">
+                               <div className="flex items-center gap-2">
+                                  {txn.provider === 'stripe' ? <CreditCard size={14} className="text-blue-500" /> : 
+                                   txn.provider === 'upi' ? <CheckCircle2 size={14} className="text-green-500" /> :
+                                   txn.provider === 'wallet' ? <Wallet size={14} className="text-orange-500" /> :
+                                   <Landmark size={14} className="text-indigo-500" />}
+                                  <span className="font-bold text-gray-600 capitalize">{txn.provider}</span>
+                               </div>
+                            </td>
+                            <td className="px-8 py-5 text-center">
+                              <StatusBadge status={statusStr} />
+                            </td>
+                            <td className="px-8 py-5">
+                              <p className="font-black text-gray-900">{new Date(txn.createdAt).toLocaleDateString()}</p>
+                            </td>
+                            <td className="px-8 py-5 text-right">
+                               <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all">
+                                  <MoreVertical size={16} />
+                               </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan={8}>
+                          <div className="flex flex-col items-center justify-center py-20 text-center animate-in fade-in">
+                            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                              <FileBox className="text-gray-300 w-8 h-8" />
+                            </div>
+                            <h4 className="text-base font-bold text-gray-900 mb-1">No transactions found</h4>
+                            <p className="text-sm font-medium text-gray-500">Try adjusting your filters or search query.</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
-              <div className="px-8 py-4 border-t border-gray-50 flex items-center justify-between bg-white">
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing 1 to 10 of 156 transactions</p>
+              <div className="px-8 py-4 border-t border-gray-50 flex items-center justify-between bg-white shrink-0">
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                  Showing {filteredTransactions.length > 0 ? 1 : 0} to {filteredTransactions.length} of {transactions ? transactions.length : 0} transactions
+                </p>
                 <div className="flex items-center gap-2">
                   <button className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 text-gray-400 transition-all"><ChevronLeft size={16} /></button>
-                  {[1, 2, 3, 4, 5, '...', 16].map((p, i) => (
-                    <button key={i} className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-xs ${p === 1 ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'}`}>{p}</button>
-                  ))}
+                  <button className="w-8 h-8 flex items-center justify-center rounded-lg font-bold text-xs bg-blue-600 text-white shadow-md">1</button>
                   <button className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 text-gray-400 transition-all"><ChevronRight size={16} /></button>
-                  <div className="ml-4 flex items-center gap-2 border border-gray-100 rounded-xl px-3 py-1.5 cursor-pointer hover:bg-gray-50">
-                    <span className="text-xs text-gray-700 font-black uppercase tracking-widest">10 / page</span>
-                    <ChevronDown size={14} className="text-gray-400" />
-                  </div>
                 </div>
               </div>
             </div>
@@ -317,12 +341,36 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function FilterDropdown({ label }: { label: string }) {
+function FilterDropdown({ label, options, onSelect }: { label: string, options: string[], onSelect: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  
   return (
-    <button className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all">
-      {label}
-      <ChevronDown className="w-4 h-4 text-gray-400" />
-    </button>
+    <div className="relative">
+      <button 
+        onClick={() => setOpen(!open)}
+        className="flex items-center justify-between min-w-[140px] gap-2 px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all"
+      >
+        {label}
+        <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-full left-0 mt-2 w-full min-w-[140px] bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden">
+            {options.map(opt => (
+              <button 
+                key={opt}
+                onClick={() => { onSelect(opt); setOpen(false); }}
+                className={`w-full text-left px-4 py-2.5 text-sm font-bold hover:bg-gray-50 transition-colors ${label === opt ? 'text-blue-600 bg-blue-50/50' : 'text-gray-700'}`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

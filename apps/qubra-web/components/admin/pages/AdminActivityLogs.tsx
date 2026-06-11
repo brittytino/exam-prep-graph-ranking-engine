@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
+﻿"use client";
+
+import React, { useState } from 'react';
 import { 
   Download, Search, Filter, ChevronDown, 
   MoreVertical, ChevronLeft, ChevronRight,
@@ -11,8 +12,19 @@ import {
 import {
   PieChart, Pie, Cell, ResponsiveContainer
 } from 'recharts';
-import { adminApi } from '../../../lib/api/admin';
-import { format } from 'date-fns';
+
+const logs = [
+  { id: 1, date: 'May 20, 2024 10:30 AM', user: 'Priya Patel', role: 'Super Admin', action: 'Created', module: 'Users', desc: 'Created a new user "Rahul Sharma"', ip: '103.21.244.10', status: 'Success' },
+  { id: 2, date: 'May 20, 2024 10:15 AM', user: 'Rahul Sharma', role: 'Admin', action: 'Updated', module: 'Courses', desc: 'Updated course "JEE Advanced"', ip: '103.21.244.11', status: 'Success' },
+  { id: 3, date: 'May 20, 2024 09:45 AM', user: 'Neha Kapoor', role: 'Admin', action: 'Deleted', module: 'Test', desc: 'Deleted test "Mock Test 05"', ip: '103.21.244.12', status: 'Success' },
+  { id: 4, date: 'May 20, 2024 09:30 AM', user: 'System', role: 'System', action: 'Login', module: 'System', desc: 'Admin logged in to the system', ip: '103.21.244.13', status: 'Success' },
+  { id: 5, date: 'May 20, 2024 09:10 AM', user: 'Vivek Singh', role: 'Admin', action: 'Created', module: 'Coupons', desc: 'Created coupon "WELCOME20"', ip: '103.21.244.14', status: 'Success' },
+  { id: 6, date: 'May 20, 2024 08:55 AM', user: 'Priya Patel', role: 'Super Admin', action: 'Updated', module: 'Settings', desc: 'Updated platform general settings', ip: '103.21.244.15', status: 'Success' },
+  { id: 7, date: 'May 20, 2024 08:40 AM', user: 'Arjun Nair', role: 'Admin', action: 'Failed Login', module: 'System', desc: 'Failed login attempt', ip: '103.21.244.16', status: 'Failed' },
+  { id: 8, date: 'May 20, 2024 08:20 AM', user: 'Rahul Sharma', role: 'Admin', action: 'Uploaded', module: 'Materials', desc: 'Uploaded material "Physics Notes"', ip: '103.21.244.17', status: 'Success' },
+  { id: 9, date: 'May 20, 2024 08:05 AM', user: 'System', role: 'System', action: 'Backup', module: 'System', desc: 'Database backup completed', ip: '103.21.244.18', status: 'Success' },
+  { id: 10, date: 'May 20, 2024 07:50 AM', user: 'Neha Kapoor', role: 'Admin', action: 'Updated', module: 'Users', desc: 'Updated user role for "Sahil Verma"', ip: '103.21.244.19', status: 'Success' },
+];
 
 const insightData = [
   { name: 'User Management', value: 33, color: '#6366F1' },
@@ -24,28 +36,8 @@ const insightData = [
 ];
 
 export function AdminActivityLogs() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        const res = await adminApi.listActivityLogs();
-        if (res.success) {
-          setLogs(res.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchLogs();
-  }, []);
-
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Activity Logs" breadcrumbs={['Dashboard', 'Settings', 'Activity Logs']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -61,11 +53,11 @@ export function AdminActivityLogs() {
 
         {/* Metric Cards */}
         <div className="grid grid-cols-5 gap-6 mb-8">
-          <StatCard title="Total Activities" value={logs.length.toString()} sub="+0 vs last 30 days" icon={<Activity className="text-blue-600" />} color="bg-blue-50" />
-          <StatCard title="User Activities" value={logs.filter(l => l.module === 'users').length.toString()} sub="+0 vs last 30 days" icon={<Users className="text-green-600" />} color="bg-green-50" />
-          <StatCard title="System Activities" value={logs.filter(l => l.module === 'system').length.toString()} sub="+0 vs last 30 days" icon={<Settings className="text-orange-600" />} color="bg-orange-50" />
-          <StatCard title="Security Activities" value={logs.filter(l => l.module === 'security').length.toString()} sub="+0 vs last 30 days" icon={<Lock className="text-rose-600" />} color="bg-rose-50" />
-          <StatCard title="Data Changes" value={logs.filter(l => l.action !== 'view').length.toString()} sub="+0 vs last 30 days" icon={<Database className="text-indigo-600" />} color="bg-indigo-50" />
+          <StatCard title="Total Activities" value="12,845" sub="+18.6% vs last 30 days" icon={<Activity className="text-blue-600" />} color="bg-blue-50" />
+          <StatCard title="User Activities" value="8,532" sub="+16.3% vs last 30 days" icon={<Users className="text-green-600" />} color="bg-green-50" />
+          <StatCard title="System Activities" value="2,145" sub="+12.8% vs last 30 days" icon={<Settings className="text-orange-600" />} color="bg-orange-50" />
+          <StatCard title="Security Activities" value="1,243" sub="+22.4% vs last 30 days" icon={<Lock className="text-rose-600" />} color="bg-rose-50" />
+          <StatCard title="Data Changes" value="925" sub="+14.7% vs last 30 days" icon={<Database className="text-indigo-600" />} color="bg-indigo-50" />
         </div>
 
         {/* Toolbar */}
@@ -85,7 +77,7 @@ export function AdminActivityLogs() {
             <FilterDropdown label="All Roles" />
             <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all cursor-pointer">
                <Calendar size={16} className="text-gray-400" />
-               Select Date Range
+               May 01, 2024 - May 20, 2024
                <ChevronDown size={14} className="text-gray-400 ml-2" />
             </div>
           </div>
@@ -116,33 +108,41 @@ export function AdminActivityLogs() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {loading && <tr><td colSpan={10} className="text-center py-4 text-gray-400">Loading logs...</td></tr>}
-                        {!loading && logs.map((log) => (
+                        {logs.map((log) => (
                           <tr key={log.id} className="hover:bg-gray-50/50 transition-colors group">
-                             <td className="px-8 py-5 font-black text-gray-400">{log.id.substring(0,6)}</td>
+                             <td className="px-8 py-5 font-black text-gray-400">{log.id}</td>
                              <td className="px-4 py-5">
-                                <p className="font-bold text-gray-900 leading-tight whitespace-nowrap">{format(new Date(log.created_at), 'MMM dd, yyyy')}</p>
-                                <p className="text-[10px] text-gray-400 font-bold uppercase">{format(new Date(log.created_at), 'hh:mm a')}</p>
+                                <p className="font-bold text-gray-900 leading-tight whitespace-nowrap">{log.date.split(' ').slice(0,3).join(' ')}</p>
+                                <p className="text-[10px] text-gray-400 font-bold uppercase">{log.date.split(' ').slice(3).join(' ')}</p>
                              </td>
                              <td className="px-8 py-5">
                                 <div className="flex items-center gap-3">
-                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${log.user_email}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
-                                   <span className="font-black text-gray-900 whitespace-nowrap uppercase tracking-tighter">{log.user_email?.split('@')[0] || 'System'}</span>
+                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${log.user}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
+                                   <span className="font-black text-gray-900 whitespace-nowrap uppercase tracking-tighter">{log.user}</span>
                                 </div>
                              </td>
                              <td className="px-8 py-5">
-                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-gray-50 text-gray-600`}>User</span>
+                                <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest ${
+                                   log.role === 'Super Admin' ? 'bg-purple-50 text-purple-600' :
+                                   log.role === 'Admin' ? 'bg-blue-50 text-blue-600' :
+                                   'bg-gray-50 text-gray-600'
+                                }`}>{log.role}</span>
                              </td>
                              <td className="px-8 py-5">
-                                <span className={`font-black uppercase tracking-widest text-[10px] text-gray-600`}>{log.action}</span>
+                                <span className={`font-black uppercase tracking-widest text-[10px] ${
+                                   log.action === 'Deleted' || log.action === 'Failed Login' ? 'text-rose-600' :
+                                   log.action === 'Created' ? 'text-green-600' :
+                                   log.action === 'Updated' ? 'text-blue-600' :
+                                   'text-gray-600'
+                                }`}>{log.action}</span>
                              </td>
                              <td className="px-8 py-5 font-black text-gray-900 uppercase tracking-tighter">{log.module}</td>
                              <td className="px-8 py-5">
-                                <p className="text-[11px] text-gray-500 font-bold line-clamp-1 min-w-[150px] uppercase tracking-tighter">{JSON.stringify(log.metadata)}</p>
+                                <p className="text-[11px] text-gray-500 font-bold line-clamp-1 min-w-[150px] uppercase tracking-tighter">{log.desc}</p>
                              </td>
-                             <td className="px-8 py-5 font-bold text-gray-400 text-xs">{log.ip_address || '—'}</td>
+                             <td className="px-8 py-5 font-bold text-gray-400 text-xs">{log.ip}</td>
                              <td className="px-8 py-5 text-center">
-                                <StatusBadge status={'Success'} />
+                                <StatusBadge status={log.status} />
                              </td>
                              <td className="px-8 py-5 text-right">
                                 <button className="p-2 text-gray-300 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-all">

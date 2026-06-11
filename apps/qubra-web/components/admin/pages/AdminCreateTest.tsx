@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Save, Rocket, Image as ImageIcon, Upload, 
   Plus, Trash2, Edit2, Info, ChevronDown,
@@ -20,7 +19,6 @@ export function AdminCreateTest() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Create New Test" breadcrumbs={['Dashboard', 'Tests', 'Create Test']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

@@ -95,13 +95,13 @@ export function AdminSidebar({
       {/* Header */}
       <div className="p-4 flex items-center justify-between border-b border-gray-800/50">
         <div className={`flex items-center gap-3 overflow-hidden ${isCollapsed ? 'justify-center w-full' : ''}`}>
-          <img src="/assets/Qubra-logo.png" alt="Qubra" className="h-8 w-auto flex-shrink-0" />
+          <img src="/assets/Ranko-logo.png" alt="Ranko" className="h-8 w-auto flex-shrink-0" />
           {!isCollapsed && (
             <motion.h1 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }}
               className="text-xl font-bold text-white tracking-tight"
             >
-              Qubra
+              Ranko
             </motion.h1>
           )}
         </div>
@@ -220,8 +220,8 @@ export function AdminSidebar({
               <div className="h-full flex flex-col bg-[#0F172A]">
                 <div className="p-4 flex items-center justify-between border-b border-gray-800/50">
                   <div className="flex items-center gap-3">
-                    <img src="/assets/Qubra-logo.png" alt="Qubra" className="h-8 w-auto" />
-                    <h1 className="text-xl font-bold text-white tracking-tight">Qubra</h1>
+                    <img src="/assets/Ranko-logo.png" alt="Ranko" className="h-8 w-auto" />
+                    <h1 className="text-xl font-bold text-white tracking-tight">Ranko</h1>
                   </div>
                   <button onClick={closeMobileMenu} className="p-2 rounded-lg hover:bg-gray-800 text-gray-400">
                     <X size={20} />

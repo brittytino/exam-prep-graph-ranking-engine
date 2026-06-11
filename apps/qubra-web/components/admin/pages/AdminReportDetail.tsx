@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Download, Share2, Edit2, MoreVertical, 
   ChevronRight, TrendingUp, TrendingDown,
@@ -38,7 +37,6 @@ export function AdminReportDetail() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Report Detail" breadcrumbs={['Dashboard', 'Analytics', 'Reports', 'Scheduled Reports', 'Category Performance Overview']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -234,9 +232,9 @@ export function AdminReportDetail() {
                    <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">Recipients (3)</h3>
                 </div>
                 <div className="space-y-4">
-                   <RecipientRow name="Karthik R." email="karthik.r@qubra.com" role="Admin" />
-                   <RecipientRow name="Priya S." email="priya.s@qubra.com" role="Manager" />
-                   <RecipientRow name="Vignesh M." email="vignesh.m@qubra.com" role="Super Admin" />
+                   <RecipientRow name="Karthik R." email="karthik.r@ranko.com" role="Admin" />
+                   <RecipientRow name="Priya S." email="priya.s@ranko.com" role="Manager" />
+                   <RecipientRow name="Vignesh M." email="vignesh.m@ranko.com" role="Super Admin" />
                 </div>
                 <button className="w-full mt-8 py-3 bg-white border border-gray-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-blue-600 hover:bg-blue-50 transition-all flex items-center justify-center gap-2 shadow-sm">
                    Manage Recipients <ArrowRight size={14} />

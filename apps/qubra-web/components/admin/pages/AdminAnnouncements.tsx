@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Search, Filter, ChevronDown, Plus, Megaphone, 
   CheckCircle2, Clock, AlertCircle, RotateCcw, 
@@ -12,27 +11,23 @@ import {
 import {
   PieChart, Pie, Cell, ResponsiveContainer
 } from 'recharts';
-
-const announcements = [
-  { title: 'System Maintenance Notice', desc: 'Our platform will be under maintenance on...', type: 'Alert', audience: 'All Users', status: 'Published', date: 'May 12, 2024 10:00 AM', icon: <Bell className="text-blue-500" /> },
-  { title: 'New Test Series Released', desc: 'We are excited to announce the launch of...', type: 'Update', audience: 'Students', status: 'Published', date: 'May 10, 2024 09:30 AM', icon: <Zap className="text-blue-500" /> },
-  { title: 'Scholarship Program 2024', desc: 'Apply now for our scholarship program...', type: 'News', audience: 'Students', status: 'Scheduled', date: 'May 20, 2024 09:00 AM', icon: <Award className="text-green-500" /> },
-  { title: 'New Study Material Added', desc: 'Check out the latest study materials...', type: 'Update', audience: 'All Users', status: 'Published', date: 'May 08, 2024 02:15 PM', icon: <BookOpen className="text-orange-500" /> },
-  { title: 'Referral Rewards Increased', desc: 'Earn more rewards by referring your friends...', type: 'Promotion', audience: 'All Users', status: 'Scheduled', date: 'May 25, 2024 11:00 AM', icon: <Gift className="text-purple-500" /> },
-  { title: 'Important: Profile Verification', desc: 'Please verify your profile to continue...', type: 'Alert', audience: 'Unverified Users', status: 'Expired', date: 'May 01, 2024 11:59 PM', icon: <AlertCircle className="text-orange-500" /> },
-  { title: 'User Feedback Survey', desc: 'We value your feedback! Please take a few...', type: 'News', audience: 'All Users', status: 'Expired', date: 'Apr 28, 2024 05:00 PM', icon: <Info className="text-blue-500" /> },
-];
-
-const summaryData = [
-  { name: 'Published', value: 12, color: '#10B981' },
-  { name: 'Scheduled', value: 5, color: '#F59E0B' },
-  { name: 'Expired', value: 7, color: '#F43F5E' },
-];
+import { useAdminAnnouncements } from '@/features/admin/announcements/useAdminAnnouncements';
 
 export function AdminAnnouncements() {
+  const { data, isLoading } = useAdminAnnouncements();
+
+  if (isLoading || !data) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-[#F8FAFC]">
+        <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  const announcements = (data as any).announcements || [];
+  const summaryData = (data as any).summaryData || [];
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Announcements" breadcrumbs={['Dashboard', 'Engagement', 'Announcements']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -98,7 +93,7 @@ export function AdminAnnouncements() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {announcements.map((item, i) => (
+                    {announcements.length > 0 ? announcements.map((item: any, i: number) => (
                       <tr key={i} className="hover:bg-gray-50/50 transition-colors group">
                         <td className="px-8 py-5">
                            <div className="w-4 h-4 rounded border border-gray-300 group-hover:border-blue-400 transition-colors" />
@@ -127,8 +122,8 @@ export function AdminAnnouncements() {
                           <StatusBadge status={item.status} />
                         </td>
                         <td className="px-8 py-5">
-                          <p className="font-black text-gray-900">{item.date.split(' ').slice(0,3).join(' ')}</p>
-                          <p className="text-[10px] text-gray-400 font-bold">{item.date.split(' ').slice(3).join(' ')}</p>
+                          <p className="font-black text-gray-900">{item.date?.split(' ').slice(0,3).join(' ')}</p>
+                          <p className="text-[10px] text-gray-400 font-bold">{item.date?.split(' ').slice(3).join(' ')}</p>
                         </td>
                         <td className="px-8 py-5 text-right">
                            <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -137,12 +132,18 @@ export function AdminAnnouncements() {
                            </div>
                         </td>
                       </tr>
-                    ))}
+                    )) : (
+                      <tr>
+                        <td colSpan={7} className="px-8 py-12 text-center">
+                          <p className="text-sm font-bold text-gray-400">No announcements found</p>
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
               <div className="px-8 py-4 border-t border-gray-50 flex items-center justify-between bg-white">
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing 1 to 7 of 24 announcements</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing {announcements.length > 0 ? 1 : 0} to {announcements.length} announcements</p>
                 <div className="flex items-center gap-2">
                   <button className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 text-gray-400 transition-all"><ChevronLeft size={16} /></button>
                   <button className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-xs bg-blue-600 text-white shadow-md`}>1</button>
@@ -162,41 +163,47 @@ export function AdminAnnouncements() {
           <div className="w-80 shrink-0 space-y-6">
              <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
                 <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter mb-8">Announcement Summary</h3>
-                <div className="flex items-center gap-6">
-                   <div className="h-32 w-32 relative shrink-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                         <PieChart>
-                            <Pie
-                               data={summaryData}
-                               innerRadius={35}
-                               outerRadius={50}
-                               paddingAngle={5}
-                               dataKey="value"
-                               stroke="none"
-                            >
-                               {summaryData.map((entry, index) => (
-                                  <Cell key={`cell-${index}`} fill={entry.color} />
-                               ))}
-                            </Pie>
-                         </PieChart>
-                      </ResponsiveContainer>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center">
-                         <span className="text-lg font-black text-gray-900 leading-none">24</span>
-                         <span className="text-[8px] font-black text-gray-400 uppercase tracking-tighter">Total</span>
-                      </div>
-                   </div>
-                   <div className="flex-1 space-y-3">
-                      {summaryData.map(item => (
-                         <div key={item.name} className="flex justify-between items-center group">
-                            <div className="flex items-center gap-2">
-                               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                               <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{item.name}</span>
-                            </div>
-                            <span className="text-[10px] font-black text-gray-900">{item.value} ({Math.round(item.value/24*100)}%)</span>
-                         </div>
-                      ))}
-                   </div>
-                </div>
+                 <div className="flex items-center gap-6">
+                    {summaryData.length > 0 ? (
+                       <>
+                          <div className="h-32 w-32 relative shrink-0">
+                             <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                   <Pie
+                                      data={summaryData as any[]}
+                                      innerRadius={35}
+                                      outerRadius={50}
+                                      paddingAngle={5}
+                                      dataKey="value"
+                                      stroke="none"
+                                   >
+                                      {summaryData.map((entry: any, index: number) => (
+                                         <Cell key={`cell-${index}`} fill={entry.color} />
+                                      ))}
+                                   </Pie>
+                                </PieChart>
+                             </ResponsiveContainer>
+                             <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className="text-lg font-black text-gray-900 leading-none">{summaryData.reduce((acc: number, cur: any) => acc + cur.value, 0)}</span>
+                                <span className="text-[8px] font-black text-gray-400 uppercase tracking-tighter">Total</span>
+                             </div>
+                          </div>
+                          <div className="flex-1 space-y-3">
+                             {summaryData.map((item: any) => (
+                                <div key={item.name} className="flex justify-between items-center group">
+                                   <div className="flex items-center gap-2">
+                                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                                      <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{item.name}</span>
+                                   </div>
+                                   <span className="text-[10px] font-black text-gray-900">{item.value}</span>
+                                </div>
+                             ))}
+                          </div>
+                       </>
+                    ) : (
+                       <div className="text-sm font-bold text-gray-400 text-center w-full py-8">No data available</div>
+                    )}
+                 </div>
              </div>
 
              <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">

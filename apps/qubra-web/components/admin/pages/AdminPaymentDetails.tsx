@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Printer, MoreVertical, ChevronRight, User, 
   CreditCard, Smartphone, Globe, Mail, 
@@ -16,7 +15,6 @@ export function AdminPaymentDetails() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Payment Details" breadcrumbs={['Dashboard', 'Finance', 'Payments', 'TXN10023']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -173,7 +171,7 @@ export function AdminPaymentDetails() {
                 </div>
 
                 <div className="space-y-4 mb-8">
-                   <SummaryRow label="Qubra Pro - Monthly Subscription" value="₹1,399.00" />
+                   <SummaryRow label="Ranko Pro - Monthly Subscription" value="₹1,399.00" />
                    <SummaryRow label="GST (18%)" value="₹100.00" />
                    <SummaryRow label="Discount (WELCOME20)" value="-₹0.00" color="text-green-600" />
                 </div>

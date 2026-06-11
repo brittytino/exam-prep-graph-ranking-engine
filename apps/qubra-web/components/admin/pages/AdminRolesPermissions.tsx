@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Plus, Search, ChevronDown, Shield, Users, 
   Lock, Eye, Edit2, Copy, UserCheck, Trash2,
@@ -52,7 +51,6 @@ export function AdminRolesPermissions() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Roles & Permissions" breadcrumbs={['Dashboard', 'Settings', 'Roles & Permissions']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

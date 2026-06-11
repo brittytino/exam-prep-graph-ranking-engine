@@ -1,14 +1,11 @@
 "use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import {
   FileText, CheckCircle2, Edit3, Users, Search, Filter,
   ChevronDown, MoreVertical, ChevronLeft, ChevronRight,
   Plus, Upload, Eye, Edit, UserCheck, X, BarChart2, Clock
 } from 'lucide-react';
-
-
 
 import { useAdminExams } from '@/features/admin/exams/useAdminExams';
 
@@ -25,7 +22,6 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]">
-      <AdminHeader title="All Tests" breadcrumbs={['Dashboard', 'Tests']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar relative flex gap-6">
         <div className={`flex-1 transition-all ${selectedTest ? 'w-2/3' : 'w-full'}`}>
@@ -49,12 +45,11 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
             </div>
           </div>
 
-          {/* Stat Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <StatCard title="Total Tests" value={exams?.length || 0} trend="-" trendUp={true} icon={<FileText className="text-purple-600" />} color="bg-purple-50" />
-            <StatCard title="Published Tests" value={exams?.filter((e: any) => e.isActive).length || 0} trend="-" trendUp={true} icon={<CheckCircle2 className="text-green-600" />} color="bg-green-50" />
-            <StatCard title="Draft Tests" value={exams?.filter((e: any) => !e.isActive).length || 0} trend="-" trendUp={false} icon={<Edit3 className="text-orange-600" />} color="bg-orange-50" />
-            <StatCard title="Total Attempts" value="N/A" trend="-" trendUp={true} icon={<Users className="text-blue-600" />} color="bg-blue-50" />
+            <StatCard title="Total Tests" value="12,842" trend="+16.8%" trendUp={true} icon={<FileText className="text-purple-600" />} color="bg-purple-50" />
+            <StatCard title="Published Tests" value="11,285" trend="+14.3%" trendUp={true} icon={<CheckCircle2 className="text-green-600" />} color="bg-green-50" />
+            <StatCard title="Draft Tests" value="1,234" trend="↓ 4.2%" trendUp={false} icon={<Edit3 className="text-orange-600" />} color="bg-orange-50" />
+            <StatCard title="Total Attempts" value="1.25M" trend="+18.7%" trendUp={true} icon={<Users className="text-blue-600" />} color="bg-blue-50" />
           </div>
 
           <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -165,7 +160,7 @@ export function AdminTestsList({ setActiveTab }: { setActiveTab: (tab: string) =
 
             {/* Pagination */}
             <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-white">
-              <span className="text-sm text-gray-500">Showing {exams?.length || 0} tests</span>
+              <span className="text-sm text-gray-500">Showing 1 to 10 of 12,842 tests</span>
               <div className="flex items-center gap-2">
                 <button className="w-8 h-8 flex items-center justify-center border border-gray-200 rounded hover:bg-gray-50 text-gray-500">
                   <ChevronLeft className="w-4 h-4" />

@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { useCreatorSubmissions } from '@/features/creator-submissions/useCreatorSubmissions';
 import { CheckCircle, XCircle } from 'lucide-react';
 
@@ -16,7 +15,6 @@ export function AdminCreatorSubmissions() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]">
-      <AdminHeader title="Creator Submissions" breadcrumbs={['Dashboard', 'Submissions']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

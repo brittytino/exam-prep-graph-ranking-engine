@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   CheckCheck, Settings, Search, ChevronDown, 
   MoreVertical, ChevronLeft, ChevronRight,
@@ -28,7 +27,6 @@ export function AdminNotifications() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Notifications" breadcrumbs={['Dashboard', 'Engagement', 'Notifications']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

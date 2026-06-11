@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
-import React, { useState, useEffect } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
+import React, { useState } from 'react';
 import { 
   Plus, Download, Filter, Search, ChevronDown, 
   MoreVertical, ChevronLeft, ChevronRight,
@@ -9,36 +8,26 @@ import {
   XCircle, Eye, ArrowRight, Printer, ExternalLink,
   Info, History, ShieldCheck
 } from 'lucide-react';
-import { adminApi } from '../../../lib/api/admin';
-import { format } from 'date-fns';
+
+const refunds = [
+  { id: 'RFD12578', date: 'May 20, 2024 09:15 AM', user: 'Priya Patel', userId: 'USR10234', email: 'priyap@example.com', orderId: 'ORD78945', type: 'Coupon Redemption', amount: '-₹259.80', status: 'Approved' },
+  { id: 'RFD12577', date: 'May 19, 2024 11:20 AM', user: 'Rahul Sharma', userId: 'USR10456', email: 'rahuls@example.com', orderId: 'ORD78765', type: 'Coupon Redemption', amount: '-₹199.80', status: 'Approved' },
+  { id: 'RFD12576', date: 'May 18, 2024 04:45 PM', user: 'Ananya Singh', userId: 'USR10578', email: 'ananyas@example.com', orderId: 'ORD78532', type: 'Coupon Redemption', amount: '-₹134.85', status: 'Pending' },
+  { id: 'RFD12575', date: 'May 18, 2024 02:10 PM', user: 'Rohan Verma', userId: 'USR10623', email: 'rohanv@example.com', orderId: 'ORD78421', type: 'Coupon Redemption', amount: '-₹278.20', status: 'Approved' },
+  { id: 'RFD12574', date: 'May 17, 2024 10:05 AM', user: 'Neha Kapoor', userId: 'USR10789', email: 'nehak@example.com', orderId: 'ORD78214', type: 'Coupon Redemption', amount: '-₹187.50', status: 'Declined' },
+  { id: 'RFD12573', date: 'May 16, 2024 08:30 PM', user: 'Karan Mehta', userId: 'USR10877', email: 'karanm@example.com', orderId: 'ORD78001', type: 'Free Shipping', amount: '-₹49.00', status: 'Approved' },
+  { id: 'RFD12572', date: 'May 16, 2024 03:25 PM', user: 'Ishita Joshi', userId: 'USR10932', email: 'ishitaj@example.com', orderId: 'ORD77928', type: 'Coupon Redemption', amount: '-₹399.60', status: 'Pending' },
+  { id: 'RFD12571', date: 'May 15, 2024 01:12 PM', user: 'Arjun Nair', userId: 'USR11001', email: 'arjunn@example.com', orderId: 'ORD77790', type: 'Coupon Redemption', amount: '-₹260.00', status: 'Approved' },
+  { id: 'RFD12570', date: 'May 14, 2024 07:40 PM', user: 'Simran Kaur', userId: 'USR11111', email: 'simrank@example.com', orderId: 'ORD77645', type: 'Coupon Redemption', amount: '-₹89.90', status: 'Declined' },
+  { id: 'RFD12569', date: 'May 14, 2024 11:05 AM', user: 'Vivek Singh', userId: 'USR11223', email: 'viveks@example.com', orderId: 'ORD77488', type: 'Coupon Redemption', amount: '-₹250.00', status: 'Approved' },
+];
 
 export function AdminRefunds() {
   const [activeTab, setActiveTab] = useState('All Refunds');
-  const [refunds, setRefunds] = useState<any[]>([]);
-  const [selectedRefund, setSelectedRefund] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [statusMsg, setStatusMsg] = useState<{type: 'success' | 'error', text: string} | null>(null);
-
-  useEffect(() => {
-    const fetchRefunds = async () => {
-      try {
-        const res = await adminApi.listRefunds();
-        if (res.success) {
-          setRefunds(res.data);
-          if (res.data.length > 0) setSelectedRefund(res.data[0]);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchRefunds();
-  }, []);
+  const [selectedRefund, setSelectedRefund] = useState(refunds[0]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Refunds" breadcrumbs={['Dashboard', 'Finance', 'Refunds']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
@@ -60,10 +49,10 @@ export function AdminRefunds() {
 
         {/* Metric Cards */}
         <div className="grid grid-cols-4 gap-6 mb-8">
-          <StatCard title="Total Refunds" value={refunds.length.toString()} sub="+0 vs last month" icon={<RotateCcw className="text-blue-600" />} color="bg-blue-50" />
-          <StatCard title="Total Refunded Amount" value={`₹${refunds.filter(r => r.status === 'refunded').reduce((acc, curr) => acc + (curr.amount_paise || 0), 0) / 100}`} sub="+0 vs last month" icon={<DollarSign className="text-green-600" />} color="bg-green-50" />
-          <StatCard title="Pending Requests" value="0" sub="-0 vs last month" icon={<Clock className="text-orange-600" />} color="bg-orange-50" />
-          <StatCard title="Approved" value={refunds.filter(r => r.status === 'refunded').length.toString()} sub="+0 vs last month" icon={<CheckCircle2 className="text-blue-600" />} color="bg-blue-50" />
+          <StatCard title="Total Refunds" value="1,245" sub="+16.7% vs last month" icon={<RotateCcw className="text-blue-600" />} color="bg-blue-50" />
+          <StatCard title="Total Refunded Amount" value="₹8,45,320" sub="+18.9% vs last month" icon={<DollarSign className="text-green-600" />} color="bg-green-50" />
+          <StatCard title="Pending Requests" value="32" sub="-5.2% vs last month" icon={<Clock className="text-orange-600" />} color="bg-orange-50" />
+          <StatCard title="Approved" value="1,098" sub="+15.3% vs last month" icon={<CheckCircle2 className="text-blue-600" />} color="bg-blue-50" />
         </div>
 
         {/* Tabs */}
@@ -95,7 +84,7 @@ export function AdminRefunds() {
             <FilterDropdown label="All Payment Methods" />
             <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all cursor-pointer">
                <Clock size={16} className="text-gray-400" />
-               Select Date Range
+               May 01, 2024 - May 31, 2024
                <ChevronDown size={14} className="text-gray-400 ml-2" />
             </div>
           </div>
@@ -127,37 +116,36 @@ export function AdminRefunds() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {loading && <tr><td colSpan={9} className="text-center py-4 text-gray-400">Loading refunds...</td></tr>}
-                        {!loading && refunds.map((item, i) => (
+                        {refunds.map((item, i) => (
                           <tr 
                             key={item.id} 
                             onClick={() => setSelectedRefund(item)}
-                            className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedRefund?.id === item.id ? 'bg-blue-50/30' : ''}`}
+                            className={`hover:bg-gray-50/50 transition-colors group cursor-pointer ${selectedRefund.id === item.id ? 'bg-blue-50/30' : ''}`}
                           >
                              <td className="px-8 py-5">
-                                <div className={`w-4 h-4 rounded border border-gray-300 transition-colors ${selectedRefund?.id === item.id ? 'bg-blue-600 border-blue-600' : ''}`} />
+                                <div className={`w-4 h-4 rounded border border-gray-300 transition-colors ${selectedRefund.id === item.id ? 'bg-blue-600 border-blue-600' : ''}`} />
                              </td>
-                             <td className="px-4 py-5 font-black text-gray-900">{item.id.substring(0, 8).toUpperCase()}</td>
+                             <td className="px-4 py-5 font-black text-gray-900">{item.id}</td>
                              <td className="px-4 py-5">
-                                <p className="font-bold text-gray-900 leading-tight">{format(new Date(item.created_at), 'MMM dd, yyyy')}</p>
-                                <p className="text-[10px] text-gray-400 font-bold">{format(new Date(item.created_at), 'hh:mm a')}</p>
+                                <p className="font-bold text-gray-900 leading-tight">{item.date.split(' ').slice(0,3).join(' ')}</p>
+                                <p className="text-[10px] text-gray-400 font-bold">{item.date.split(' ').slice(3).join(' ')}</p>
                              </td>
                              <td className="px-8 py-5">
                                 <div className="flex items-center gap-3">
-                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${item.user_email}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
+                                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${item.user}`} className="w-8 h-8 rounded-full bg-gray-100" alt="" />
                                    <div>
-                                      <p className="font-bold text-gray-900">{item.user_email?.split('@')[0] || 'Unknown'}</p>
-                                      <p className="text-[10px] text-gray-400 font-bold">{item.user_email}</p>
+                                      <p className="font-bold text-gray-900">{item.user}</p>
+                                      <p className="text-[10px] text-gray-400 font-bold">{item.userId}</p>
                                    </div>
                                 </div>
                              </td>
-                             <td className="px-8 py-5 text-center font-black text-blue-600 hover:underline">{item.provider_order_id}</td>
+                             <td className="px-8 py-5 text-center font-black text-blue-600 hover:underline">{item.orderId}</td>
                              <td className="px-8 py-5">
-                                <span className="px-2 py-0.5 bg-gray-50 text-gray-600 text-[9px] font-black uppercase tracking-widest rounded-lg border border-gray-100">{item.item_type}</span>
+                                <span className="px-2 py-0.5 bg-gray-50 text-gray-600 text-[9px] font-black uppercase tracking-widest rounded-lg border border-gray-100">{item.type}</span>
                              </td>
-                             <td className="px-8 py-5 text-right font-black text-rose-600">-₹{item.amount_paise / 100}</td>
+                             <td className="px-8 py-5 text-right font-black text-rose-600">{item.amount}</td>
                              <td className="px-8 py-5 text-center">
-                                <StatusBadge status={item.status === 'refunded' ? 'Approved' : 'Pending'} />
+                                <StatusBadge status={item.status} />
                              </td>
                              <td className="px-8 py-5 text-right">
                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -189,46 +177,58 @@ export function AdminRefunds() {
 
           {/* Right Sidebar */}
           <div className="w-96 shrink-0 space-y-6">
-             {selectedRefund ? (
              <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
                 <div className="flex justify-between items-center mb-8">
                    <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">Refund Details</h3>
                    <div className="flex items-center gap-2">
-                      <StatusBadge status={selectedRefund.status === 'refunded' ? 'Approved' : 'Pending'} />
+                      <StatusBadge status={selectedRefund.status} />
                       <button className="p-1.5 text-gray-300 hover:text-gray-900 transition-colors"><MoreVertical size={16} /></button>
                    </div>
                 </div>
 
-                {selectedRefund.status === 'refunded' && (
+                {selectedRefund.status === 'Approved' && (
                   <div className="p-5 bg-green-50 border border-green-100 rounded-2xl mb-8 flex items-start gap-4">
                      <div className="p-2 bg-white rounded-lg text-green-600 shadow-sm shrink-0">
                         <ShieldCheck size={18} />
                      </div>
                      <div>
                         <p className="text-[11px] font-black text-green-700 uppercase tracking-tight mb-1">Refund has been approved</p>
-                        <p className="text-[10px] text-green-600 font-bold leading-relaxed">This refund was processed on {format(new Date(selectedRefund.updated_at), 'MMM dd, yyyy')}.</p>
+                        <p className="text-[10px] text-green-600 font-bold leading-relaxed">This refund was processed on May 20, 2024 at 10:30 AM.</p>
                      </div>
                   </div>
                 )}
 
                 <div className="space-y-4">
-                   <DetailRow label="Refund ID" value={selectedRefund.id.substring(0, 8).toUpperCase()} isBold />
-                   <DetailRow label="Status" value={selectedRefund.status === 'refunded' ? 'Approved' : 'Pending'} color={selectedRefund.status === 'refunded' ? 'text-green-600' : 'text-gray-900'} />
-                   <DetailRow label="Date & Time" value={format(new Date(selectedRefund.created_at), 'MMM dd, yyyy hh:mm a')} />
+                   <DetailRow label="Refund ID" value={selectedRefund.id} isBold />
+                   <DetailRow label="Status" value={selectedRefund.status} color={selectedRefund.status === 'Approved' ? 'text-green-600' : 'text-gray-900'} />
+                   <DetailRow label="Date & Time" value={selectedRefund.date} />
                    <div className="flex justify-between items-center py-1">
                       <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">User</span>
                       <div className="flex items-center gap-2">
-                         <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedRefund.user_email}`} className="w-6 h-6 rounded-full bg-gray-100" alt="" />
-                         <span className="text-[11px] font-black text-gray-900 uppercase tracking-tighter">{selectedRefund.user_email?.split('@')[0]} ({selectedRefund.user_id.substring(0, 8)})</span>
+                         <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedRefund.user}`} className="w-6 h-6 rounded-full bg-gray-100" alt="" />
+                         <span className="text-[11px] font-black text-gray-900 uppercase tracking-tighter">{selectedRefund.user} ({selectedRefund.userId})</span>
                       </div>
                    </div>
-                   <DetailRow label="Order ID" value={selectedRefund.provider_order_id} color="text-blue-600 font-black" />
-                   <DetailRow label="Refund Type" value={selectedRefund.item_type} />
+                   <DetailRow label="Order ID" value={selectedRefund.orderId} color="text-blue-600 font-black" />
+                   <DetailRow label="Refund Type" value={selectedRefund.type} />
+                   <div className="flex justify-between items-center py-1">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Coupon Code</span>
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest rounded">WELCOME20</span>
+                   </div>
                    <DetailRow label="Payment Method" value="Razorpay" />
-                   <DetailRow label="Refund Amount" value={`-₹${selectedRefund.amount_paise / 100}`} color="text-rose-600 font-black" />
+                   <DetailRow label="Refund Amount" value={selectedRefund.amount} color="text-rose-600 font-black" />
+                   <div className="py-2">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">Reason</span>
+                      <p className="text-[11px] font-black text-gray-900 uppercase tracking-tighter text-right">Customer requested a refund</p>
+                   </div>
+                   <div className="py-2 border-t border-gray-50">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">Notes</span>
+                      <p className="text-[10px] text-gray-500 font-bold leading-relaxed bg-gray-50 p-3 rounded-xl">User was not able to apply the coupon due to technical issue.</p>
+                   </div>
                    <div className="pt-4 space-y-4 border-t border-gray-50">
                       <DetailRow label="Processed By" value="Admin (Super Admin)" avatar="Admin" />
-                      <DetailRow label="Transaction ID" value={selectedRefund.provider_payment_id || '—'} />
+                      <DetailRow label="Processed On" value="May 20, 2024 10:30 AM" />
+                      <DetailRow label="Transaction ID" value="pay_Rz8X9dYJ2s7Kq1" />
                    </div>
                 </div>
 
@@ -236,8 +236,9 @@ export function AdminRefunds() {
                    <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6">Timeline</h4>
                    <div className="space-y-6 relative ml-2">
                       <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-gray-100" />
-                      <TimelineItem label="Refund Requested" time={format(new Date(selectedRefund.created_at), 'MMM dd, yyyy hh:mm a')} active />
-                      <TimelineItem label="Refund Approved" time={selectedRefund.status === 'refunded' ? format(new Date(selectedRefund.updated_at), 'MMM dd, yyyy hh:mm a') : 'Pending'} active={selectedRefund.status === 'refunded'} current={selectedRefund.status === 'refunded'} />
+                      <TimelineItem label="Refund Requested" time="May 20, 2024 09:15 AM" active />
+                      <TimelineItem label="Refund Approved" time="May 20, 2024 10:25 AM" active />
+                      <TimelineItem label="Refund Processed" time="May 20, 2024 10:30 AM" current />
                    </div>
                 </div>
 
@@ -249,41 +250,7 @@ export function AdminRefunds() {
                       Print Receipt <Printer size={14} />
                    </button>
                 </div>
-                {statusMsg && (
-                   <div className={`mt-4 p-3 rounded-xl text-xs font-bold ${statusMsg.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                     {statusMsg.text}
-                   </div>
-                 )}
-
-                 {selectedRefund.status === 'paid' && (
-                  <button 
-                    onClick={async () => {
-                      if(confirm("Are you sure you want to issue a refund for this transaction?")) {
-                        setStatusMsg(null);
-                        try {
-                          const res = await adminApi.issueRefund({ transactionId: selectedRefund.id, reason: "Admin Approved Refund" });
-                          if(res.success) {
-                             setStatusMsg({ type: 'success', text: "Refund issued successfully" });
-                             setTimeout(() => window.location.reload(), 1500);
-                          } else {
-                             setStatusMsg({ type: 'error', text: "Refund failed: " + res.error });
-                          }
-                        } catch (e: any) {
-                          setStatusMsg({ type: 'error', text: "Failed to issue refund: " + e.message });
-                        }
-                      }
-                    }}
-                    className="w-full mt-4 flex items-center justify-center gap-2 py-3 bg-blue-600 rounded-xl text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-700 transition-all shadow-md shadow-blue-100">
-                    Approve & Issue Refund
-                  </button>
-                )}
              </div>
-             ) : (
-                <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center h-[500px]">
-                   <ShieldCheck className="w-12 h-12 text-gray-200 mb-4" />
-                   <p className="text-sm font-bold text-gray-400">Select a refund to view details</p>
-                </div>
-             )}
           </div>
         </div>
       </main>

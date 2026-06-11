@@ -174,7 +174,7 @@ export function UserTopNav({
                   <p className="text-sm font-bold text-[#0F172A] leading-tight">{user?.fullName || "User"}</p>
                   {user?.role === 'admin' && (
                     <a 
-                      href="/internal" 
+                      href="/admin" 
                       className="px-2 py-0.5 rounded bg-red-100 text-[10px] font-bold text-red-600 hover:bg-red-200 transition-colors uppercase tracking-wider"
                     >
                       Admin

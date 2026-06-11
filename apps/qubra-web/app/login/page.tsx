@@ -107,7 +107,7 @@ export default function LoginPage() {
       const role = data?.data?.user?.role || data?.user?.role;
       setStep('success');
       setTimeout(() => {
-        if (role === 'admin') router.replace('/internal');
+        if (role === 'admin') router.replace('/admin');
         else router.replace('/user');
       }, 600);
     } catch (err) {

@@ -12,7 +12,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // 2. Protected routes — require any valid session cookie
-  const protectedPaths = ["/user", "/onboarding", "/internal", "/dashboard"];
+  const protectedPaths = ["/user", "/onboarding", "/admin", "/dashboard"];
   const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
   const isAuthPage = pathname === "/login";
 
@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
 
       if (isAuthPage) {
         if (role === 'admin') {
-          return NextResponse.redirect(new URL("/internal", request.url));
+          return NextResponse.redirect(new URL("/admin", request.url));
         } else if (requiresOnboarding) {
           return NextResponse.redirect(new URL("/onboarding", request.url));
         } else {
@@ -73,6 +73,7 @@ export async function proxy(request: NextRequest) {
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     img-src 'self' blob: data: https://api.dicebear.com https://lh3.googleusercontent.com https://res.cloudinary.com;
     font-src 'self' https://fonts.gstatic.com;
+    connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'};
     object-src 'none';
     base-uri 'self';
     form-action 'self';

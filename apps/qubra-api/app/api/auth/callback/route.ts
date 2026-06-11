@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Redirect to web app with session cookie
-    const redirectPath = user.role === 'admin' ? '/internal' : '/user';
+    const redirectPath = user.role === 'admin' ? '/admin' : '/user';
     const response = NextResponse.redirect(`${env.WEB_BASE_URL}${redirectPath}`);
     setSessionCookie(response, sessionToken);
 

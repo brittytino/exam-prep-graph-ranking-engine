@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   ChevronDown, Save, X, Calendar, 
   Info, Clock, Globe, ShieldCheck, 
@@ -18,7 +17,6 @@ export function AdminCreateCoupon() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Create Coupon" breadcrumbs={['Dashboard', 'Finance', 'Coupons & Offers', 'Create Coupon']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">

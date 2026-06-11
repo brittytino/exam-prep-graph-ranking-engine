@@ -1,7 +1,6 @@
-"use client";
+﻿"use client";
 
 import React from 'react';
-import { AdminHeader } from '../navbar/AdminHeader';
 import { 
   Download, Calendar, ChevronDown, TrendingUp, Users, 
   FileText, CheckCircle, BarChart3, Trophy, ChevronRight,
@@ -25,7 +24,6 @@ export function AdminAnalytics() {
   const topTests = data?.topTests || [];
   return (
     <div className="flex-1 flex flex-col h-full bg-[#F8FAFC]" style={{ zoom: 0.9 }}>
-      <AdminHeader title="Analytics Overview" breadcrumbs={['Dashboard', 'Analytics', 'Overview']} />
 
       <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
         <div className="flex justify-between items-end mb-8">
