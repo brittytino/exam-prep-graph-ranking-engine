@@ -3,9 +3,14 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@qubra/types": "workspace:*",
+    "@anthropic-ai/sdk": "^0.104.2",
+    "@google/genai": "latest",
+    "@google/generative-ai": "^0.24.1",
+    "@qubra/db": "workspace:*",
     "@qubra/shared": "workspace:*",
-    "@google/genai": "latest"
+    "@qubra/types": "workspace:*",
+    "ioredis": "^5.4.1",
+    "openai": "^6.43.0"
   },
   "devDependencies": {
     "typescript": "^5.0.0"

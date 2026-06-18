@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { LoadingSkeleton } from '@/components/Common/LoadingSkeleton';
 
 const CreatorDashboard = dynamic(
   () => import('@/components/Creator/Pages/CreatorDashboard').then(mod => mod.CreatorDashboard),

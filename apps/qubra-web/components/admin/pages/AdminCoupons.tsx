@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -11,11 +11,11 @@ import {
 
 const coupons = [
   { code: 'WELCOME20', desc: 'Welcome Offer', type: 'Percentage', discount: '20% OFF', max: 'Max ₹500', usage: 'Unlimited', redemptions: '245', rate: '24.5%', status: 'Active', validity: 'May 01, 2024 to May 31, 2024' },
-  { code: 'RANKO100', desc: 'Flat ₹100 Off', type: 'Fixed Amount', discount: '₹100 OFF', max: 'Min. order ₹999', usage: 'Unlimited', redemptions: '187', rate: '18.7%', status: 'Active', validity: 'May 01, 2024 to May 25, 2024' },
+  { code: 'QUBRA100', desc: 'Flat ₹100 Off', type: 'Fixed Amount', discount: '₹100 OFF', max: 'Min. order ₹999', usage: 'Unlimited', redemptions: '187', rate: '18.7%', status: 'Active', validity: 'May 01, 2024 to May 25, 2024' },
   { code: 'EXTRA15', desc: 'Extra 15% Off', type: 'Percentage', discount: '15% OFF', max: 'Max ₹300', usage: '500', redemptions: '156', rate: '31.2%', status: 'Active', validity: 'May 10, 2024 to Jun 10, 2024' },
   { code: 'NEWUSER50', desc: 'New User Offer', type: 'Fixed Amount', discount: '₹50 OFF', max: 'Min. order ₹499', usage: '300', redemptions: '98', rate: '32.7%', status: 'Active', validity: 'May 15, 2024 to May 31, 2024' },
   { code: 'SUMMER25', desc: 'Summer Special', type: 'Percentage', discount: '25% OFF', max: 'Max ₹750', usage: '1000', redemptions: '312', rate: '31.2%', status: 'Scheduled', validity: 'Jun 01, 2024 to Jun 30, 2024' },
-  { code: 'RANKO200', desc: 'Flat ₹200 Off', type: 'Fixed Amount', discount: '₹200 OFF', max: 'Min. order ₹1499', usage: 'Unlimited', redemptions: '0', rate: '0%', status: 'Scheduled', validity: 'Jun 05, 2024 to Jun 20, 2024' },
+  { code: 'QUBRA200', desc: 'Flat ₹200 Off', type: 'Fixed Amount', discount: '₹200 OFF', max: 'Min. order ₹1499', usage: 'Unlimited', redemptions: '0', rate: '0%', status: 'Scheduled', validity: 'Jun 05, 2024 to Jun 20, 2024' },
   { code: 'FREESHIP', desc: 'Free Shipping', type: 'Free Shipping', discount: 'Free Shipping', max: 'Min. order ₹299', usage: 'Unlimited', redemptions: '432', rate: '43.2%', status: 'Expired', validity: 'Apr 01, 2024 to Apr 30, 2024' },
   { code: 'HOLIDAY10', desc: 'Holiday Offer', type: 'Percentage', discount: '10% OFF', max: 'Max ₹200', usage: '500', redemptions: '15', rate: '3%', status: 'Expired', validity: 'Dec 20, 2023 to Dec 31, 2023' },
 ];

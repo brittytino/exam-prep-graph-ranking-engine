@@ -1,10 +1,12 @@
-import { Worker } from 'bullmq';
-import { Queue } from 'bullmq';
-
-export const createWorker = (queueName: string, processor: any) => {
-  return new Worker(queueName, processor, { connection: { host: 'localhost', port: 6379 } });
-};
-
-export const createQueue = (queueName: string) => {
-  return new Queue(queueName, { connection: { host: 'localhost', port: 6379 } });
-};
+// packages/workers/index.ts
+export * from './queues'
+export * from './qubit.worker'
+export * from './flash.worker'
+export * from './ocr-pipeline.worker'
+export * from './dedup.worker'
+export * from './ai-quality.worker'
+export * from './pdf-gen.worker'
+export * from './current-affairs.worker'
+export * from './tnpsc-alerts.worker'
+export * from './battle.worker'
+export * from './crons'

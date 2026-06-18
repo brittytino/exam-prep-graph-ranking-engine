@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React from 'react';
 import { 
@@ -179,7 +179,7 @@ export function AdminScheduleReports() {
                       <Headphones size={20} />
                    </div>
                    <h3 className="text-lg font-black text-blue-900 uppercase tracking-tighter mb-2">Need Help?</h3>
-                   <p className="text-[11px] text-blue-700 font-medium leading-relaxed mb-6">Learn how scheduled reports work and get the most out of Ranko.</p>
+                   <p className="text-[11px] text-blue-700 font-medium leading-relaxed mb-6">Learn how scheduled reports work and get the most out of Qubra.</p>
                    <button className="w-full py-3 bg-white border border-blue-100 rounded-xl text-xs font-black text-blue-600 hover:bg-blue-50 transition-all flex items-center justify-center gap-2">
                       View Help Center <ArrowRight size={14} />
                    </button>

@@ -20,7 +20,7 @@ export const ViolationReportSchema = z.object({
     "double_click",
     "select_all"
   ]),
-  metadata: z.record(z.any()).optional()
+  metadata: z.record(z.string(), z.any()).optional()
 });
 
 export type HeartbeatRequest = z.infer<typeof HeartbeatRequestSchema>;

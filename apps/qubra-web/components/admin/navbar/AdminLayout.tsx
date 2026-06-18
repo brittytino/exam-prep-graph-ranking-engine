@@ -8,6 +8,7 @@ import { AdminTopNav } from './AdminTopNav';
 // Breadcrumb map: tab -> breadcrumb trail
 const TAB_BREADCRUMBS: Record<string, string[]> = {
   dashboard:               ['Dashboard'],
+  pipeline:                ['Dashboard', 'Data Pipeline'],
   users:                   ['Dashboard', 'Users'],
   tests:                   ['Dashboard', 'Tests'],
   questions:               ['Dashboard', 'Tests', 'Questions'],

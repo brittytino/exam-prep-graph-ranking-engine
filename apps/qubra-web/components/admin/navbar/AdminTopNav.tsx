@@ -24,7 +24,7 @@ const QUICK_LINKS = [
 ];
 
 const NOTIFICATIONS = [
-  { id: 1, emoji: '👤', title: 'New user registered',         sub: 'Karthik R. joined Ranko',          time: '2 min ago',  unread: true  },
+  { id: 1, emoji: '👤', title: 'New user registered',         sub: 'Karthik R. joined Qubra',          time: '2 min ago',  unread: true  },
   { id: 2, emoji: '💳', title: 'Payment TXN10024 completed',  sub: '₹4,999 · Visa **** 4242',          time: '15 min ago', unread: true  },
   { id: 3, emoji: '📋', title: 'New creator submission',       sub: 'Review pending approval',           time: '1 hr ago',   unread: false },
 ];
@@ -208,7 +208,7 @@ export function AdminTopNav({ activeTab, breadcrumbs, setActiveTab }: AdminTopNa
           >
             <div className="relative shrink-0">
               <img
-                src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminRanko"
+                src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminQubra"
                 alt="Admin"
                 className="w-[34px] h-[34px] rounded-lg border border-gray-200 bg-gradient-to-br from-blue-50 to-violet-50"
               />
@@ -291,7 +291,7 @@ export function AdminTopNav({ activeTab, breadcrumbs, setActiveTab }: AdminTopNa
               </div>
               <span className="flex items-center gap-1 text-[10px] font-medium text-gray-400">
                 <Sparkles size={9} className="text-blue-400" />
-                Ranko Search
+                Qubra Search
               </span>
             </div>
           </div>

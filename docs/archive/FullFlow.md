@@ -1,8 +1,8 @@
-# RANKO: COMPLETE PRODUCT FLOW RECONSTRUCTION
+# QUBRA: COMPLETE PRODUCT FLOW RECONSTRUCTION
 
 ## SECTION 1 — PRODUCT OVERVIEW
 
-Ranko is a comprehensive ed-tech platform and creator economy ecosystem designed primarily for competitive exam preparation (specifically targeting bilingual English/Tamil audiences, such as TNPSC). It solves the problem of decentralized study materials and unorganized test preparation by providing a unified, gamified learning environment where students can purchase materials, take adaptive tests, and track their analytics, while creators can monetize their educational content.
+Qubra is a comprehensive ed-tech platform and creator economy ecosystem designed primarily for competitive exam preparation (specifically targeting bilingual English/Tamil audiences, such as TNPSC). It solves the problem of decentralized study materials and unorganized test preparation by providing a unified, gamified learning environment where students can purchase materials, take adaptive tests, and track their analytics, while creators can monetize their educational content.
 
 **Roles:**
 * **Student:** The primary consumer. They buy materials, take daily tests, maintain streaks, and compete on leaderboards.
@@ -24,13 +24,13 @@ Learning is structured hierarchically: `Exam -> Subject -> Topic -> Material / Q
 ## SECTION 2 — STUDENT JOURNEY
 
 **Landing Page & Login:**
-The student lands on the Next.js frontend. They click "Login" and enter their phone number or email. The system generates an OTP (`AuthOtp`), hashes it, stores it in the database, and sends it via the `ranko_email` or SMS queue. Alternatively, they can use Google OAuth (`googleSub`).
+The student lands on the Next.js frontend. They click "Login" and enter their phone number or email. The system generates an OTP (`AuthOtp`), hashes it, stores it in the database, and sends it via the `qubra_email` or SMS queue. Alternatively, they can use Google OAuth (`googleSub`).
 
 **Session & User Creation:**
 Upon verifying the OTP, the API generates a JWT. If the user doesn't exist, a new `User` record is created with the `student` role. 
 
 **Onboarding:**
-The user is redirected to the `/onboarding` route. They fill in their `fullName`, `district`, and language preferences (`ta` or `en`). Crucially, they select their `TargetExams` (e.g., TNPSC Group 4). They can also enter a referral code, which triggers the `ranko_referral` queue to evaluate and credit the referrer.
+The user is redirected to the `/onboarding` route. They fill in their `fullName`, `district`, and language preferences (`ta` or `en`). Crucially, they select their `TargetExams` (e.g., TNPSC Group 4). They can also enter a referral code, which triggers the `qubra_referral` queue to evaluate and credit the referrer.
 
 **Post-Onboarding:**
 Once `onboardingCompleted` is true, they are dropped into the main Dashboard.
@@ -56,7 +56,7 @@ If the Redis cache (which stores dashboard aggregates) is down, the system falls
 The user navigates to `/user/learn`. They browse by `Subject` and `Topic`. For each topic, they see associated `Materials` and `Questions`.
 
 **Revision Queue & SM2 Logic:**
-Ranko employs a Spaced Repetition System (SM2). A nightly cron job (`ranko_cron` -> `calculate_revisions`) evaluates the student's past performance. If a student struggled with a concept (`ConceptMastery`), it gets added to their `RevisionQueue` to be tested again the next day. 
+Qubra employs a Spaced Repetition System (SM2). A nightly cron job (`qubra_cron` -> `calculate_revisions`) evaluates the student's past performance. If a student struggled with a concept (`ConceptMastery`), it gets added to their `RevisionQueue` to be tested again the next day. 
 
 **Content Access:**
 When a student clicks a material, the API checks `MaterialAccessLog` and `Purchase` tables. If they haven't bought it, they are prompted to pay.
@@ -69,7 +69,7 @@ When a student clicks a material, the API checks `MaterialAccessLog` and `Purcha
 The student browses the `/user/materials` route. They see the price in paise. Clicking "Buy" triggers a transaction against their `Wallet`.
 
 **Access Checks & DRM:**
-Once purchased, the student can view the material. For PDFs, Ranko employs strict DRM. The file is not served directly. Instead, the backend generates a short-lived signed URL (`signed_url_expires_at`).
+Once purchased, the student can view the material. For PDFs, Qubra employs strict DRM. The file is not served directly. Instead, the backend generates a short-lived signed URL (`signed_url_expires_at`).
 
 **Watermarking & Security:**
 Before the PDF is served, a worker dynamically stamps the PDF with `watermarkText` (usually the student's email/phone and a transaction ID). This deters piracy. Progress is tracked in `MaterialReadingProgress` (last page read), syncing back to the DB to allow resuming.
@@ -86,7 +86,7 @@ Before the PDF is served, a worker dynamically stamps the PDF with `watermarkTex
 5. **Integrity:** The frontend captures a `tabFingerprint` to detect cheating. `warningCount` increments if they switch tabs.
 6. **Submission:** User clicks submit, or time expires. The API calculates the `score`, applies `negativeMarks`, and calculates `accuracy`. 
 7. **Scoring:** The `TestAttempt` is finalized.
-8. **Updates:** The `ranko_analytics` queue is triggered to update `UserTopicStat`. The `ranko_leaderboard` queue is triggered to update their rank.
+8. **Updates:** The `qubra_analytics` queue is triggered to update `UserTopicStat`. The `qubra_leaderboard` queue is triggered to update their rank.
 
 ---
 
@@ -106,7 +106,7 @@ A cron job creates `UserAnalyticsSnapshot` records daily or weekly to plot histo
 ## SECTION 8 — LEADERBOARD FLOW
 
 **Redis Sorted Sets:**
-Leaderboards require high performance. Ranko uses Redis Sorted Sets (`ZADD`). When a test finishes, the `ranko_leaderboard` worker updates the user's score in the `daily`, `weekly`, and `monthly` sorted sets.
+Leaderboards require high performance. Qubra uses Redis Sorted Sets (`ZADD`). When a test finishes, the `qubra_leaderboard` worker updates the user's score in the `daily`, `weekly`, and `monthly` sorted sets.
 
 **Sync back to DB:**
 To ensure persistence, the Redis data periodically syncs back to the `LeaderboardProfile` table in PostgreSQL. At the end of the week, a `LeaderboardSnapshot` is captured and saved as JSON.
@@ -116,7 +116,7 @@ To ensure persistence, the Redis data periodically syncs back to the `Leaderboar
 ## SECTION 9 — SEARCH FLOW
 
 **Search:**
-The user clicks the search modal (`/search/page.tsx`). Ranko supports Full-Text Search across English and Tamil (`name_ta`, `name_en`). 
+The user clicks the search modal (`/search/page.tsx`). Qubra supports Full-Text Search across English and Tamil (`name_ta`, `name_en`). 
 The backend queries the `Material`, `Exam`, and `Topic` tables using PostgreSQL text search vectors or trigram matching. 
 
 ---
@@ -154,7 +154,7 @@ On mobile (Capacitor), users can download materials. The frontend hits an endpoi
 1. **Onboarding:** User applies to be a creator (`/creator/onboarding`). Status is `pending`. They provide `panNumber` and `bankAccountEncrypted`.
 2. **Approval:** Admin approves them. Status changes to `verified`.
 3. **Publishing:** Creator uploads a PDF. Status is `draft`. They submit for review. Admin approves it to `published`.
-4. **Earnings:** A student buys the material. The `ranko_payment` worker calculates the revenue share and inserts a `CreatorEarning` record.
+4. **Earnings:** A student buys the material. The `qubra_payment` worker calculates the revenue share and inserts a `CreatorEarning` record.
 5. **Withdrawal:** Creator requests payout once they hit `withdrawalMinimumPaise` (default ₹500). Admin processes it out-of-band and marks it `paid`.
 
 ---
@@ -162,7 +162,7 @@ On mobile (Capacitor), users can download materials. The frontend hits an endpoi
 ## SECTION 14 — NOTIFICATIONS FLOW
 
 **Architecture:**
-Notifications are entirely asynchronous. When an event occurs (e.g., test submitted), the backend enqueues a job to `ranko_notifications` or `ranko_email`. 
+Notifications are entirely asynchronous. When an event occurs (e.g., test submitted), the backend enqueues a job to `qubra_notifications` or `qubra_email`. 
 Workers pick up the job, compile the `EmailTemplate` (e.g., `streak_broken`), and dispatch it via Nodemailer/AWS SES. On mobile, it triggers Capacitor Push Notifications.
 
 ---
@@ -226,7 +226,7 @@ The codebase is structured to build natively for iOS and Android via `NEXT_PUBLI
 ## SECTION 20 — COMPLETE END-TO-END USER STORIES
 
 **1. Student purchases content:**
-A student taps a premium PDF. The frontend checks the local wallet state. It hits `/api/marketplace/purchase`. The API checks `Wallet.balancePaise`. It deducts the amount, creates a `WalletTransaction`, creates a `Purchase` record, and enqueues a `ranko_payment` job. The worker creates a `CreatorEarning` record. The frontend is told success. The student clicks "Read". The API generates a watermarked signed URL. The PDF renders.
+A student taps a premium PDF. The frontend checks the local wallet state. It hits `/api/marketplace/purchase`. The API checks `Wallet.balancePaise`. It deducts the amount, creates a `WalletTransaction`, creates a `Purchase` record, and enqueues a `qubra_payment` job. The worker creates a `CreatorEarning` record. The frontend is told success. The student clicks "Read". The API generates a watermarked signed URL. The PDF renders.
 
 **2. Student becomes top ranker:**
 A student completes a Mock Test. `TestAttempt` is saved. `accuracy` is 98%. The API enqueues `update_leaderboard`. The BullMQ worker receives it, increments their score in the Redis Sorted Set `leaderboard:daily:exam123`. Their rank jumps to #1. The frontend, polling the leaderboard API, instantly reflects the gold medal icon next to their `avatarUrl`.
@@ -242,8 +242,8 @@ A verified creator uploads "Polity PYQ 2023". Admin approves. A student buys it 
 2. **Partially implemented:** The SM2 Spaced Repetition (schema exists, logic is queued via cron, but deep UI integration is likely basic).
 3. **Technically implemented but not surfaced in UI:** `burnoutScore` and `testReadiness` exist in the DB and are likely calculated, but specific complex UI widgets for them might be missing.
 4. **Features that exist in UI but are not used:** N/A (requires deeper dynamic trace, but schemas are tight).
-5. **Dead code:** `ranko-api/fix_api_errors.mjs` and `sql-downloads.snippet` are scratch files. 
+5. **Dead code:** `qubra-api/fix_api_errors.mjs` and `sql-downloads.snippet` are scratch files. 
 6. **Dead routes:** `/internal/page.tsx` seems to be an old or shadowed route, likely replaced by proper `/admin` routes.
-7. **Duplicate functionality:** `ranko-api` seems to duplicate the `/api` routes inside its `app/api` directory, despite Next.js typically handling APIs in the main web app, implying a strict microservice-like separation.
+7. **Duplicate functionality:** `qubra-api` seems to duplicate the `/api` routes inside its `app/api` directory, despite Next.js typically handling APIs in the main web app, implying a strict microservice-like separation.
 8. **Overengineered areas:** Using a full Wallet/Ledger system (`WalletTransaction`, `idempotencyKey`) instead of direct Stripe/Razorpay checkouts. This is enterprise-grade but heavily complex for a startup.
 9. **Underengineered areas:** Search currently relies on basic PostgreSQL matching; a dedicated engine like Typesense or Elasticsearch is missing for complex Tamil/English phonetic search.

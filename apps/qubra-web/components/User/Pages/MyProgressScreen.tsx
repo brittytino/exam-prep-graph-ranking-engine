@@ -12,6 +12,7 @@ import {
   BarChart, Bar,
 } from 'recharts';
 import { useDashboard } from '@/features/dashboard/useDashboard';
+import { DistrictIntelligence } from '@/components/progress/DistrictIntelligence';
 
 const periodLabels = ['7 Days', '30 Days', 'All Time'] as const;
 
@@ -357,6 +358,8 @@ export function MyProgressScreen() {
             )}
           </div>
         </div>
+
+        <DistrictIntelligence currentScore={Number(overallStats?.avgAccuracy || 140) + 60} />
       </div>
 
       <div className="w-full lg:w-[380px] space-y-6">

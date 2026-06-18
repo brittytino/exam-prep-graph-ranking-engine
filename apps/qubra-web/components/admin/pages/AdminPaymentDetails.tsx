@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -171,7 +171,7 @@ export function AdminPaymentDetails() {
                 </div>
 
                 <div className="space-y-4 mb-8">
-                   <SummaryRow label="Ranko Pro - Monthly Subscription" value="₹1,399.00" />
+                   <SummaryRow label="Qubra Pro - Monthly Subscription" value="₹1,399.00" />
                    <SummaryRow label="GST (18%)" value="₹100.00" />
                    <SummaryRow label="Discount (WELCOME20)" value="-₹0.00" color="text-green-600" />
                 </div>

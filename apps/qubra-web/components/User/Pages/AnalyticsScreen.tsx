@@ -11,8 +11,8 @@ import {
   BarChart, Bar, Cell, PieChart, Pie
 } from 'recharts';
 import { useDashboard } from '@/features/dashboard/useDashboard';
-import { EmptyState } from '@/components/common/EmptyState';
-import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { EmptyState } from '@/components/Common/EmptyState';
+import { LoadingSkeleton } from '@/components/Common/LoadingSkeleton';
 import { AiInsightsTab } from './AiInsightsTab';
 
 export function AnalyticsScreen() {

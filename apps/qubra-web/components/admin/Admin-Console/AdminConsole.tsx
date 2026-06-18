@@ -40,9 +40,10 @@ import { AdminCourses } from '../pages/AdminCourses';
 import { AdminCategories } from '../pages/AdminCategories';
 import { AdminMaterials } from '../pages/AdminMaterials';
 import { AdminContent } from '../pages/AdminContent';
+import { AdminPipeline } from '../pages/AdminPipeline';
 
 const VALID_TABS = new Set([
-  'dashboard', 'users', 'tests', 'questions', 'edit-question', 'create-test',
+  'dashboard', 'pipeline', 'users', 'tests', 'questions', 'edit-question', 'create-test',
   'attempts', 'test-analytics', 'reports', 'report-builder', 'schedule-reports',
   'report-detail', 'payments', 'payment-details', 'payment-invoice', 'coupons',
   'coupon-details', 'create-coupon', 'transactions', 'refunds', 'settings', 'roles',
@@ -73,6 +74,8 @@ export function AdminConsole({ tab }: AdminConsoleProps) {
     switch (activeTab) {
       case 'dashboard':
         return <AdminDashboard {...props} />;
+      case 'pipeline':
+        return <AdminPipeline />;
       case 'users':
         return <AdminUsersList />;
       case 'tests':

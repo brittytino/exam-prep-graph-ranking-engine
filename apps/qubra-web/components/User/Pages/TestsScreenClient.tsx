@@ -10,9 +10,11 @@ import {
 } from 'lucide-react';
 import { useTests } from '@/features/test-engine/useTests';
 import { useRouter } from 'next/navigation';
+import { MockCatalog } from '@/components/tests/MockCatalog';
 
 export function TestsScreenClient() {
   const [activeTab, setActiveTab] = useState(0);
+  const [mainTab, setMainTab] = useState<'MY_TESTS' | 'CATALOG'>('MY_TESTS');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const { availableTestsQuery, generateTestMutation } = useTests();
@@ -51,7 +53,29 @@ export function TestsScreenClient() {
       {/* Main Content */}
       <div className="flex-1 space-y-6">
 
-        {/* Test Stats Grid */}
+        {/* Main Tabs (My Tests vs Catalog) */}
+        <div className="flex gap-4 border-b border-gray-100">
+          <button
+            onClick={() => setMainTab('MY_TESTS')}
+            className={`pb-3 text-lg font-bold transition-all relative ${mainTab === 'MY_TESTS' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+          >
+            My Tests
+            {mainTab === 'MY_TESTS' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+          </button>
+          <button
+            onClick={() => setMainTab('CATALOG')}
+            className={`pb-3 text-lg font-bold transition-all relative ${mainTab === 'CATALOG' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+          >
+            Mock Test Catalog
+            {mainTab === 'CATALOG' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"></div>}
+          </button>
+        </div>
+
+        {mainTab === 'CATALOG' ? (
+          <MockCatalog />
+        ) : (
+          <>
+            {/* Test Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {testStats.map((stat, i) => {
             const Icon = stat.iconName === 'FileText' ? FileText : stat.iconName === 'BookOpen' ? BookOpen : stat.iconName === 'RotateCcw' ? RotateCcw : Target;
@@ -182,6 +206,8 @@ export function TestsScreenClient() {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* Sidebar Content */}

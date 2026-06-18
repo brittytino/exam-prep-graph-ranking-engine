@@ -175,13 +175,13 @@ function GeneralSettings() {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       <SettingItem icon={<Monitor className="text-blue-500" />} title="Site Name" sub="This name will be shown on the platform.">
-        <input type="text" defaultValue="Ranko" className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
+        <input type="text" defaultValue="Qubra" className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
       </SettingItem>
       <SettingItem icon={<Zap className="text-purple-500" />} title="Site Tagline" sub="This tagline will be shown on the platform.">
         <input type="text" defaultValue="Learn. Practice. Succeed." className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
       </SettingItem>
       <SettingItem icon={<Mail className="text-orange-500" />} title="Admin Email" sub="Primary email address for system notifications.">
-        <input type="email" defaultValue="admin@ranko.com" className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
+        <input type="email" defaultValue="admin@qubra.com" className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all" />
       </SettingItem>
       <SettingItem icon={<Clock className="text-blue-500" />} title="Time Zone" sub="Select the default time zone for the platform.">
         <select className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all appearance-none">
@@ -192,7 +192,7 @@ function GeneralSettings() {
       <div className="h-px bg-gray-50 my-4" />
       <SettingToggle icon={<UserPlus className="text-green-500" />} title="Allow User Registration" sub="Allow new users to register on the platform." active={true} />
       <SettingToggle icon={<Zap className="text-rose-500" />} title="Enable Maintenance Mode" sub="Put the platform into maintenance mode." active={false} />
-      <SettingToggle icon={<Code className="text-blue-600" />} title="Show Powered By Ranko" sub="Show 'Powered by Ranko' in the footer." active={true} />
+      <SettingToggle icon={<Code className="text-blue-600" />} title="Show Powered By Qubra" sub="Show 'Powered by Qubra' in the footer." active={true} />
     </div>
   );
 }

@@ -3,14 +3,20 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@qubra/types": "workspace:*",
-    "@qubra/shared": "workspace:*",
-    "@qubra/db": "workspace:*",
+    "@google-cloud/vision": "^5.3.7",
     "@qubra/ai": "workspace:*",
+    "@qubra/db": "workspace:*",
+    "@qubra/shared": "workspace:*",
+    "@qubra/types": "workspace:*",
     "bullmq": "^5.77.0",
-    "ioredis": "^5.4.1"
+    "cheerio": "^1.2.0",
+    "cloudinary": "^2.5.1",
+    "ioredis": "^5.4.1",
+    "pdfkit": "^0.18.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@types/pdfkit": "^0.17.6",
     "typescript": "^5.0.0"
   }
 }

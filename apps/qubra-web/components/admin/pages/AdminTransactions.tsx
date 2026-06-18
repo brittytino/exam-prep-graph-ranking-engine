@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -11,12 +11,12 @@ import {
 
 const transactions = [
   { id: 1, date: 'May 20, 2024 09:15 AM', code: 'WELCOME20', user: 'Priya Patel', userId: 'USR10234', orderId: 'ORD78945', type: 'Coupon Redemption', discount: '-₹259.80', status: 'Completed', method: 'Razorpay' },
-  { id: 2, date: 'May 19, 2024 11:20 AM', code: 'RANKO100', user: 'Rahul Sharma', userId: 'USR10456', orderId: 'ORD78765', type: 'Coupon Redemption', discount: '-₹199.80', status: 'Completed', method: 'Razorpay' },
+  { id: 2, date: 'May 19, 2024 11:20 AM', code: 'QUBRA100', user: 'Rahul Sharma', userId: 'USR10456', orderId: 'ORD78765', type: 'Coupon Redemption', discount: '-₹199.80', status: 'Completed', method: 'Razorpay' },
   { id: 3, date: 'May 18, 2024 04:45 PM', code: 'EXTRA15', user: 'Ananya Singh', userId: 'USR10578', orderId: 'ORD78532', type: 'Coupon Redemption', discount: '-₹134.85', status: 'Completed', method: 'UPI' },
   { id: 4, date: 'May 18, 2024 02:10 PM', code: 'WELCOME20', user: 'Rohan Verma', userId: 'USR10623', orderId: 'ORD78421', type: 'Coupon Redemption', discount: '-₹278.20', status: 'Completed', method: 'Credit Card' },
   { id: 5, date: 'May 17, 2024 10:05 AM', code: 'SUMMER25', user: 'Neha Kapoor', userId: 'USR10789', orderId: 'ORD78214', type: 'Coupon Redemption', discount: '-₹187.50', status: 'Completed', method: 'Razorpay' },
   { id: 6, date: 'May 16, 2024 08:30 PM', code: 'FREESHIP', user: 'Karan Mehta', userId: 'USR10877', orderId: 'ORD78001', type: 'Free Shipping', discount: '-₹49.00', status: 'Completed', method: 'COD' },
-  { id: 7, date: 'May 16, 2024 03:25 PM', code: 'RANKO200', user: 'Ishita Joshi', userId: 'USR10932', orderId: 'ORD77928', type: 'Coupon Redemption', discount: '-₹399.60', status: 'Failed', method: 'Razorpay' },
+  { id: 7, date: 'May 16, 2024 03:25 PM', code: 'QUBRA200', user: 'Ishita Joshi', userId: 'USR10932', orderId: 'ORD77928', type: 'Coupon Redemption', discount: '-₹399.60', status: 'Failed', method: 'Razorpay' },
   { id: 8, date: 'May 15, 2024 01:12 PM', code: 'WELCOME20', user: 'Arjun Nair', userId: 'USR11001', orderId: 'ORD77790', type: 'Coupon Redemption', discount: '-₹260.00', status: 'Completed', method: 'UPI' },
   { id: 9, date: 'May 14, 2024 07:40 PM', code: 'HOLIDAY10', user: 'Simran Kaur', userId: 'USR11111', orderId: 'ORD77645', type: 'Coupon Redemption', discount: '-₹89.90', status: 'Completed', method: 'Credit Card' },
   { id: 10, date: 'May 14, 2024 11:05 AM', code: 'WELCOME20', user: 'Vivek Singh', userId: 'USR11223', orderId: 'ORD77488', type: 'Coupon Redemption', discount: '-₹250.00', status: 'Refunded', method: 'Razorpay' },

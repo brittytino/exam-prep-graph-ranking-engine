@@ -10,12 +10,12 @@ import {
 } from "@qubra/shared";
 import { z } from "zod";
 
-type DashboardStreakRow = z.infer<typeof DashboardStreakRowSchema>;
-type DashboardAttemptRow = z.infer<typeof DashboardAttemptRowSchema>;
-type DashboardWeakTopicRow = z.infer<typeof DashboardWeakTopicRowSchema>;
-type DashboardDailySessionRow = z.infer<typeof DashboardDailySessionRowSchema>;
-type UpcomingTestRow = z.infer<typeof UpcomingTestRowSchema>;
-type ConceptOfDayRow = z.infer<typeof ConceptOfDayRowSchema>;
+type DashboardStreakRow = ReturnType<typeof DashboardStreakRowSchema.parse>;
+type DashboardAttemptRow = ReturnType<typeof DashboardAttemptRowSchema.parse>;
+type DashboardWeakTopicRow = ReturnType<typeof DashboardWeakTopicRowSchema.parse>;
+type DashboardDailySessionRow = ReturnType<typeof DashboardDailySessionRowSchema.parse>;
+type UpcomingTestRow = ReturnType<typeof UpcomingTestRowSchema.parse>;
+type ConceptOfDayRow = ReturnType<typeof ConceptOfDayRowSchema.parse>;
 
 export async function getDashboardData(userId: string, examId: string) {
   // Get user streak

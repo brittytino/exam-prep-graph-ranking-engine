@@ -13,8 +13,99 @@ import { useAuth } from '@/hooks/auth/useAuth';
 import { useDashboard } from '@/features/dashboard/useDashboard';
 import { useIntelligence } from '@/features/dashboard/useIntelligence';
 import { useRouter } from 'next/navigation';
-import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
-import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingSkeleton } from '@/components/Common/LoadingSkeleton';
+import { EmptyState } from '@/components/Common/EmptyState';
+import { fetchApi } from '@/lib/api';
+
+// ─── TNPSC Alerts Widget ──────────────────────────────────────────────────────
+
+function TNPSCAlertsWidget() {
+  const [alerts, setAlerts] = React.useState<any[]>([]);
+  const [filter, setFilter] = React.useState<string>('ALL');
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const loadAlerts = async () => {
+      try {
+        const data = await fetchApi('/api/alerts/tnpsc');
+        setAlerts(data);
+      } catch (e) {
+        console.error('Failed to load TNPSC alerts', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadAlerts();
+  }, []);
+
+  const filteredAlerts = alerts.filter(a => filter === 'ALL' || a.alertType === filter);
+
+  return (
+    <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col h-[400px]">
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <h3 className="font-bold text-[#0F172A] text-[17px] mb-1">TNPSC Alerts</h3>
+          <p className="text-[#64748B] text-xs font-medium">Latest official updates</p>
+        </div>
+        <select 
+          value={filter} 
+          onChange={(e) => setFilter(e.target.value)}
+          className="text-xs font-bold bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="ALL">All Alerts</option>
+          <option value="EXAM_DATE">Exam Dates</option>
+          <option value="HALL_TICKET">Hall Tickets</option>
+          <option value="RESULT">Results</option>
+          <option value="NOTIFICATION">Notifications</option>
+        </select>
+      </div>
+
+      <div className="flex-1 overflow-y-auto pr-2 space-y-4 no-scrollbar">
+        {loading ? (
+          <div className="animate-pulse space-y-4">
+            {[1,2,3].map(i => (
+              <div key={i} className="h-16 bg-gray-50 rounded-xl w-full"></div>
+            ))}
+          </div>
+        ) : filteredAlerts.length > 0 ? (
+          filteredAlerts.map(alert => (
+            <div key={alert.id} className="p-3 border border-gray-100 rounded-xl hover:bg-blue-50/50 transition-colors cursor-pointer group relative overflow-hidden">
+              <div className={`absolute top-0 left-0 w-1 h-full ${
+                alert.alertType === 'EXAM_DATE' ? 'bg-red-500' :
+                alert.alertType === 'HALL_TICKET' ? 'bg-orange-500' :
+                alert.alertType === 'RESULT' ? 'bg-green-500' : 'bg-blue-500'
+              }`} />
+              <div className="pl-3">
+                <div className="flex justify-between items-start mb-1">
+                  <span className={`text-[10px] font-black uppercase tracking-wider ${
+                    alert.alertType === 'EXAM_DATE' ? 'text-red-600' :
+                    alert.alertType === 'HALL_TICKET' ? 'text-orange-600' :
+                    alert.alertType === 'RESULT' ? 'text-green-600' : 'text-blue-600'
+                  }`}>
+                    {alert.alertType.replace('_', ' ')}
+                  </span>
+                  <span className="text-[10px] font-bold text-gray-400">
+                    {new Date(alert.datePosted).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                  </span>
+                </div>
+                <h4 className="text-xs font-bold text-[#0F172A] leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors">
+                  {alert.titleEn}
+                </h4>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center text-gray-400">
+            <Bookmark className="w-8 h-8 mb-2 opacity-50" />
+            <p className="text-sm font-medium">No alerts found</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
 
 export function UserDashboard() {
   const { user } = useAuth();
@@ -383,6 +474,9 @@ export function UserDashboard() {
               </div>
             </div>
           </div>
+
+          {/* TNPSC Alerts Widget */}
+          <TNPSCAlertsWidget />
         </div>
 
       </div>
