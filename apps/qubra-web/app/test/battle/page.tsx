@@ -120,17 +120,40 @@ function BattleRoomClient() {
         <div className="bg-white/5 p-8 rounded-2xl border border-white/10 w-full max-w-md text-center">
           <div className="text-6xl mb-6">⚔️</div>
           <h1 className="text-3xl font-bold mb-2 text-orange-400">Battle Mode</h1>
-          <p className="text-white/50 mb-8">Challenge a friend to a live quiz duel!</p>
-          
+          <p className="text-white/50 mb-8">Challenge a friend or find a random opponent!</p>
+
+          {/* Quick Match */}
+          <button
+            onClick={async () => {
+              try {
+                const res = await fetchApi('/api/battle/matchmake', { method: 'POST' });
+                if (res.sessionId) {
+                  window.location.search = `?id=${res.sessionId}`;
+                }
+              } catch (e: any) {
+                alert(e.message);
+              }
+            }}
+            className="w-full mb-4 py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-2xl text-lg transition-all active:scale-95 shadow-lg shadow-orange-500/20"
+          >
+            ⚡ Quick Match
+          </button>
+
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-1 h-px bg-white/10" />
+            <span className="text-white/30 text-xs">or challenge directly</span>
+            <div className="flex-1 h-px bg-white/10" />
+          </div>
+
           <div className="flex gap-2">
-            <input 
-              type="text" 
-              placeholder="Opponent User ID" 
+            <input
+              type="text"
+              placeholder="Opponent User ID"
               value={targetId}
               onChange={e => setTargetId(e.target.value)}
               className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-orange-500 transition-colors"
             />
-            <button 
+            <button
               onClick={handleChallenge}
               className="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-xl transition-colors"
             >
@@ -141,6 +164,7 @@ function BattleRoomClient() {
       </div>
     );
   }
+
 
   // Loading Battle state
   if (!battle) {

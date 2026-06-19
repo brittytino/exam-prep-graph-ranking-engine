@@ -5,7 +5,7 @@ import {
   Search, Bell, Settings, LogOut, ChevronRight,
   Home, X, MessageSquare, Sparkles, LayoutGrid
 } from 'lucide-react';
-import { LogoutDialog } from '../../Common/LogoutDialog';
+import { LogoutDialog } from '../../common/LogoutDialog';
 import { useRouter } from 'next/navigation';
 
 interface AdminTopNavProps {

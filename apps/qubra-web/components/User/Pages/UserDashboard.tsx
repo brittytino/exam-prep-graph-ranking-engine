@@ -13,8 +13,8 @@ import { useAuth } from '@/hooks/auth/useAuth';
 import { useDashboard } from '@/features/dashboard/useDashboard';
 import { useIntelligence } from '@/features/dashboard/useIntelligence';
 import { useRouter } from 'next/navigation';
-import { LoadingSkeleton } from '@/components/Common/LoadingSkeleton';
-import { EmptyState } from '@/components/Common/EmptyState';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { EmptyState } from '@/components/common/EmptyState';
 import { fetchApi } from '@/lib/api';
 
 // ─── TNPSC Alerts Widget ──────────────────────────────────────────────────────

@@ -11,15 +11,15 @@ CREATE TABLE IF NOT EXISTS feature_flags (
 );
 
 -- Insert default feature flags
-INSERT INTO feature_flags (key, enabled, rollout_percentage) VALUES
-  ('referral_system', TRUE, 100),
-  ('creator_marketplace', TRUE, 100),
-  ('wallet_topup', TRUE, 100),
-  ('live_mock_tests', FALSE, 0),
-  ('ai_doubt_solver', FALSE, 0),
-  ('group_study', FALSE, 0),
-  ('offline_mode', FALSE, 0),
-  ('whatsapp_notifications', FALSE, 0)
+INSERT INTO feature_flags (key, enabled, rollout_percentage, updated_at) VALUES
+  ('referral_system', TRUE, 100, CURRENT_TIMESTAMP),
+  ('creator_marketplace', TRUE, 100, CURRENT_TIMESTAMP),
+  ('wallet_topup', TRUE, 100, CURRENT_TIMESTAMP),
+  ('live_mock_tests', FALSE, 0, CURRENT_TIMESTAMP),
+  ('ai_doubt_solver', FALSE, 0, CURRENT_TIMESTAMP),
+  ('group_study', FALSE, 0, CURRENT_TIMESTAMP),
+  ('offline_mode', FALSE, 0, CURRENT_TIMESTAMP),
+  ('whatsapp_notifications', FALSE, 0, CURRENT_TIMESTAMP)
 ON CONFLICT (key) DO NOTHING;
 
 -- Tamper-evident audit logs (hash-chained)

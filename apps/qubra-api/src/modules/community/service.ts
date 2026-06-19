@@ -1,4 +1,4 @@
-import { db } from "@/src/common/db";
+import prisma from "@/src/common/prisma";
 import { aiRouter } from "@qubra/ai/router";
 
 export async function createDoubtPost(
@@ -7,15 +7,17 @@ export async function createDoubtPost(
   body: string,
   topicId?: string
 ) {
+  const data: any = {
+    userId,
+    title,
+    body,
+    status: "OPEN",
+  };
+  if (topicId) data.topicId = topicId;
+
   // Post doubt
-  const post = await db.doubtPost.create({
-    data: {
-      userId,
-      title,
-      body,
-      topicId,
-      status: "OPEN",
-    },
+  const post = await prisma.doubtPost.create({
+    data,
   });
 
   // Automatically trigger AI for an instant answer
@@ -28,15 +30,15 @@ Provide a concise, highly accurate, and encouraging answer in Tanglish (Tamil + 
 End with a confidence score enclosed in brackets like [CONFIDENCE: 0.95].
 If you are unsure, provide the best guess and use a lower score like [CONFIDENCE: 0.50].`;
 
-    const aiResponse = await aiRouter.complete(prompt, "doubt_solving", userId);
+    const aiResponse = await aiRouter.complete(prompt, "doubt_solving", userId || "anonymous");
     
     // Extract confidence score
     const confMatch = aiResponse.match(/\[CONFIDENCE:\s*([0-9.]+)\]/);
-    const confidence = confMatch ? parseFloat(confMatch[1]) : 0.8;
+    const confidence = confMatch ? parseFloat(confMatch[1] as string) : 0.8;
     const cleanAnswer = aiResponse.replace(/\[CONFIDENCE:\s*([0-9.]+)\]/, "").trim();
 
     // If confidence is very low, we could escalate it, but we always save it
-    await db.doubtPost.update({
+    await prisma.doubtPost.update({
       where: { id: post.id },
       data: {
         aiAnswer: cleanAnswer,
@@ -52,8 +54,8 @@ If you are unsure, provide the best guess and use a lower score like [CONFIDENCE
 }
 
 export async function getDoubtPosts(topicId?: string) {
-  return await db.doubtPost.findMany({
-    where: topicId ? { topicId } : undefined,
+  return await prisma.doubtPost.findMany({
+    ...(topicId ? { where: { topicId } } : {}),
     include: {
       user: { select: { fullName: true, profilePictureUrl: true } },
       _count: { select: { answers: true } },
@@ -64,7 +66,7 @@ export async function getDoubtPosts(topicId?: string) {
 }
 
 export async function getDoubtPost(id: string) {
-  return await db.doubtPost.findUnique({
+  return await prisma.doubtPost.findUnique({
     where: { id },
     include: {
       user: { select: { fullName: true, profilePictureUrl: true } },
@@ -77,7 +79,7 @@ export async function getDoubtPost(id: string) {
 }
 
 export async function addHumanAnswer(userId: string, doubtId: string, body: string) {
-  const answer = await db.doubtAnswer.create({
+  const answer = await prisma.doubtAnswer.create({
     data: {
       userId,
       doubtId,
@@ -85,7 +87,7 @@ export async function addHumanAnswer(userId: string, doubtId: string, body: stri
     },
   });
 
-  await db.doubtPost.update({
+  await prisma.doubtPost.update({
     where: { id: doubtId },
     data: {
       answerCount: { increment: 1 },

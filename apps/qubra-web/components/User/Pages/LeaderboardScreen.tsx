@@ -1,32 +1,51 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Trophy, TrendingUp, Users, Target,
   ChevronDown, Filter, Calendar, ChevronRight,
   ChevronLeft, ArrowRight, Star, Award,
-  Search
+  Search, MapPin
 } from 'lucide-react';
 
 import { useLeaderboard } from '@/features/leaderboard/useLeaderboard';
 import { LeaderboardPeriod } from '@/features/leaderboard/leaderboardSchema';
 import { useDashboard } from '@/features/dashboard/useDashboard';
 import { useAuth } from '@/hooks/auth/useAuth';
+import { fetchApi } from '@/lib/api';
 
 
 export function LeaderboardScreen() {
   const { user } = useAuth();
   const { data: dashboardData } = useDashboard();
   const targetExams = dashboardData?.targetExams || [];
-  
-  const [activeTab, setActiveTab] = useState(0); // This can correspond to exams later
+
+  // 0 = exam tabs, last tab = district
+  const [activeTab, setActiveTab] = useState(0);
+  const [topLevelTab, setTopLevelTab] = useState<'national' | 'district'>('national');
   const selectedExamId = targetExams[activeTab]?.id || targetExams[0]?.id;
   const [period, setPeriod] = useState<LeaderboardPeriod>("weekly");
   const [limit, setLimit] = useState(50);
+  const [districtEntries, setDistrictEntries] = useState<any[]>([]);
+  const [districtLoading, setDistrictLoading] = useState(false);
 
-  const { data: leaderboardData, isLoading } = useLeaderboard(selectedExamId, period, limit);
+  const { data: leaderboardData, isLoading } = useLeaderboard(
+    topLevelTab === 'national' ? selectedExamId : undefined,
+    period,
+    limit
+  );
 
-  const leaders = leaderboardData?.entries || [];
+  useEffect(() => {
+    if (topLevelTab !== 'district') return;
+    setDistrictLoading(true);
+    fetchApi('/api/district?type=leaderboard')
+      .then((d: any) => setDistrictEntries(d?.entries ?? []))
+      .catch(console.error)
+      .finally(() => setDistrictLoading(false));
+  }, [topLevelTab]);
+
+  const leaders = topLevelTab === 'district' ? districtEntries : (leaderboardData?.entries || []);
+  const isLoading2 = topLevelTab === 'district' ? districtLoading : isLoading;
   const myRank = leaderboardData?.myRank;
   const totalParticipants = leaderboardData?.total || 0;
 
@@ -63,7 +82,24 @@ export function LeaderboardScreen() {
           ))}
         </div>
 
-        {/* Categories Tab */}
+        {/* Top-level Tabs: National vs District */}
+        <div className="flex gap-2 mb-3">
+          {(['national', 'district'] as const).map(tab => (
+            <button
+              key={tab}
+              onClick={() => setTopLevelTab(tab)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                topLevelTab === tab ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+              }`}
+            >
+              {tab === 'district' && <MapPin size={14} />}
+              {tab === 'national' ? 'National' : 'My District'}
+            </button>
+          ))}
+        </div>
+
+        {/* Exam sub-tabs (only when national selected) */}
+        {topLevelTab === 'national' && (
         <div className="flex justify-between items-center border-b border-gray-100">
           <div className="flex gap-8 overflow-x-auto pb-1">
             {targetExams.map((exam, i) => (
@@ -81,6 +117,7 @@ export function LeaderboardScreen() {
             )}
           </div>
         </div>
+        )}
 
         {/* Leaderboard Table */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -96,7 +133,7 @@ export function LeaderboardScreen() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {isLoading ? (
+              {isLoading2 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-gray-500 font-medium">
                     Loading leaderboard...

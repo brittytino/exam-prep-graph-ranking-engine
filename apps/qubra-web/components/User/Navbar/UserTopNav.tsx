@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Search, Bell, ChevronDown, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/useUser';
-import { LogoutDialog } from '../../Common/LogoutDialog';
+import { LogoutDialog } from '../../common/LogoutDialog';
 import { GlobalSearchModal } from '../Common/GlobalSearchModal';
 import { NotificationPanel } from './NotificationPanel';
 

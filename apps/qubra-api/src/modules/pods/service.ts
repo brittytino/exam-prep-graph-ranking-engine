@@ -1,30 +1,31 @@
-import { db } from "@/src/common/db";
-import { generateId } from "@/src/common/utils";
+import prisma from "@/src/common/prisma";
 
 export async function createPod(userId: string, name: string, examId?: string) {
-  return await db.studyPod.create({
-    data: {
-      name,
-      examId,
-      members: {
-        create: {
-          userId,
-          role: "ADMIN",
-        },
-      },
-      activities: {
-        create: {
-          userId,
-          type: "JOINED",
-          data: { role: "ADMIN" },
-        },
+  const data: any = {
+    name,
+    members: {
+      create: {
+        userId,
+        role: "ADMIN",
       },
     },
+    activities: {
+      create: {
+        userId,
+        type: "JOINED",
+        data: { role: "ADMIN" },
+      },
+    },
+  };
+  if (examId) data.examId = examId;
+
+  return await prisma.studyPod.create({
+    data,
   });
 }
 
 export async function joinPod(userId: string, inviteCode: string) {
-  const pod = await db.studyPod.findUnique({
+  const pod = await prisma.studyPod.findUnique({
     where: { inviteCode },
     include: { _count: { select: { members: true } } },
   });
@@ -32,13 +33,13 @@ export async function joinPod(userId: string, inviteCode: string) {
   if (!pod) throw new Error("Invalid invite code");
   if (pod._count.members >= pod.maxMembers) throw new Error("Pod is full");
 
-  const existingMember = await db.studyPodMember.findUnique({
+  const existingMember = await prisma.studyPodMember.findUnique({
     where: { podId_userId: { podId: pod.id, userId } },
   });
 
   if (existingMember) throw new Error("Already a member of this pod");
 
-  await db.studyPodMember.create({
+  await prisma.studyPodMember.create({
     data: {
       podId: pod.id,
       userId,
@@ -46,7 +47,7 @@ export async function joinPod(userId: string, inviteCode: string) {
     },
   });
 
-  await db.studyPodActivity.create({
+  await prisma.studyPodActivity.create({
     data: {
       podId: pod.id,
       userId,
@@ -59,7 +60,7 @@ export async function joinPod(userId: string, inviteCode: string) {
 }
 
 export async function getPodsForUser(userId: string) {
-  return await db.studyPod.findMany({
+  return await prisma.studyPod.findMany({
     where: {
       members: { some: { userId } },
     },
@@ -71,7 +72,7 @@ export async function getPodsForUser(userId: string) {
 }
 
 export async function getPodFeed(podId: string) {
-  return await db.studyPodActivity.findMany({
+  return await prisma.studyPodActivity.findMany({
     where: { podId },
     include: {
       user: {
@@ -88,7 +89,7 @@ export async function getPodFeed(podId: string) {
 }
 
 export async function getPodMembers(podId: string) {
-  return await db.studyPodMember.findMany({
+  return await prisma.studyPodMember.findMany({
     where: { podId },
     include: {
       user: {

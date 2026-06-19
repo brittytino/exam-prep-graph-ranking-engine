@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { LogoutDialog } from '../../Common/LogoutDialog';
+import { LogoutDialog } from '../../common/LogoutDialog';
 
 interface AdminSidebarProps {
   activeTab: string;

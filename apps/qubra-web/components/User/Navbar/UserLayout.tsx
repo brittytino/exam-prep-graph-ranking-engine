@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { UserSidebar } from './UserSidebar';
 import { UserTopNav } from './UserTopNav';
-import { LogoutDialog } from '../../Common/LogoutDialog';
+import { LogoutDialog } from '../../common/LogoutDialog';
 import { useState } from 'react';
 import { Menu } from 'lucide-react';
 

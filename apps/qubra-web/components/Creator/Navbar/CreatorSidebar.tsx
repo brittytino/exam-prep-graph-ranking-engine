@@ -7,7 +7,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogoutDialog } from '../../Common/LogoutDialog';
+import { LogoutDialog } from '../../common/LogoutDialog';
 import { useUser } from '@/hooks/useUser';
 
 interface CreatorSidebarProps {

@@ -139,7 +139,7 @@ services:
   qubra-web:
     build:
       context: .
-      dockerfile: ./apps/qubra-api/Dockerfile.dev
+      dockerfile: ./apps/qubra-web/Dockerfile.dev
     container_name: qubra-web-dev
     restart: unless-stopped
     environment:
