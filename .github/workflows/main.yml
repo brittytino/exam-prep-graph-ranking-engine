@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
-        run: npx prisma generate --schema=qubra-api/prisma/schema.prisma
+        run: npx prisma generate --schema=packages/db/schema.prisma
       - name: Build Shared
         run: pnpm run build --filter @qubra/shared
       - name: Run Typecheck
@@ -64,7 +64,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
-        run: npx prisma generate --schema=qubra-api/prisma/schema.prisma
+        run: npx prisma generate --schema=packages/db/schema.prisma
       - name: Build Shared
         run: pnpm run build --filter @qubra/shared
       - name: Run Tests
@@ -96,7 +96,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
-        run: npx prisma generate --schema=qubra-api/prisma/schema.prisma
+        run: npx prisma generate --schema=packages/db/schema.prisma
       - name: Build Shared
         run: pnpm run build --filter @qubra/shared
       - name: Build Workspaces
