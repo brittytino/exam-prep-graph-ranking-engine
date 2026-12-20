@@ -78,7 +78,7 @@ jobs:
           ADMIN_MAIL: admin@example.com
           APP_BASE_URL: http://localhost:3001
           WEB_BASE_URL: http://localhost:3000
-        run: pnpm run test --filter @qubra/api
+        run: pnpm --filter @qubra/api run test
 
   build:
     name: Build
