@@ -129,8 +129,8 @@ export function fail(message: string, status = 400, code = 'BAD_REQUEST', detail
 export function handleError(error: unknown, fallbackMessage = 'An unexpected error occurred'): NextResponse {
   // Zod validation errors
   if (error instanceof ZodError) {
-    log.debug({ errors: error.errors }, 'Zod validation failed');
-    return fail('Validation failed', 400, 'VALIDATION_ERROR', error.errors);
+    log.debug({ errors: error.issues }, 'Zod validation failed');
+    return fail('Validation failed', 400, 'VALIDATION_ERROR', error.issues);
   }
 
   // Typed AppErrors — clean, predictable

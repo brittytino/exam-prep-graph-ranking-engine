@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
     const parsed = schema.safeParse({ username: raw.toLowerCase() });
     if (!parsed.success) {
-      return ok({ available: false, reason: parsed.error.errors[0]?.message });
+      return ok({ available: false, reason: parsed.error.issues[0]?.message });
     }
 
     const { username } = parsed.data;

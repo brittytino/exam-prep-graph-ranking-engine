@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["bullmq", "ioredis", "amqplib"],
+  serverExternalPackages: ["bullmq", "ioredis", "amqplib", "exceljs", "unzipper"],
   experimental: {
     serverActions: {
       bodySizeLimit: "2mb"

@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     const result = CreateCouponSchema.safeParse(body);
     
     if (!result.success) {
-      return NextResponse.json({ success: false, error: "Invalid data", details: result.error.errors }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Invalid data", details: result.error.issues }, { status: 400 });
     }
     
     const { expiresAt, ...rest } = result.data;
