@@ -22,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const result = UpdateCouponSchema.safeParse(body);
     
     if (!result.success) {
-      return NextResponse.json({ success: false, error: "Invalid data", details: result.error.errors }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Invalid data", details: result.error.issues }, { status: 400 });
     }
 
     const { expiresAt, ...rest } = result.data;

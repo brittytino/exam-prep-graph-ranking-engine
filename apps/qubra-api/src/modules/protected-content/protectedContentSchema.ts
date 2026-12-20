@@ -67,7 +67,7 @@ export const PiracyEventDto = z.object({
   sessionToken: z.string(),
   eventType: z.enum(PiracyEventTypes),
   severity: z.enum(PiracySeverities).default("low"),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 export type PiracyEventDto = z.infer<typeof PiracyEventDto>;
 
